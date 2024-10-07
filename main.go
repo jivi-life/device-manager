@@ -1,8 +1,8 @@
 package main
 
 import (
+	"devicemanager/mqttclient"
 	"fmt"
-	"jibi/devicemanager/mqttclient"
 	"os"
 	"os/signal"
 	"syscall"

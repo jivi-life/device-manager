@@ -1,4 +1,4 @@
-module jibi/devicemanager
+module devicemanager
 
 go 1.22.6
 

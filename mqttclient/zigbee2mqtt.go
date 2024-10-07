@@ -1,9 +1,9 @@
 package mqttclient
 
 import (
+	"devicemanager/models"
+	"devicemanager/utils"
 	"encoding/json"
-	"jibi/devicemanager/models"
-	"jibi/devicemanager/utils"
 	"log"
 	"time"
 
