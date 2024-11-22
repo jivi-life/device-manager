@@ -1,0 +1,25 @@
+cmake_minimum_required(VERSION 3.10)
+
+# Set the project name
+project(DeviceManager)
+
+# Add include directory for headers
+include_directories(${CMAKE_SOURCE_DIR}/include)
+
+# Specify the source files
+set(SOURCES
+    src/adapter/SerialPort.cpp
+    src/adapter/ZigbeeAdapter.cpp
+    src/controller/ZigbeeController.cpp
+    src/dbus/DBusReceiver.cpp
+    src/dbus/DBusSender.cpp
+    src/adapter/MTResponse.cpp
+)
+# Add the headers to the project
+add_executable(DeviceManager main.cpp ${SOURCES})
+
+# sdbus-c++ 라이브러리 찾기
+find_package(sdbus-c++ REQUIRED)
+
+# sdbus-c++ 동적 링크
+target_link_libraries(DeviceManager PRIVATE sdbus-c++)
