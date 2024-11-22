@@ -1,0 +1,10 @@
+DeviceManager.xml
+DeviceManager.Signal.xml
+    파일을 작성 후
+create_xml2cpp.sh
+    을 실행시켜
+DeviceManager_adapter.h
+Signal_adapter.h
+    파일을 생성, 상위 폴더(include/dbus/)에 복사해서 사용.
+    즉, 이 폴더(xml/)는 실제 빌드 시 사용하지 않는 폴더임.
+    .xml 파일은 다른 모듈들에서 참고할 수 있도록 제공하면 됨.

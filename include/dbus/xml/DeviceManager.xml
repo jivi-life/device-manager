@@ -1,0 +1,22 @@
+<!DOCTYPE node PUBLIC "-//freedesktop//DTD D-Bus Object Introspection 1.0//EN"
+                      "http://www.freedesktop.org/standards/dbus/1.0/introspect.dtd">
+<node>
+    <interface name="com.jibi.DeviceManager">
+        <!-- Receiver용 메서드 정의 -->
+        <method name="GetDeviceList">
+            <arg name="devices" type="as" direction="out"/>
+        </method>
+        <method name="StartZigbeePermitJoin"/>
+
+        <method name="RemoveDevice">
+            <arg name="deviceId" type="s" direction="in"/>
+            <arg name="success" type="b" direction="out"/>
+        </method>
+        <method name="SetDevice">
+            <arg name="deviceId" type="s" direction="in"/>
+            <arg name="feature" type="s" direction="in"/>
+            <arg name="value" type="s" direction="in"/>
+            <arg name="success" type="b" direction="out"/>
+        </method>
+    </interface>
+</node>

@@ -1,0 +1,33 @@
+#include "dbus/DBusReceiver.h"
+
+DBusReceiver::DBusReceiver(sdbus::IObject& object, ZigbeeController& controller)
+    : com::jibi::DeviceManager_adaptor(object)
+    , zigbeeController(controller)
+{
+    registerAdaptor(); // D-Bus 어댑터 등록
+}
+
+std::vector<std::string> DBusReceiver::GetDeviceList() {
+    return devices_;
+}
+
+void DBusReceiver::StartZigbeePermitJoin() {
+    std::cout << "Zigbee permit join started." << std::endl;
+    // Permit join 활성화 로직
+    zigbeeController.StartPermitJoin();
+}
+
+bool DBusReceiver::RemoveDevice(const std::string& deviceId) {
+    auto it = std::find(devices_.begin(), devices_.end(), deviceId);
+    if (it != devices_.end()) {
+        devices_.erase(it);
+        return true;
+    }
+    return false;
+}
+
+bool DBusReceiver::SetDevice(const std::string& deviceId, const std::string& feature, const std::string& value) {
+    std::cout << "Setting feature '" << feature << "' to value '" << value << "' for device " << deviceId << "." << std::endl;
+    // 설정 로직
+    return true;
+}
