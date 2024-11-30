@@ -22,13 +22,11 @@ public:
     ~SerialPort();
 
     bool open();
-    void close();
-    bool isOpen() const;
 
     std::vector<uint8_t> read();
     int write(const std::vector<uint8_t> buffer);
 
-    std::future<std::vector<uint8_t>> startAsyncRead(uint8_t expectedType, uint8_t expectedId, int timeout = 5);
+    std::future<std::vector<uint8_t>> startSyncRead(uint8_t expectedType, uint8_t expectedId, int timeout = 5);
 
 private:
     std::string portName;
@@ -46,6 +44,9 @@ private:
     void backgroundRead(); // 단일 쓰레드에서 데이터를 읽는 함수
     void startBackgroundThread(); // 백그라운드 쓰레드 시작
     void stopBackgroundThread(); // 백그라운드 쓰레드 종료
+
+    // FOR TEST
+    void printData(const std::string& RSType, const std::vector<uint8_t>& data);
 };
 
 #endif // SERIALPORT_H

@@ -14,6 +14,9 @@ set(SOURCES
     src/dbus/DBusReceiver.cpp
     src/dbus/DBusSender.cpp
     src/adapter/MTResponse.cpp
+    src/adapter/ZigbeeNVAdapter.cpp
+    src/adapter/ZigbeeNetworkProcessor.cpp
+    src/adapter/MTResponseNV.cpp
 )
 # Add the headers to the project
 add_executable(DeviceManager main.cpp ${SOURCES})

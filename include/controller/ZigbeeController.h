@@ -10,10 +10,12 @@ public:
     ~ZigbeeController();
     void start();
     void StartPermitJoin();
+    void TestRequest(const int32_t& subsystem, const std::string& command, const std::vector<int32_t>& request);
 
 private:
     ZigbeeAdapter* adapter;
     DBusSender& dbusSender;
+
 };
 
 #endif // ZIGBEE_CONTROLLER_H

@@ -17,7 +17,7 @@ private:
     void StartZigbeePermitJoin() override;
     bool RemoveDevice(const std::string& deviceId) override;
     bool SetDevice(const std::string& deviceId, const std::string& feature, const std::string& value) override;
-
+    void TestRequest(const int32_t& subsystem, const std::string& command, const std::vector<int32_t>& request) override;
 
     ZigbeeController& zigbeeController;
     std::vector<std::string> devices_;

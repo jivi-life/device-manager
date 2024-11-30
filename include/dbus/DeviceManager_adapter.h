@@ -37,6 +37,7 @@ protected:
                           , sdbus::registerMethod("StartZigbeePermitJoin").implementedAs([this](){ return this->StartZigbeePermitJoin(); })
                           , sdbus::registerMethod("RemoveDevice").withInputParamNames("deviceId").withOutputParamNames("success").implementedAs([this](const std::string& deviceId){ return this->RemoveDevice(deviceId); })
                           , sdbus::registerMethod("SetDevice").withInputParamNames("deviceId", "feature", "value").withOutputParamNames("success").implementedAs([this](const std::string& deviceId, const std::string& feature, const std::string& value){ return this->SetDevice(deviceId, feature, value); })
+                          , sdbus::registerMethod("TestRequest").withInputParamNames("subsystem", "command", "request").implementedAs([this](const int32_t& subsystem, const std::string& command, const std::vector<int32_t>& request){ return this->TestRequest(subsystem, command, request); })
                           ).forInterface(INTERFACE_NAME);
     }
 
@@ -45,6 +46,7 @@ private:
     virtual void StartZigbeePermitJoin() = 0;
     virtual bool RemoveDevice(const std::string& deviceId) = 0;
     virtual bool SetDevice(const std::string& deviceId, const std::string& feature, const std::string& value) = 0;
+    virtual void TestRequest(const int32_t& subsystem, const std::string& command, const std::vector<int32_t>& request) = 0;
 
 private:
     sdbus::IObject& m_object;

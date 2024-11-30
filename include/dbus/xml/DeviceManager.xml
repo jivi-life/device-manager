@@ -18,5 +18,10 @@
             <arg name="value" type="s" direction="in"/>
             <arg name="success" type="b" direction="out"/>
         </method>
+        <method name="TestRequest">
+            <arg name="subsystem" type="i" direction="in"/>
+            <arg name="command" type="s" direction="in"/>
+            <arg name="request" type="ai" direction="in"/>
+        </method>
     </interface>
 </node>

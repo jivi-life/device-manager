@@ -31,3 +31,8 @@ bool DBusReceiver::SetDevice(const std::string& deviceId, const std::string& fea
     // 설정 로직
     return true;
 }
+
+void DBusReceiver::TestRequest(const int32_t& subsystem, const std::string& command, const std::vector<int32_t>& request) {
+    // FOR TEST: 테스트 요청 로직
+    zigbeeController.TestRequest(subsystem, command, request);
+}

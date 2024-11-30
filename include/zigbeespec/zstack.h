@@ -3,5 +3,6 @@
 
 #include "zigbeespec/z-stack/common.h"
 #include "zigbeespec/z-stack/mtcmd.h"
+#include "zigbeespec/z-stack/nv.h"
 
 #endif // ZSTACK_H
