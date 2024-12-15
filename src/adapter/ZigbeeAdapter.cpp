@@ -1,10 +1,13 @@
 #include "adapter/ZigbeeAdapter.h"
 
+uint8_t ZigbeeAdapter::transId = 0;
+std::mutex ZigbeeAdapter::transIdMutex;
+
 ZigbeeAdapter::ZigbeeAdapter() {
     // Constructor implementation
     serialPort = new SerialPort("/dev/ttyACM0", 115200);
     znp = new ZigbeeNetworkProcessor(serialPort);
-    nvAdapter = new ZigbeeNVAdapter(znp);
+    nvAdapter = new ZigbeeAdapterNV(znp);
 }
 
 ZigbeeAdapter::~ZigbeeAdapter() {
@@ -44,21 +47,26 @@ bool ZigbeeAdapter::start() {
     nvAdapter->init();
 
     if(nvAdapter->checkConfigured()){
-        // BeingStartUp
+        // BeingStartUp : 이전에 config 되어 있음.
         LOG("BeingStartUp");
         beginStartup();
     }else{
-        LOG("Not BeingStartUp");
-        // TODO : 처음 시작, Restore 시작 인지 판단 로직 추가.
+        LOG("Not BeingStartUp"); // 처음 시작이거나 backup 적용이 필요??
+        // TODO : 처음 시작 인지 Restore 시작(backup 불러오기) 인지 판단 로직 추가.
         StartCommissioning();
     }
 
+    /* register 코디네이터 endpoints */
+    registerEndpoints();
+    
+    /* add green power group */
+    addToGroup(242, 0x0b84);
     return true;
 }
 
 // FOR TEST
 void ZigbeeAdapter::TestRequest(const int32_t& subsystem, const std::string& command, const std::vector<int32_t>& request) {
-    znp->request(static_cast<zstack::Subsystem>(subsystem), command, std::vector<uint8_t>(request.begin(), request.end()));
+    znp->requestNoReply(static_cast<zstack::Subsystem>(subsystem), command, std::vector<uint8_t>(request.begin(), request.end()));
 }
 
 void ZigbeeAdapter::StartCommissioning() {
@@ -106,12 +114,14 @@ void ZigbeeAdapter::StartCommissioning() {
     /* validate provisioned PAN ID */
     MTResponse responseNwkInfo = znp->requestWithReply(zstack::Subsystem::ZDO, "extNwkInfo", {});
     if(responseNwkInfo.isValid()){
+        // TODO : 설정된 panid(아래의 panid)와 설정했던 panid(backup 파일의 panid 또는 새로 설정한 panid) 체크 로직 추가
         LOG("panid: %d", responseNwkInfo.getDataUint16("panid"));
-        // TODO : 설정된 panid와 백업파일의 panid 체크 로직 추가
+        LOG("extendedpanid: %d", responseNwkInfo.getDataIEEEAddr("extendedpanid"));
+        LOG("channel: %d", responseNwkInfo.getDataUint8("channel"));
     }
 
     LOG("network commissioned");
-    // /* write configuration flag */
+    /* write configuration flag */
     nvAdapter->writeConfigurationFlag();
 }
 
@@ -136,11 +146,171 @@ void ZigbeeAdapter::beginStartup() {
         if(responseDeviceInfo.getDataUint8("devicestate") != zstack::DeviceStates::ZB_COORD){
             LOG("starting adapter as coordinator");
             std::future<std::vector<uint8_t>> futureRes = znp->beginSyncRead(zstack::Subsystem::ZDO, "stateChangeInd", 60);
-            znp->request(zstack::Subsystem::ZDO, "startupFromApp", {100});
+            znp->requestNoReply(zstack::Subsystem::ZDO, "startupFromApp", {100});
             MTResponse responseStartup = futureRes.get();
             LOG("adapter successfully started in coordinator mode. (%d)", responseStartup.getDataUint8("state"));
         }else{
             LOG("adapter is already running in coordinator mode");
         }
     }
+}
+
+void ZigbeeAdapter::registerEndpoints() {
+    MTResponse response = requestZDO("activeEpReq",{0,0,0,0});
+    // "activeEpReq" 는 "activeEpRsp" 응답을 받는다.
+    if(response.isValid()){
+        std::vector<uint8_t> activeEndpoints = response.getDataListUint8("activeeplist");
+        for(const auto& endpoint : zstack::COORD_REGISTER_ENDPOINTS){
+            bool found = false;
+            for(const auto& activeEp : activeEndpoints){
+                if(activeEp == endpoint[0]){
+                    found = true;
+                    break;
+                }
+            }
+            if(!found){
+                MTResponse responseReg = znp->requestWithReply(zstack::Subsystem::AF, "register", endpoint);
+                if(responseReg.getDataUint8("status") != 0x00){
+                    LOG("register endpoint failed: %d, endpoint data: %s", responseReg.getDataUint8("status"), utils::hexString(endpoint).c_str());
+                }
+            }
+        }
+    }
+}
+
+void ZigbeeAdapter::addToGroup(const uint8_t& endpoint, const uint16_t& groupId) { 
+    MTResponse response = znp->requestWithReply(zstack::Subsystem::ZDO, "extFindGroup", DataBuilder().add(endpoint).add(groupId).build());
+    if(response.getDataUint8("status") == 1){
+        MTResponse responseAdd = znp->requestWithReply(zstack::Subsystem::ZDO, "extAddGroup", DataBuilder().add(endpoint).add(groupId).add(0).build());
+        if(responseAdd.getDataUint8("status") != 0x00){
+            LOG("extAddGroup failed: %d, endpoint: %d, groupId: %d", responseAdd.getDataUint8("status"), endpoint, groupId);
+        }
+    }
+}
+
+void ZigbeeAdapter::receivedDataHandler(const std::vector<uint8_t>& data) {
+    if(callbackMap.empty()){
+        LOG("No callback registered");
+        return;
+    }
+
+    MTResponse response(data);
+    LOG("received subsystem: %d, command: %s", response.getSubsystem(), response.getCommand().c_str());
+    if(response.getSubsystem() == zstack::Subsystem::ZDO){
+        if(isZdoResponse(response.getCommand())){
+            callbackMap["zdoResponse"](response);
+        }
+
+        if(response.getCommand() == "tcDeviceInd"){
+            callbackMap["deviceJoined"](response);
+        }else if(response.getCommand() == "endDeviceAnnceInd"){
+            // TODO: EndDevice인 경우 최적의 라우팅 경로를 탐색하는 "extRouteDisc"을 호출. 근데 debounce를 왜 쓰는지 파악 필요.
+            // /* istanbul ignore else */
+            // if (Zdo.Buffalo.checkStatus<Zdo.ClusterId.END_DEVICE_ANNOUNCE>(object.payload.zdo)) {
+            //     const zdoPayload = object.payload.zdo[1];
+            //     // Only discover routes to end devices, if bit 1 of capabilities === 0 it's an end device.
+            //     const isEndDevice = zdoPayload.capabilities.deviceType === 0;
+
+            //     if (isEndDevice) {
+            //         if (!this.deviceAnnounceRouteDiscoveryDebouncers.has(zdoPayload.nwkAddress)) {
+            //             // If a device announces multiple times in a very short time, it makes no sense
+            //             // to rediscover the route every time.
+            //             const debouncer = debounce(
+            //                 () => {
+            //                     // eslint-disable-next-line @typescript-eslint/no-floating-promises
+            //                     this.queue.execute<void>(async () => {
+            //                         /* istanbul ignore next */
+            //                         this.discoverRoute(zdoPayload.nwkAddress, false).catch(() => {});
+            //                     }, zdoPayload.nwkAddress);
+            //                 },
+            //                 60 * 1000,
+            //                 {immediate: true},
+            //             );
+            //             this.deviceAnnounceRouteDiscoveryDebouncers.set(zdoPayload.nwkAddress, debouncer);
+            //         }
+
+            //         const debouncer = this.deviceAnnounceRouteDiscoveryDebouncers.get(zdoPayload.nwkAddress);
+            //         assert(debouncer);
+            //         debouncer();
+            //     }
+            // }
+        }else if(response.getCommand() == "concentratorIndCb"){
+            // 일부 라우터들은 단축 주소가 변경될 수 있으며 이 변경 알림이 코디네이터에서 
+            // 누락될 수 있습니다. 이는 정전이나 기타 서비스 중단이 있을 때 발생할 수 있습니다.
+            // 추가 알림을 보내지 않아 장치가 오프라인 상태가 될 수 있습니다. 하지만 이러한
+            // 장치들은 대신 단축 주소와 긴 주소를 모두 포함하는 Concentrator Indicator 
+            // Callback 명령을 보낼 수 있어 우리가 매핑을 업데이트할 수 있게 합니다.
+            callbackMap["zdoResponse"](response);
+        }else if(response.getCommand() == "leaveInd"){
+            if(response.getDataUint8("rejoin") == 0){
+                callbackMap["deviceLeave"](response);
+            }
+        }
+    }else if(response.getSubsystem() == zstack::Subsystem::AF){
+        if(response.getCommand() == "incomingMsg" || response.getCommand() == "incomingMsgExt"){
+            callbackMap["zclPayload"](response);
+        }
+    }
+}
+
+void ZigbeeAdapter::setCallback(std::string command, CallbackType callback) {
+    if (callbackMap.find(command) == callbackMap.end()) {
+        callbackMap[command] = callback;
+    }else{
+        LOG("Callback for command already exists: %s", command.c_str());
+    }
+}
+
+bool ZigbeeAdapter::isZdoResponse(const std::string& command) {
+    // ZDO_CALLBACK의 value들 중에서 command와 일치하는 것이 있는지 확인
+    for(const auto& pair : zstack::ZDO_CALLBACK) {
+        if(pair.second == command) {
+            return true;
+        }
+    }
+    return false;
+}
+
+MTResponse ZigbeeAdapter::requestZDO(std::string command, const std::vector<uint8_t>& data) {
+    // Callback 존재 확인하고 있으면 callback의 데이터를 return.
+    if(zstack::ZDO_CALLBACK.find(command) != zstack::ZDO_CALLBACK.end()) {
+        std::string callbackCommand = zstack::ZDO_CALLBACK.at(command);
+        // Callback 응답 대기
+        std::future<std::vector<uint8_t>> futureRes = znp->beginSyncRead(zstack::Subsystem::ZDO, callbackCommand);
+        // 실제 요청 reqeust 송신
+        MTResponse response = znp->requestWithReply(zstack::Subsystem::ZDO, command, data);
+        if(response.isValid() && response.getDataInt8("status") == 0){
+            return MTResponse(futureRes.get());
+        }else{
+            LOG("Failed to request ZDO command : %s", command.c_str());
+            return MTResponse({});
+        }
+    }else{
+        // Callback 없으면 requestWithReply 호출.
+        return znp->requestWithReply(zstack::Subsystem::ZDO, command, data);
+    }
+}
+
+MTResponse ZigbeeAdapter::sendZclFrameToEndpoint(uint16_t deviceNwkAddr, uint8_t destEndpoint, uint8_t srcEndpoint, uint16_t clusterId, const std::vector<uint8_t>& data) {
+    // dataRequest
+    // {"dstaddr", ParameterType::UINT16},
+    // {"destendpoint", ParameterType::UINT8},
+    // {"srcendpoint", ParameterType::UINT8},
+    // {"clusterid", ParameterType::UINT16},
+    // {"transid", ParameterType::UINT8},
+    // {"options", ParameterType::UINT8},
+    // {"radius", ParameterType::UINT8},
+    // {"len", ParameterType::UINT8},
+    // {"data", ParameterType::BUFFER},
+    DataBuilder dataBuilder;
+    dataBuilder.add(deviceNwkAddr).add(destEndpoint).add(srcEndpoint==0?1:srcEndpoint).add(clusterId).add(getNextTransId()).add(20).add(data.size()).add(data);
+    MTResponse response = znp->requestWithReply(zstack::Subsystem::AF, "dataRequest", dataBuilder.build());
+    return response;
+}
+
+void ZigbeeAdapter::registerDataHandler() {
+    // SerialPort에서 adapter의 메서드를 호출하는 callback.
+    serialPort->setAdapterCallback([&](const std::vector<uint8_t>& data){
+        receivedDataHandler(data);
+    });
 }

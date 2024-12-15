@@ -1,6 +1,4 @@
 #include "adapter/SerialPort.h"
-#include <algorithm>
-
 
 SerialPort::SerialPort(const std::string& portName, unsigned int baudRate) 
     : portName(portName), baudRate(baudRate), fileDescriptor(-1) {
@@ -9,10 +7,16 @@ SerialPort::SerialPort(const std::string& portName, unsigned int baudRate)
 
 SerialPort::~SerialPort() {
     if (fileDescriptor != -1) {
+        tcflush(fileDescriptor, TCIOFLUSH); // 남은 데이터 플러시
         stopBackgroundThread();  // 백그라운드 스레드 중지
+        
+        struct termios tio;
+        memset(&tio, 0, sizeof(tio));
+        tcsetattr(fileDescriptor, TCSANOW, &tio); // 시리얼 포트 설정 초기화
         ::close(fileDescriptor); // 시리얼 포트 닫기
         fileDescriptor = -1;
     }
+    LOG("SerialPort Destroyed");
 }
 
 bool SerialPort::open() {
@@ -151,11 +155,9 @@ void SerialPort::backgroundRead() {
                     }
                 }
 
-                // 비동기 AREQ(Callback) 처리.
-                if(type == zstack::Type::AREQ){
-                    if(subsystem == zstack::Subsystem::ZDO){
-                        // TODO: ZDO message 처리.
-                    }
+                // Adapter callback 처리.
+                if(adapterCallback){
+                    adapterCallback(responseData);
                 }
             } else {
                 LOG("Error reading from serial port");
@@ -165,6 +167,7 @@ void SerialPort::backgroundRead() {
             break;
         }
     }
+    LOG("End backgroundRead");
 }
 
 void SerialPort::startBackgroundThread() {
@@ -220,11 +223,7 @@ std::future<std::vector<uint8_t>> SerialPort::startSyncRead(uint8_t expectedType
 // FOR TEST
 void SerialPort::printData(const std::string& RSType, const std::vector<uint8_t>& data) {
     // 전체 Raw data.
-    std::stringstream ss;
-    for (const auto& byte : data) {
-        ss << std::hex << std::setw(2) << std::setfill('0') << static_cast<int>(byte) << " ";
-    }
-    std::string commandStr = ss.str();
+    std::string commandStr = utils::hexString(data);
     
     // type, subsystem 명 찾기.
     uint8_t type = (data[2] & 0xE0);      // 5-7 bits
@@ -274,3 +273,7 @@ void SerialPort::printData(const std::string& RSType, const std::vector<uint8_t>
     std::string payloadStr = payloadSS.str();
     LOG("%s:[%s] %s,%s(%d,%d) {%s} | Raw data: %s", RSType.c_str(), typeName.c_str(), subsystemName.c_str(), commandName.c_str(),subsystem, id, payloadStr.c_str(), commandStr.c_str());
 } 
+
+void SerialPort::setAdapterCallback(CallbackType callback) {
+    adapterCallback = callback;
+}

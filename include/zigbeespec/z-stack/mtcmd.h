@@ -58,7 +58,44 @@ namespace zstack {
         LIST_UINT16 = 13,
         LIST_NETWORK = 14,
 
+        /* NEIGHBOR_LQI
+         * ExtendedPanID    8 bytes Extended PAN ID of the neighbor device
+         * ExtendedAddress  8 bytes Network extended address
+         * NetworkAddress   2 bytes Device short address
+         * DeviceType/RxOnWhenIdle/Relationship 1 byte DeviceType: bits 1-0/RxOnWhenIdle: bits 3-2/Relationship: bits 6-4
+         * PermitJoining    1 byte PermitJoining: bits 1-0
+         * Depth            1 byte
+         * LQI              1 byte
+        */ 
+        LIST_NEIGHBOR_LQI = 15, 
+
+        /* ROUTING_TABLE
+         * Destination Address  2 bytes Device short address
+         * Status               1 byte Route status: bits 2-0
+                                    0x00 Active
+                                    0x01 Discovery Underway
+                                    0x02 Discovery Failed
+                                    0x03 Inactive
+                                    0x04 – 0x07 Reserved
+         * Next Hop             2 bytes
+        */ 
+        LIST_ROUTING_TABLE = 16,
+
+        /* BIND_TABLE
+         * SrcAddr      8 bytes Binding Entry’s source IEEE address
+         * SrcEndpoint  1 byte Binding Entry’s source endpoint
+         * ClusterId    1 byte Message Id in binding table
+         * DstAddrMode  1 byte Address mode for binding entry’s destination address
+         * DstAddr      8 bytes Binding Entry’s destination IEEE address
+         * DstEndpoint  1 byte Binding Entry’s destination endpoint. For V1.1, this field is only present when the DestAddrMode is 64-bits extended address.
+        */ 
+        LIST_BIND_TABLE = 17,
+
+
         INT8 = 18,
+
+        VECTOR_REVERSE = 19,
+
     };
 
     struct mtData {
@@ -94,8 +131,9 @@ namespace zstack {
             case ParameterType::LIST_UINT8:
             case ParameterType::LIST_UINT16:
             case ParameterType::LIST_NETWORK:
+                return 0;
             default:
-                throw std::invalid_argument("ERROR: Invalid parameter name: " + name + " type: BUFFER or LIST. " + std::to_string(static_cast<int>(type)));
+                throw std::invalid_argument("ERROR: Invalid parameter name: " + name);
         }
         }
     };
@@ -108,8 +146,7 @@ namespace zstack {
         std::vector<mtData> response;
     };
     
-    const std::vector<mtCmd> MT_SYS_Commands = 
-    {
+    const std::vector<mtCmd> MT_SYS_Commands = {
         {
             "resetReq",
             0,
@@ -512,8 +549,7 @@ namespace zstack {
             {{"jammerind", ParameterType::UINT8}},
         },
     };
-    const std::vector<mtCmd> MT_MAC_Commands = 
-    {
+    const std::vector<mtCmd> MT_MAC_Commands = {
         {
             "resetReq",
             1,
@@ -542,11 +578,11 @@ namespace zstack {
                 {"pancoordinator", ParameterType::UINT8},
                 {"batterylifeext", ParameterType::UINT8},
                 {"coordrealignment", ParameterType::UINT8},
-                {"realignkeysource", ParameterType::BUFFER},
+                {"realignkeysource", ParameterType::BUFFER8},
                 {"realignsecuritylevel", ParameterType::UINT8},
                 {"realignkeyidmode", ParameterType::UINT8},
                 {"realignkeyindex", ParameterType::UINT8},
-                {"beaconkeysource", ParameterType::BUFFER},
+                {"beaconkeysource", ParameterType::BUFFER8},
                 {"beaconsecuritylevel", ParameterType::UINT8},
                 {"beaconkeyidmode", ParameterType::UINT8},
                 {"beaconkeyindex", ParameterType::UINT8},
@@ -929,8 +965,7 @@ namespace zstack {
             },
         },
     };
-    const std::vector<mtCmd> MT_AF_Commands = 
-    {
+    const std::vector<mtCmd> MT_AF_Commands = {
         {
             "register",
             0,
@@ -1131,93 +1166,92 @@ namespace zstack {
             },
         },
     };
-    // TODO : ZDO 에 대해서 이해하고 명령 command 구현.
-    const std::vector<mtCmd> MT_ZDO_Commands = 
-    {
+    
+    const std::vector<mtCmd> MT_ZDO_Commands = {
         {
             "nwkAddrReq",
             0,
             Type::SREQ,
             // zdoClusterId: ZdoClusterId.NETWORK_ADDRESS_REQUEST,
-            // {
-            //     {"ieeeaddr", ParameterType::IEEEADDR},
-            //     {"reqtype", ParameterType::UINT8},
-            //     {"startindex", ParameterType::UINT8},
-            // },
-            // {{"status", ParameterType::UINT8}},
+            {
+                {"ieeeaddr", ParameterType::IEEEADDR},
+                {"reqtype", ParameterType::UINT8},
+                {"startindex", ParameterType::UINT8},
+            },
+            {{"status", ParameterType::UINT8}},
         },
         {
             "ieeeAddrReq",
             1,
             Type::SREQ,
             // zdoClusterId: ZdoClusterId.IEEE_ADDRESS_REQUEST,
-            // {
-            //     {"shortaddr", ParameterType::UINT16},
-            //     {"reqtype", ParameterType::UINT8},
-            //     {"startindex", ParameterType::UINT8},
-            // },
-            // {{"status", ParameterType::UINT8}},
+            {
+                {"shortaddr", ParameterType::UINT16},
+                {"reqtype", ParameterType::UINT8},
+                {"startindex", ParameterType::UINT8},
+            },
+            {{"status", ParameterType::UINT8}},
         },
         {
             "nodeDescReq",
             2,
             Type::SREQ,
             // zdoClusterId: ZdoClusterId.NODE_DESCRIPTOR_REQUEST,
-            // {
-            //     {"dstaddr", ParameterType::UINT16},
-            //     {"nwkaddrofinterest", ParameterType::UINT16},
-            // },
-            // {{"status", ParameterType::UINT8}},
+            {
+                {"dstaddr", ParameterType::UINT16},
+                {"nwkaddrofinterest", ParameterType::UINT16},
+            },
+            {{"status", ParameterType::UINT8}},
         },
         {
             "powerDescReq",
             3,
             Type::SREQ,
             // zdoClusterId: ZdoClusterId.POWER_DESCRIPTOR_REQUEST,
-            // {
-            //     {"dstaddr", ParameterType::UINT16},
-            //     {"nwkaddrofinterest", ParameterType::UINT16},
-            // },
-            // {{"status", ParameterType::UINT8}},
+            {
+                {"dstaddr", ParameterType::UINT16},
+                {"nwkaddrofinterest", ParameterType::UINT16},
+            },
+            {{"status", ParameterType::UINT8}},
         },
         {
             "simpleDescReq",
             4,
             Type::SREQ,
             // zdoClusterId: ZdoClusterId.SIMPLE_DESCRIPTOR_REQUEST,
-            // {
-            //     {"dstaddr", ParameterType::UINT16},
-            //     {"nwkaddrofinterest", ParameterType::UINT16},
-            //     {"endpoint", ParameterType::UINT8},
-            // },
-            // {{"status", ParameterType::UINT8}},
+            {
+                {"dstaddr", ParameterType::UINT16},
+                {"nwkaddrofinterest", ParameterType::UINT16},
+                {"endpoint", ParameterType::UINT8},
+            },
+            {{"status", ParameterType::UINT8}},
         },
         {
             "activeEpReq",
             5,
             Type::SREQ,
             // zdoClusterId: ZdoClusterId.ACTIVE_ENDPOINTS_REQUEST,
-            // {
-            //     {"dstaddr", ParameterType::UINT16},
-            //     {"nwkaddrofinterest", ParameterType::UINT16},
-            // },
-            // {{"status", ParameterType::UINT8}},
+            {
+                {"dstaddr", ParameterType::UINT16},
+                {"nwkaddrofinterest", ParameterType::UINT16},
+            },
+            {{"status", ParameterType::UINT8}},
         },
         {
             "matchDescReq",
             6,
             Type::SREQ,
             // zdoClusterId: ZdoClusterId.MATCH_DESCRIPTORS_REQUEST,
-            // {
-            //     {"dstaddr", ParameterType::UINT16},
-            //     {"nwkaddrofinterest", ParameterType::UINT16},
-            //     {"profileid", ParameterType::UINT16},
-            //     {"numinclusters", ParameterType::UINT8},
-            //     {"inclusterlist", ParameterType::LIST_UINT16},
-            //     {"numoutclusters", ParameterType::UINT8},
-            //     {"outclusterlist", ParameterType::LIST_UINT16},
-            // },
-            // {{"status", ParameterType::UINT8}},
+            {
+                {"dstaddr", ParameterType::UINT16},
+                {"nwkaddrofinterest", ParameterType::UINT16},
+                {"profileid", ParameterType::UINT16},
+                {"numinclusters", ParameterType::UINT8},
+                {"inclusterlist", ParameterType::LIST_UINT16},
+                {"numoutclusters", ParameterType::UINT8},
+                {"outclusterlist", ParameterType::LIST_UINT16},
+            },
+            {{"status", ParameterType::UINT8}},
         },
         {
             "complexDescReq",
@@ -1267,8 +1301,8 @@ namespace zstack {
             12,
             Type::SREQ,
             // zdoClusterId: ZdoClusterId.SYSTEM_SERVER_DISCOVERY_REQUEST,
-            // {{"servermask", ParameterType::UINT16}},
-            // {{"status", ParameterType::UINT8}},
+            {{"servermask", ParameterType::UINT16}},
+            {{"status", ParameterType::UINT8}},
         },
         {
             "endDeviceBindReq",
@@ -1292,32 +1326,32 @@ namespace zstack {
             33,
             Type::SREQ,
             // zdoClusterId: ZdoClusterId.BIND_REQUEST,
-            // {
-            //     {"dstaddr", ParameterType::UINT16},
-            //     {"srcaddr", ParameterType::IEEEADDR},
-            //     {"srcendpoint", ParameterType::UINT8},
-            //     {"clusterid", ParameterType::UINT16},
-            //     {"dstaddrmode", ParameterType::UINT8},
-            //     {"dstaddress", ParameterType::IEEEADDR},
-            //     {"dstendpoint", ParameterType::UINT8},
-            // },
-            // {{"status", ParameterType::UINT8}},
+            {
+                {"dstaddr", ParameterType::UINT16},
+                {"srcaddr", ParameterType::IEEEADDR},
+                {"srcendpoint", ParameterType::UINT8},
+                {"clusterid", ParameterType::UINT16},
+                {"dstaddrmode", ParameterType::UINT8},
+                {"dstaddress", ParameterType::IEEEADDR},
+                {"dstendpoint", ParameterType::UINT8},
+            },
+            {{"status", ParameterType::UINT8}},
         },
         {
             "unbindReq",
             34,
             Type::SREQ,
             // zdoClusterId: ZdoClusterId.UNBIND_REQUEST,
-            // {
-            //     {"dstaddr", ParameterType::UINT16},
-            //     {"srcaddr", ParameterType::IEEEADDR},
-            //     {"srcendpoint", ParameterType::UINT8},
-            //     {"clusterid", ParameterType::UINT16},
-            //     {"dstaddrmode", ParameterType::UINT8},
-            //     {"dstaddress", ParameterType::IEEEADDR},
-            //     {"dstendpoint", ParameterType::UINT8},
-            // },
-            // {{"status", ParameterType::UINT8}},
+            {
+                {"dstaddr", ParameterType::UINT16},
+                {"srcaddr", ParameterType::IEEEADDR},
+                {"srcendpoint", ParameterType::UINT8},
+                {"clusterid", ParameterType::UINT16},
+                {"dstaddrmode", ParameterType::UINT8},
+                {"dstaddress", ParameterType::IEEEADDR},
+                {"dstendpoint", ParameterType::UINT8},
+            },
+            {{"status", ParameterType::UINT8}},
         },
         {
             "setLinkKey",
@@ -1389,45 +1423,45 @@ namespace zstack {
             49,
             Type::SREQ,
             // zdoClusterId: ZdoClusterId.LQI_TABLE_REQUEST,
-            // {
-            //     {"dstaddr", ParameterType::UINT16},
-            //     {"startindex", ParameterType::UINT8},
-            // },
-            // {{"status", ParameterType::UINT8}},
+            {
+                {"dstaddr", ParameterType::UINT16},
+                {"startindex", ParameterType::UINT8},
+            },
+            {{"status", ParameterType::UINT8}},
         },
         {
             "mgmtRtgReq",
             50,
             Type::SREQ,
             // zdoClusterId: ZdoClusterId.ROUTING_TABLE_REQUEST,
-            // {
-            //     {"dstaddr", ParameterType::UINT16},
-            //     {"startindex", ParameterType::UINT8},
-            // },
-            // {{"status", ParameterType::UINT8}},
+            {
+                {"dstaddr", ParameterType::UINT16},
+                {"startindex", ParameterType::UINT8},
+            },
+            {{"status", ParameterType::UINT8}},
         },
         {
             "mgmtBindReq",
             51,
             Type::SREQ,
             // zdoClusterId: ZdoClusterId.BINDING_TABLE_REQUEST,
-            // {
-            //     {"dstaddr", ParameterType::UINT16},
-            //     {"startindex", ParameterType::UINT8},
-            // },
-            // {{"status", ParameterType::UINT8}},
+            {
+                {"dstaddr", ParameterType::UINT16},
+                {"startindex", ParameterType::UINT8},
+            },
+            {{"status", ParameterType::UINT8}},
         },
         {
             "mgmtLeaveReq",
             52,
             Type::SREQ,
             // zdoClusterId: ZdoClusterId.LEAVE_REQUEST,
-            // {
-            //     {"dstaddr", ParameterType::UINT16},
-            //     {"deviceaddress", ParameterType::IEEEADDR},
-            //     {"removechildrenRejoin", ParameterType::UINT8},
-            // },
-            // {{"status", ParameterType::UINT8}},
+            {
+                {"dstaddr", ParameterType::UINT16},
+                {"deviceaddress", ParameterType::IEEEADDR},
+                {"removechildrenRejoin", ParameterType::UINT8},
+            },
+            {{"status", ParameterType::UINT8}},
         },
         {
             "mgmtDirectJoinReq",
@@ -1445,29 +1479,29 @@ namespace zstack {
             54,
             Type::SREQ,
             // zdoClusterId: ZdoClusterId.PERMIT_JOINING_REQUEST,
-            // {
-            //     {"addrmode", ParameterType::UINT8},
-            //     {"dstaddr", ParameterType::UINT16},
-            //     {"duration", ParameterType::UINT8},
-            //     {"tcsignificance", ParameterType::UINT8},
-            // },
-            // {{"status", ParameterType::UINT8}},
+            {
+                {"addrmode", ParameterType::UINT8},
+                {"dstaddr", ParameterType::UINT16},
+                {"duration", ParameterType::UINT8},
+                {"tcsignificance", ParameterType::UINT8},
+            },
+            {{"status", ParameterType::UINT8}},
         },
         {
             "mgmtNwkUpdateReq",
             55, // TODO: 0x0038 => 56??
             Type::SREQ,
             // zdoClusterId: ZdoClusterId.NWK_UPDATE_REQUEST,
-            // {
-            //     {"dstaddr", ParameterType::UINT16},
-            //     {"dstaddrmode", ParameterType::UINT8},
-            //     {"channelmask", ParameterType::UINT32},
-            //     {"scanduration", ParameterType::UINT8},
-            //     // TODO: below two have various combinations of present/not present depending on scanduration
-            //     {"scancount", ParameterType::UINT8},
-            //     {"nwkmanageraddr", ParameterType::UINT16},
-            // },
-            // {{"status", ParameterType::UINT8}},
+            {
+                {"dstaddr", ParameterType::UINT16},
+                {"dstaddrmode", ParameterType::UINT8},
+                {"channelmask", ParameterType::UINT32},
+                {"scanduration", ParameterType::UINT8},
+                // TODO: below two have various combinations of present/not present depending on scanduration
+                {"scancount", ParameterType::UINT8},
+                {"nwkmanageraddr", ParameterType::UINT16},
+            },
+            {{"status", ParameterType::UINT8}},
         },
         {
             "msgCbRegister",
@@ -1495,414 +1529,6 @@ namespace zstack {
             65,
             Type::AREQ,
             {{"endpoint", ParameterType::UINT8}},
-        },
-        {
-            "nwkAddrRsp",
-            128,
-            Type::AREQ,
-            // zdoClusterId: ZdoClusterId.NETWORK_ADDRESS_RESPONSE,
-            // {
-            // {"status", ParameterType::UINT8},
-            // Parse the ieeeaddr as it is needed for ZNP waitFor (see zStackAdapter.requestNetworkAddress())
-            // {"ieeeaddr", ParameterType::IEEEADDR},
-            // {"nwkaddr", ParameterType::UINT16},
-            // {"startindex", ParameterType::UINT8},
-            // {"numassocdev", ParameterType::UINT8},
-            // {"assocdevlist", ParameterType::LIST_ASSOC_DEV},
-            // },
-        },
-        {
-            "ieeeAddrRsp",
-            129,
-            Type::AREQ,
-            // zdoClusterId: ZdoClusterId.IEEE_ADDRESS_RESPONSE,
-            // {
-            // {"status", ParameterType::UINT8},
-            // {"ieeeaddr", ParameterType::IEEEADDR},
-            // {"nwkaddr", ParameterType::UINT16},
-            // {"startindex", ParameterType::UINT8},
-            // {"numassocdev", ParameterType::UINT8},
-            // {"assocdevlist", ParameterType::LIST_ASSOC_DEV},
-            // },
-        },
-        {
-            "nodeDescRsp",
-            130,
-            Type::AREQ,
-            // zdoClusterId: ZdoClusterId.NODE_DESCRIPTOR_RESPONSE,
-            // {
-            // {"srcaddr", ParameterType::UINT16},
-            // {"status", ParameterType::UINT8},
-            // {"nwkaddr", ParameterType::UINT16},
-            // {"logicaltype_cmplxdescavai_userdescavai", ParameterType::UINT8},
-            // {"apsflags_freqband", ParameterType::UINT8},
-            // {"maccapflags", ParameterType::UINT8},
-            // {"manufacturercode", ParameterType::UINT16},
-            // {"maxbuffersize", ParameterType::UINT8},
-            // {"maxintransfersize", ParameterType::UINT16},
-            // {"servermask", ParameterType::UINT16},
-            // {"maxouttransfersize", ParameterType::UINT16},
-            // {"descriptorcap", ParameterType::UINT8},
-            // },
-        },
-        {
-            "powerDescRsp",
-            131,
-            Type::AREQ,
-            // zdoClusterId: ZdoClusterId.POWER_DESCRIPTOR_RESPONSE,
-            // {
-            // {"srcaddr", ParameterType::UINT16},
-            // {"status", ParameterType::UINT8},
-            // {"nwkaddr", ParameterType::UINT16},
-            // {"currentpowermode_avaipowersrc", ParameterType::UINT8},
-            // {"currentpowersrc_currentpowersrclevel", ParameterType::UINT8},
-            // },
-        },
-        {
-            "simpleDescRsp",
-            132,
-            Type::AREQ,
-            // zdoClusterId: ZdoClusterId.SIMPLE_DESCRIPTOR_RESPONSE,
-            // {
-            // {"srcaddr", ParameterType::UINT16},
-            // {"status", ParameterType::UINT8},
-            // {"nwkaddr", ParameterType::UINT16},
-            // {"len", ParameterType::UINT8},
-            // {"endpoint", ParameterType::UINT8},
-            // {"profileid", ParameterType::UINT16},
-            // {"deviceid", ParameterType::UINT16},
-            // {"deviceversion", ParameterType::UINT8},
-            // {"numinclusters", ParameterType::UINT8},
-            // {"inclusterlist", ParameterType::LIST_UINT16},
-            // {"numoutclusters", ParameterType::UINT8},
-            // {"outclusterlist", ParameterType::LIST_UINT16},
-            // },
-        },
-        {
-            "activeEpRsp",
-            133,
-            Type::AREQ,
-            // zdoClusterId: ZdoClusterId.ACTIVE_ENDPOINTS_RESPONSE,
-            // {
-            // {"srcaddr", ParameterType::UINT16},
-            // {"status", ParameterType::UINT8},
-            // {"nwkaddr", ParameterType::UINT16},
-            // {"activeepcount", ParameterType::UINT8},
-            // {"activeeplist", ParameterType::LIST_UINT8},
-            // },
-        },
-        {
-            "matchDescRsp",
-            134,
-            Type::AREQ,
-            // zdoClusterId: ZdoClusterId.MATCH_DESCRIPTORS_RESPONSE,
-            // {
-            // {"srcaddr", ParameterType::UINT16},
-            // {"status", ParameterType::UINT8},
-            // {"nwkaddr", ParameterType::UINT16},
-            // {"matchlength", ParameterType::UINT8},
-            // {"matchlist", ParameterType::BUFFER},
-            // },
-        },
-        {
-            "complexDescRsp",
-            135,
-            Type::AREQ,
-            {
-                {"srcaddr", ParameterType::UINT16},
-                {"status", ParameterType::UINT8},
-                {"nwkaddr", ParameterType::UINT16},
-                {"complexlength", ParameterType::UINT8},
-                {"complexdesclist", ParameterType::BUFFER},
-            },
-        },
-        {
-            "userDescRsp",
-            136,
-            Type::AREQ,
-            {
-                {"srcaddr", ParameterType::UINT16},
-                {"status", ParameterType::UINT8},
-                {"nwkaddr", ParameterType::UINT16},
-                {"userlength", ParameterType::UINT8},
-                {"userdescriptor", ParameterType::BUFFER},
-            },
-        },
-        {
-            "userDescConf",
-            137,
-            Type::AREQ,
-            {
-                {"srcaddr", ParameterType::UINT16},
-                {"status", ParameterType::UINT8},
-                {"nwkaddr", ParameterType::UINT16},
-            },
-        },
-        {
-            "serverDiscRsp",
-            138,
-            Type::AREQ,
-            // zdoClusterId: ZdoClusterId.SYSTEM_SERVER_DISCOVERY_RESPONSE,
-            // {
-            // {"srcaddr", ParameterType::UINT16},
-            // {"status", ParameterType::UINT8},
-            // {"servermask", ParameterType::UINT16},
-            // },
-        },
-        {
-            // https://github.com/Koenkk/zigbee2mqtt/issues/3363
-            "unknown",
-            159,
-            Type::AREQ,
-            {},
-        },
-        {
-            "endDeviceBindRsp",
-            160,
-            Type::AREQ,
-            {
-                {"srcaddr", ParameterType::UINT16},
-                {"status", ParameterType::UINT8},
-            },
-        },
-        {
-            "bindRsp",
-            161,
-            Type::AREQ,
-            // zdoClusterId: ZdoClusterId.BIND_RESPONSE,
-            // {
-            // {"srcaddr", ParameterType::UINT16},
-            // {"status", ParameterType::UINT8},
-            // },
-        },
-        {
-            "unbindRsp",
-            162,
-            Type::AREQ,
-            // zdoClusterId: ZdoClusterId.UNBIND_RESPONSE,
-            // {
-            // {"srcaddr", ParameterType::UINT16},
-            // {"status", ParameterType::UINT8},
-            // },
-        },
-        {
-            "mgmtNwkDiscRsp",
-            176,
-            Type::AREQ,
-            {
-                {"srcaddr", ParameterType::UINT16},
-                {"status", ParameterType::UINT8},
-                {"networkcount", ParameterType::UINT8},
-                {"startindex", ParameterType::UINT8},
-                {"networklistcount", ParameterType::UINT8},
-                {"networklist", ParameterType::LIST_NETWORK},
-            },
-        },
-        {
-            "mgmtLqiRsp",
-            177,
-            Type::AREQ,
-            // zdoClusterId: ZdoClusterId.LQI_TABLE_RESPONSE,
-            // {
-            // {"srcaddr", ParameterType::UINT16},
-            // {"status", ParameterType::UINT8},
-            // {"neighbortableentries", ParameterType::UINT8},
-            // {"startindex", ParameterType::UINT8},
-            // {"neighborlqilistcount", ParameterType::UINT8},
-            // {"neighborlqilist", ParameterType::LIST_NEIGHBOR_LQI},
-            // },
-        },
-        {
-            "mgmtRtgRsp",
-            178,
-            Type::AREQ,
-            // zdoClusterId: ZdoClusterId.ROUTING_TABLE_RESPONSE,
-            // {
-            // {"srcaddr", ParameterType::UINT16},
-            // {"status", ParameterType::UINT8},
-            // {"routingtableentries", ParameterType::UINT8},
-            // {"startindex", ParameterType::UINT8},
-            // {"routingtablelistcount", ParameterType::UINT8},
-            // {"routingtablelist", ParameterType::LIST_ROUTING_TABLE},
-            // },
-        },
-        {
-            "mgmtBindRsp",
-            179,
-            Type::AREQ,
-            // zdoClusterId: ZdoClusterId.BINDING_TABLE_RESPONSE,
-            // {
-            // {"srcaddr", ParameterType::UINT16},
-            // {"status", ParameterType::UINT8},
-            // {"bindingtableentries", ParameterType::UINT8},
-            // {"startindex", ParameterType::UINT8},
-            // {"bindingtablelistcount", ParameterType::UINT8},
-            // {"bindingtablelist", ParameterType::LIST_BIND_TABLE},
-            // },
-        },
-        {
-            "mgmtLeaveRsp",
-            180,
-            Type::AREQ,
-            // zdoClusterId: ZdoClusterId.LEAVE_RESPONSE,
-            // {
-            // {"srcaddr", ParameterType::UINT16},
-            // {"status", ParameterType::UINT8},
-            // },
-        },
-        {
-            "mgmtDirectJoinRsp",
-            181,
-            Type::AREQ,
-            {
-                {"srcaddr", ParameterType::UINT16},
-                {"status", ParameterType::UINT8},
-            },
-        },
-        {
-            "mgmtPermitJoinRsp",
-            182,
-            Type::AREQ,
-            // zdoClusterId: ZdoClusterId.PERMIT_JOINING_RESPONSE,
-            // {
-            // {"srcaddr", ParameterType::UINT16},
-            // {"status", ParameterType::UINT8},
-            // },
-        },
-        {
-            "mgmtNwkUpdateNotify",
-            184,
-            Type::AREQ,
-            // zdoClusterId: ZdoClusterId.NWK_UPDATE_RESPONSE,
-            // {
-            // {"srcaddr", ParameterType::UINT16},
-            // {"status", ParameterType::UINT8},
-            // {"scannedchannels", ParameterType::UINT32},
-            // {"totaltrans", ParameterType::UINT16},
-            // {"transfails", ParameterType::UINT16},
-            // {"energylength", ParameterType::UINT8},
-            // {"energyvalues", ParameterType::LIST_UINT8},
-            // },
-        },
-        {
-            "stateChangeInd",
-            192,
-            Type::AREQ,
-            {{"state", ParameterType::UINT8}},
-        },
-        {
-            "endDeviceAnnceInd",
-            193,
-            Type::AREQ,
-            // zdoClusterId: ZdoClusterId.END_DEVICE_ANNOUNCE,
-            // {
-            // {"srcaddr", ParameterType::UINT16},
-            // {"nwkaddr", ParameterType::UINT16},
-            // {"ieeeaddr", ParameterType::IEEEADDR},
-            // {"capabilities", ParameterType::UINT8},
-            // },
-        },
-        {
-            "matchDescRspSent",
-            194,
-            Type::AREQ,
-            {
-                {"nwkaddr", ParameterType::UINT16},
-                {"numinclusters", ParameterType::UINT8},
-                {"inclusterlist", ParameterType::LIST_UINT16},
-                {"numoutclusters", ParameterType::UINT8},
-                {"outclusterlist", ParameterType::LIST_UINT16},
-            },
-        },
-        {
-            "statusErrorRsp",
-            195,
-            Type::AREQ,
-            {
-                {"srcaddr", ParameterType::UINT16},
-                {"status", ParameterType::UINT8},
-            },
-        },
-        {
-            "srcRtgInd",
-            196,
-            Type::AREQ,
-            {
-                {"dstaddr", ParameterType::UINT16},
-                {"relaycount", ParameterType::UINT8},
-                {"relaylist", ParameterType::LIST_UINT16},
-            },
-        },
-        {
-            "beacon_notify_ind",
-            197,
-            Type::AREQ,
-            {
-                {"beaconcount", ParameterType::UINT8},
-                {"beaconlist", ParameterType::BUFFER}, // FIXME
-            },
-        },
-        {
-            "joinCnf",
-            198,
-            Type::AREQ,
-            {
-                {"status", ParameterType::UINT8},
-                {"deviceaddress", ParameterType::UINT16},
-                {"parentaddress", ParameterType::UINT16},
-            },
-        },
-        {
-            "nwkDiscoveryCnf",
-            199,
-            Type::AREQ,
-            {{"status", ParameterType::UINT8}},
-        },
-        {
-            "concentratorIndCb",
-            200,
-            Type::AREQ,
-            {
-                {"srcaddr", ParameterType::UINT16},
-                {"extaddr", ParameterType::IEEEADDR},
-                {"pktCost", ParameterType::UINT8},
-            },
-        },
-        {
-            "leaveInd",
-            201,
-            Type::AREQ,
-            {
-                {"srcaddr", ParameterType::UINT16},
-                {"extaddr", ParameterType::IEEEADDR},
-                {"request", ParameterType::UINT8},
-                {"removechildren", ParameterType::UINT8},
-                {"rejoin", ParameterType::UINT8},
-            },
-        },
-        {
-            "setRejoinParametersReq",
-            204,
-            Type::SREQ,
-            {
-                {"backoffduration", ParameterType::UINT32},
-                {"scanduration", ParameterType::UINT32},
-            },
-            {{"status", ParameterType::UINT8}},
-        },
-        {
-            "msgCbIncoming",
-            255,
-            Type::AREQ,
-            {
-                {"srcaddr", ParameterType::UINT16},
-                {"wasbroadcast", ParameterType::UINT8},
-                {"clusterid", ParameterType::UINT16},
-                {"securityuse", ParameterType::UINT8},
-                {"seqnum", ParameterType::UINT8},
-                {"macdstaddr", ParameterType::UINT16},
-                {"msgdata", ParameterType::BUFFER}, // FIXME
-            },
         },
         {
             "endDeviceTimeoutReq",
@@ -2122,6 +1748,416 @@ namespace zstack {
             {{"usemulticast", ParameterType::UINT8}},
             {{"status", ParameterType::UINT8}},
         },
+
+        // Callback.
+        {
+            "nwkAddrRsp",
+            128,
+            Type::AREQ,
+            // zdoClusterId: ZdoClusterId.NETWORK_ADDRESS_RESPONSE,
+            {
+                {"status", ParameterType::UINT8},
+                {"ieeeaddr", ParameterType::IEEEADDR},
+                {"nwkaddr", ParameterType::UINT16},
+                {"startindex", ParameterType::UINT8},
+                {"numassocdev", ParameterType::UINT8},
+                {"assocdevlist", ParameterType::BUFFER},// {"assocdevlist", ParameterType::LIST_ASSOC_DEV},
+            },
+        },
+        {
+            "ieeeAddrRsp",
+            129,
+            Type::AREQ,
+            // zdoClusterId: ZdoClusterId.IEEE_ADDRESS_RESPONSE,
+            {
+                {"status", ParameterType::UINT8},
+                {"ieeeaddr", ParameterType::IEEEADDR},
+                {"nwkaddr", ParameterType::UINT16},
+                {"startindex", ParameterType::UINT8},
+                {"numassocdev", ParameterType::UINT8},
+                {"assocdevlist", ParameterType::BUFFER},// {"assocdevlist", ParameterType::LIST_ASSOC_DEV},
+            },
+        },
+        {
+            "nodeDescRsp",
+            130,
+            Type::AREQ,
+            // zdoClusterId: ZdoClusterId.NODE_DESCRIPTOR_RESPONSE,
+            {
+                {"srcaddr", ParameterType::UINT16},
+                {"status", ParameterType::UINT8},
+                {"nwkaddr", ParameterType::UINT16},
+                {"logicaltype_cmplxdescavai_userdescavai", ParameterType::UINT8},
+                {"apsflags_freqband", ParameterType::UINT8},
+                {"maccapflags", ParameterType::UINT8},
+                {"manufacturercode", ParameterType::UINT16},
+                {"maxbuffersize", ParameterType::UINT8},
+                {"maxintransfersize", ParameterType::UINT16},
+                {"servermask", ParameterType::UINT16},
+                {"maxouttransfersize", ParameterType::UINT16},
+                {"descriptorcap", ParameterType::UINT8},
+            },
+        },
+        {
+            "powerDescRsp",
+            131,
+            Type::AREQ,
+            // zdoClusterId: ZdoClusterId.POWER_DESCRIPTOR_RESPONSE,
+            {
+                {"srcaddr", ParameterType::UINT16},
+                {"status", ParameterType::UINT8},
+                {"nwkaddr", ParameterType::UINT16},
+                {"currentpowermode_avaipowersrc", ParameterType::UINT8},
+                {"currentpowersrc_currentpowersrclevel", ParameterType::UINT8},
+            },
+        },
+        {
+            "simpleDescRsp",
+            132,
+            Type::AREQ,
+            // zdoClusterId: ZdoClusterId.SIMPLE_DESCRIPTOR_RESPONSE,
+            {
+                {"srcaddr", ParameterType::UINT16},
+                {"status", ParameterType::UINT8},
+                {"nwkaddr", ParameterType::UINT16},
+                {"len", ParameterType::UINT8},
+                {"endpoint", ParameterType::UINT8},
+                {"profileid", ParameterType::UINT16},
+                {"deviceid", ParameterType::UINT16},
+                {"deviceversion", ParameterType::UINT8},
+                {"numinclusters", ParameterType::UINT8},
+                {"inclusterlist", ParameterType::LIST_UINT16},
+                {"numoutclusters", ParameterType::UINT8},
+                {"outclusterlist", ParameterType::LIST_UINT16},
+            },
+        },
+        {
+            "activeEpRsp",
+            133,
+            Type::AREQ,
+            // zdoClusterId: ZdoClusterId.ACTIVE_ENDPOINTS_RESPONSE,
+            {
+                {"srcaddr", ParameterType::UINT16},
+                {"status", ParameterType::UINT8},
+                {"nwkaddr", ParameterType::UINT16},
+                {"activeepcount", ParameterType::UINT8},
+                {"activeeplist", ParameterType::LIST_UINT8},
+            },
+        },
+        {
+            "matchDescRsp",
+            134,
+            Type::AREQ,
+            // zdoClusterId: ZdoClusterId.MATCH_DESCRIPTORS_RESPONSE,
+            {
+                {"srcaddr", ParameterType::UINT16},
+                {"status", ParameterType::UINT8},
+                {"nwkaddr", ParameterType::UINT16},
+                {"matchlength", ParameterType::UINT8},
+                {"matchlist", ParameterType::BUFFER},
+            },
+        },
+        {
+            "complexDescRsp",
+            135,
+            Type::AREQ,
+            {
+                {"srcaddr", ParameterType::UINT16},
+                {"status", ParameterType::UINT8},
+                {"nwkaddr", ParameterType::UINT16},
+                {"complexlength", ParameterType::UINT8},
+                {"complexdesclist", ParameterType::BUFFER},
+            },
+        },
+        {
+            "userDescRsp",
+            136,
+            Type::AREQ,
+            {
+                {"srcaddr", ParameterType::UINT16},
+                {"status", ParameterType::UINT8},
+                {"nwkaddr", ParameterType::UINT16},
+                {"userlength", ParameterType::UINT8},
+                {"userdescriptor", ParameterType::BUFFER},
+            },
+        },
+        {
+            "userDescConf",
+            137,
+            Type::AREQ,
+            {
+                {"srcaddr", ParameterType::UINT16},
+                {"status", ParameterType::UINT8},
+                {"nwkaddr", ParameterType::UINT16},
+            },
+        },
+        {
+            "serverDiscRsp",
+            138,
+            Type::AREQ,
+            // zdoClusterId: ZdoClusterId.SYSTEM_SERVER_DISCOVERY_RESPONSE,
+            {
+                {"srcaddr", ParameterType::UINT16},
+                {"status", ParameterType::UINT8},
+                {"servermask", ParameterType::UINT16},
+            },
+        },
+        {
+            // https://github.com/Koenkk/zigbee2mqtt/issues/3363
+            "unknown",
+            159,
+            Type::AREQ,
+            {},
+        },
+        {
+            "endDeviceBindRsp",
+            160,
+            Type::AREQ,
+            {
+                {"srcaddr", ParameterType::UINT16},
+                {"status", ParameterType::UINT8},
+            },
+        },
+        {
+            "bindRsp",
+            161,
+            Type::AREQ,
+            // zdoClusterId: ZdoClusterId.BIND_RESPONSE,
+            {
+                {"srcaddr", ParameterType::UINT16},
+                {"status", ParameterType::UINT8},
+            },
+        },
+        {
+            "unbindRsp",
+            162,
+            Type::AREQ,
+            // zdoClusterId: ZdoClusterId.UNBIND_RESPONSE,
+            {
+                {"srcaddr", ParameterType::UINT16},
+                {"status", ParameterType::UINT8},
+            },
+        },
+        {
+            "mgmtNwkDiscRsp",
+            176,
+            Type::AREQ,
+            {
+                {"srcaddr", ParameterType::UINT16},
+                {"status", ParameterType::UINT8},
+                {"networkcount", ParameterType::UINT8},
+                {"startindex", ParameterType::UINT8},
+                {"networklistcount", ParameterType::UINT8},
+                {"networklist", ParameterType::LIST_NETWORK},
+            },
+        },
+        {
+            "mgmtLqiRsp",
+            177,
+            Type::AREQ,
+            // zdoClusterId: ZdoClusterId.LQI_TABLE_RESPONSE,
+            {
+                {"srcaddr", ParameterType::UINT16},
+                {"status", ParameterType::UINT8},
+                {"neighbortableentries", ParameterType::UINT8},
+                {"startindex", ParameterType::UINT8},
+                {"neighborlqilistcount", ParameterType::UINT8},
+                {"neighborlqilist", ParameterType::LIST_NEIGHBOR_LQI},
+            },
+        },
+        {
+            "mgmtRtgRsp",
+            178,
+            Type::AREQ,
+            // zdoClusterId: ZdoClusterId.ROUTING_TABLE_RESPONSE,
+            {
+                {"srcaddr", ParameterType::UINT16},
+                {"status", ParameterType::UINT8},
+                {"routingtableentries", ParameterType::UINT8},
+                {"startindex", ParameterType::UINT8},
+                {"routingtablelistcount", ParameterType::UINT8},
+                {"routingtablelist", ParameterType::LIST_ROUTING_TABLE},
+            },
+        },
+        {
+            "mgmtBindRsp",
+            179,
+            Type::AREQ,
+            // zdoClusterId: ZdoClusterId.BINDING_TABLE_RESPONSE,
+            {
+                {"srcaddr", ParameterType::UINT16},
+                {"status", ParameterType::UINT8},
+                {"bindingtableentries", ParameterType::UINT8},
+                {"startindex", ParameterType::UINT8},
+                {"bindingtablelistcount", ParameterType::UINT8},
+                {"bindingtablelist", ParameterType::LIST_BIND_TABLE},
+            },
+        },
+        {
+            "mgmtLeaveRsp",
+            180,
+            Type::AREQ,
+            // zdoClusterId: ZdoClusterId.LEAVE_RESPONSE,
+            {
+                {"srcaddr", ParameterType::UINT16},
+                {"status", ParameterType::UINT8},
+            },
+        },
+        {
+            "mgmtDirectJoinRsp",
+            181,
+            Type::AREQ,
+            {
+                {"srcaddr", ParameterType::UINT16},
+                {"status", ParameterType::UINT8},
+            },
+        },
+        {
+            "mgmtPermitJoinRsp",
+            182,
+            Type::AREQ,
+            // zdoClusterId: ZdoClusterId.PERMIT_JOINING_RESPONSE,
+            {
+                {"srcaddr", ParameterType::UINT16},
+                {"status", ParameterType::UINT8},
+            },
+        },
+        {
+            // TODO : 문서에서 못찾음. 확인 필요.
+            "mgmtNwkUpdateNotify",
+            184,
+            Type::AREQ,
+            // zdoClusterId: ZdoClusterId.NWK_UPDATE_RESPONSE,
+            {
+                {"srcaddr", ParameterType::UINT16},
+                {"status", ParameterType::UINT8},
+                {"scannedchannels", ParameterType::UINT32},
+                {"totaltrans", ParameterType::UINT16},
+                {"transfails", ParameterType::UINT16},
+                {"energylength", ParameterType::UINT8},
+                {"energyvalues", ParameterType::LIST_UINT8},
+            },
+        },
+        {
+            "stateChangeInd",
+            192,
+            Type::AREQ,
+            {{"state", ParameterType::UINT8}},
+        },
+        {
+            "endDeviceAnnceInd",
+            193,
+            Type::AREQ,
+            // zdoClusterId: ZdoClusterId.END_DEVICE_ANNOUNCE,
+            {
+                {"srcaddr", ParameterType::UINT16},
+                {"nwkaddr", ParameterType::UINT16},
+                {"ieeeaddr", ParameterType::IEEEADDR},
+                {"capabilities", ParameterType::UINT8},
+            },
+        },
+        {
+            "matchDescRspSent",
+            194,
+            Type::AREQ,
+            {
+                {"nwkaddr", ParameterType::UINT16},
+                {"numinclusters", ParameterType::UINT8},
+                {"inclusterlist", ParameterType::LIST_UINT16},
+                {"numoutclusters", ParameterType::UINT8},
+                {"outclusterlist", ParameterType::LIST_UINT16},
+            },
+        },
+        {
+            "statusErrorRsp",
+            195,
+            Type::AREQ,
+            {
+                {"srcaddr", ParameterType::UINT16},
+                {"status", ParameterType::UINT8},
+            },
+        },
+        {
+            "srcRtgInd",
+            196,
+            Type::AREQ,
+            {
+                {"dstaddr", ParameterType::UINT16},
+                {"relaycount", ParameterType::UINT8},
+                {"relaylist", ParameterType::LIST_UINT16},
+            },
+        },
+        {
+            "beacon_notify_ind",
+            197,
+            Type::AREQ,
+            {
+                {"beaconcount", ParameterType::UINT8},
+                {"beaconlist", ParameterType::BUFFER}, // FIXME
+            },
+        },
+        {
+            "joinCnf",
+            198,
+            Type::AREQ,
+            {
+                {"status", ParameterType::UINT8},
+                {"deviceaddress", ParameterType::UINT16},
+                {"parentaddress", ParameterType::UINT16},
+            },
+        },
+        {
+            "nwkDiscoveryCnf",
+            199,
+            Type::AREQ,
+            {{"status", ParameterType::UINT8}},
+        },
+        {
+            "concentratorIndCb",
+            200,
+            Type::AREQ,
+            {
+                {"srcaddr", ParameterType::UINT16},
+                {"extaddr", ParameterType::IEEEADDR},
+                {"pktCost", ParameterType::UINT8},
+            },
+        },
+        {
+            "leaveInd",
+            201,
+            Type::AREQ,
+            {
+                {"srcaddr", ParameterType::UINT16},
+                {"extaddr", ParameterType::IEEEADDR},
+                {"request", ParameterType::UINT8},
+                {"removechildren", ParameterType::UINT8},
+                {"rejoin", ParameterType::UINT8},
+            },
+        },
+        {
+            "setRejoinParametersReq",
+            204,
+            Type::SREQ,
+            {
+                {"backoffduration", ParameterType::UINT32},
+                {"scanduration", ParameterType::UINT32},
+            },
+            {{"status", ParameterType::UINT8}},
+        },
+        {
+            "msgCbIncoming",
+            255,
+            Type::AREQ,
+            {
+                {"srcaddr", ParameterType::UINT16},
+                {"wasbroadcast", ParameterType::UINT8},
+                {"clusterid", ParameterType::UINT16},
+                {"securityuse", ParameterType::UINT8},
+                {"seqnum", ParameterType::UINT8},
+                {"macdstaddr", ParameterType::UINT16},
+                {"msgdata", ParameterType::BUFFER}, // FIXME
+            },
+        },
         {
             "tcDeviceInd",
             202,
@@ -2288,8 +2324,7 @@ namespace zstack {
             },
         },
     };
-    const std::vector<mtCmd> MT_UTIL_Commands = 
-    {
+    const std::vector<mtCmd> MT_UTIL_Commands = {
         {
             "getDeviceInfo",
             0,
@@ -2675,8 +2710,7 @@ namespace zstack {
             },
         },
     };
-    const std::vector<mtCmd> MT_DEBUG_Commands = 
-    {
+    const std::vector<mtCmd> MT_DEBUG_Commands = {
         {
             "setThreshold",
             0,
@@ -2697,8 +2731,7 @@ namespace zstack {
             },
         },
     };
-    const std::vector<mtCmd> MT_APP_Commands = 
-    {
+    const std::vector<mtCmd> MT_APP_Commands = {
         {
             "msg",
             0,
@@ -2738,8 +2771,7 @@ namespace zstack {
             },
         },
     };
-    const std::vector<mtCmd> MT_APP_CNF_Commands = 
-    {
+    const std::vector<mtCmd> MT_APP_CNF_Commands = {
         {
             "bdbAddInstallCode",
             4,
@@ -2821,6 +2853,27 @@ namespace zstack {
         {Subsystem::APP, MT_APP_Commands},          // 0x09: APP
         {Subsystem::APP_CNF, MT_APP_CNF_Commands},      // 0x0F: APP_CNF
         {Subsystem::GREEN_POWER, MT_GREENPOWER_Commands}, // 0x15: GREEN_POWER
+    };
+    
+    // ZDO Callback map
+    const std::map<std::string, std::string> ZDO_CALLBACK = {
+        {"nwkAddrReq", "nwkAddrRsp"}, // 0, 128
+        {"ieeeAddrReq", "ieeeAddrRsp"}, // 1, 129
+        {"nodeDescReq", "nodeDescRsp"}, // 2, 130
+        {"powerDescReq", "powerDescRsp"}, // 3, 131
+        {"simpleDescReq", "simpleDescRsp"}, // 4, 132
+        {"activeEpReq", "activeEpRsp"}, // 5, 133
+        {"matchDescReq", "matchDescRsp"}, // 6, 134
+        {"serverDiscReq", "serverDiscRsp"}, // 12, 138
+        {"bindReq", "bindRsp"}, // 33, 161
+        {"unbindReq", "unbindRsp"}, // 34, 162
+        {"mgmtLqiReq", "mgmtLqiRsp"}, // 49, 177
+        {"mgmtRtgReq", "mgmtRtgRsp"}, // 50, 178
+        {"mgmtBindReq", "mgmtBindRsp"}, // 51, 179
+        {"mgmtLeaveReq", "mgmtLeaveRsp"}, // 52, 180
+        {"mgmtPermitJoinReq", "mgmtPermitJoinRsp"}, // 54, 182
+        {"mgmtNwkUpdateReq", "mgmtNwkUpdateNotify"}, // 55, 184
+        {"x1", "endDeviceAnnceInd"}, // x, 193 : 코디네이터가 하는 요청은 없고 디바이스로부터 오는 신호는 있음.
     };
 
 }

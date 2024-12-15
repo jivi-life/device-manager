@@ -11,7 +11,7 @@ namespace zstack {
         NWK_REJOIN = 4,
         END_DEVICE_UNAUTH = 5,
         END_DEVICE = 6,
-        ROUTER = 7,
+        // ROUTER = 7,
         COORD_STARTING = 8,
         ZB_COORD = 9,
         NWK_ORPHAN = 10,
@@ -24,7 +24,7 @@ namespace zstack {
 
     enum DeviceLogicalType {
         COORDINATOR = 0,
-        // ROUTER = 1,
+        ROUTER = 1,
         ENDDEVICE = 2,
         COMPLEX_DESC_AVAIL = 4,
         USER_DESC_AVAIL = 8,

@@ -26,15 +26,30 @@ std::vector<uint8_t> ZigbeeNetworkProcessor::createRequest(zstack::Subsystem sub
     for(auto it_req = it.request.begin(); it_req != it.request.end(); ++it_req) {
         const auto& mtData = *it_req;
         bool isLastData = (it_req == std::prev(it.request.end()));
-        if(isLastData && mtData.type == zstack::ParameterType::BUFFER) {
-            // 마지막 데이터가 BUFFER 타입인 경우 남은 data를 LE 변환 없이 추가.
-            std::vector<uint8_t> sliceData = std::vector<uint8_t>(data.begin() + offset, data.end());
-            rtn.insert(rtn.end(), sliceData.begin(), sliceData.end());
+        if(mtData.type == zstack::ParameterType::BUFFER) {
+            if(isLastData){
+                /* TODO 
+                * BUFFER 타입이고 그 안의 데이터가 여러개인 경우 각 데이터 단위로 LE 적용시켜야 함.
+                * 일단은 하나의 데이터라고 가정하고 처리. => 이후 여러개가 되는 case 가 발생하면 그때 생각.
+                */
+                std::vector<uint8_t> sliceData = std::vector<uint8_t>(data.begin() + offset, data.end());
+                std::reverse(sliceData.begin(), sliceData.end());
+                rtn.insert(rtn.end(), sliceData.begin(), sliceData.end());
+            }else{
+                throw std::runtime_error("BUFFER type is not last data");
+            }
         }else{
-            std::vector<uint8_t> sliceData = std::vector<uint8_t>(data.begin() + offset, data.begin() + offset + mtData.size());
-            std::vector<uint8_t> dataLE = Utils::convertToLittleEndian(sliceData, mtData.type);
-            rtn.insert(rtn.end(), dataLE.begin(), dataLE.end());
-            offset += mtData.size();
+            uint8_t mtDataLength = mtData.size();
+            if(mtDataLength == 0){
+                uint8_t multiple = mtData.type == zstack::ParameterType::LIST_NETWORK ? 8 : (mtData.type == zstack::ParameterType::LIST_UINT16) ? 2 : 1;
+                mtDataLength = data.at(offset-1) * multiple;
+            }
+            if(mtDataLength > 0){
+                std::vector<uint8_t> sliceData = std::vector<uint8_t>(data.begin() + offset, data.begin() + offset + mtDataLength);
+                std::vector<uint8_t> dataLE = utils::convertToLittleEndian(sliceData, mtData.type);
+                rtn.insert(rtn.end(), dataLE.begin(), dataLE.end());
+                offset += mtDataLength;
+            }
         }
     }
 
@@ -64,7 +79,6 @@ zstack::mtCmd ZigbeeNetworkProcessor::findCommand(zstack::Subsystem subsystem, s
     return *it;
 }
 
-// 받을 Response를 등록하고 future 반환
 std::future<std::vector<uint8_t>> ZigbeeNetworkProcessor::beginSyncRead(zstack::Subsystem subsystem, std::string command, int timeout) {
     zstack::mtCmd it = findCommand(subsystem, command);
     return serialPort->startSyncRead(subsystem, it.id, timeout);
@@ -81,7 +95,8 @@ MTResponse ZigbeeNetworkProcessor::requestWithReply(zstack::Subsystem subsystem,
     zstack::mtCmd it = findCommand(subsystem, command);
     
     std::vector<uint8_t> getResponse;
-    // TODO : request를 비동기로 다른 쓰레드 구성해서 하는 방법으로 구현해야 하나? 검토 필요!
+    // TODO : request를 비동기로 다른 쓰레드 구성해서 하는 방법으로 구현해야 하나? 아니면 queue를 사용하는 방식..? 검토 필요!
+
     if(it.type == zstack::Type::SREQ){
         // SREQ는 항상 response가 있으므로 동기로 처리.
         int to = (command == "bdbStartCommissioning" || command == "startupFromApp") ? 40 : timeout;
@@ -133,4 +148,9 @@ MTResponse ZigbeeNetworkProcessor::requestRetryWithReply(zstack::Subsystem subsy
 
 bool ZigbeeNetworkProcessor::isResetCommand(zstack::Subsystem subsystem, std::string command) {
     return (subsystem == zstack::Subsystem::SYS && command == "resetReq") || (subsystem == zstack::Subsystem::SAPI && command == "systemReset");
+}
+
+// 비동기 요청
+void ZigbeeNetworkProcessor::requestNoReply(zstack::Subsystem subsystem, std::string command, const std::vector<uint8_t>& data) {
+    request(subsystem, command, data);
 }

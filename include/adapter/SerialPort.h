@@ -14,7 +14,9 @@
 #include <unistd.h>
 #include <termios.h>
 #include "util/log.h"
+#include <algorithm>
 #include "zigbeespec/zstack.h"
+#include "util/utils.h"
 
 class SerialPort {
 public:
@@ -27,6 +29,9 @@ public:
     int write(const std::vector<uint8_t> buffer);
 
     std::future<std::vector<uint8_t>> startSyncRead(uint8_t expectedType, uint8_t expectedId, int timeout = 5);
+
+    using CallbackType = std::function<void(const std::vector<uint8_t>&)>;
+    void setAdapterCallback(CallbackType callback);
 
 private:
     std::string portName;
@@ -45,6 +50,8 @@ private:
     void startBackgroundThread(); // 백그라운드 쓰레드 시작
     void stopBackgroundThread(); // 백그라운드 쓰레드 종료
 
+    // Adapter callback
+    CallbackType adapterCallback;
     // FOR TEST
     void printData(const std::string& RSType, const std::vector<uint8_t>& data);
 };

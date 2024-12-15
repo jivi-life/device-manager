@@ -4,16 +4,17 @@
 #include "adapter/ZigbeeNetworkProcessor.h"
 #include <vector>
 #include "adapter/MTResponseNV.h"
+#include "util/DataBuilder.h"
 
 
-class ZigbeeNVAdapter {
+class ZigbeeAdapterNV {
 public:
-    explicit ZigbeeNVAdapter(ZigbeeNetworkProcessor* znp);
-    ~ZigbeeNVAdapter();
+    explicit ZigbeeAdapterNV(ZigbeeNetworkProcessor* znp);
+    ~ZigbeeAdapterNV();
 
     // 복사 생성자와 대입 연산자 삭제
-    ZigbeeNVAdapter(const ZigbeeNVAdapter&) = delete;
-    ZigbeeNVAdapter& operator=(const ZigbeeNVAdapter&) = delete;
+    ZigbeeAdapterNV(const ZigbeeAdapterNV&) = delete;
+    ZigbeeAdapterNV& operator=(const ZigbeeAdapterNV&) = delete;
 
     void init();
 

@@ -1,3 +1,4 @@
+// MTResponse for Non-volatile memory.
 #include "adapter/MTResponseNV.h"
 
 MTResponseNV::MTResponseNV(const std::vector<uint8_t>& data) : MTResponse(data) {
@@ -32,7 +33,7 @@ uint8_t MTResponseNV::getLen() const {
 
 std::vector<uint8_t> MTResponseNV::getNVData() const {
     if(isValid()) {
-        return getBuffer("value", m_len);
+        return getDataBuffer("value", m_len);
     }
     return {};
 }
@@ -53,7 +54,7 @@ std::vector<uint8_t> MTResponseNV::getNIBData(std::string nibKey) const {
         if (it != zstack::nv::NIB_ATTRIBUTES.end()) {
             std::vector<uint8_t> nvData = getNVData();
             if (offset + it->size() <= nvData.size()) {
-                return Utils::convertToLittleEndian(std::vector<uint8_t>(nvData.begin() + offset, nvData.begin() + offset + it->size()), it->type);
+                return utils::convertToLittleEndian(std::vector<uint8_t>(nvData.begin() + offset, nvData.begin() + offset + it->size()), it->type);
             }
         }
     }

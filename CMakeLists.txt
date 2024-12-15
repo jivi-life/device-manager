@@ -10,13 +10,17 @@ include_directories(${CMAKE_SOURCE_DIR}/include)
 set(SOURCES
     src/adapter/SerialPort.cpp
     src/adapter/ZigbeeAdapter.cpp
-    src/controller/ZigbeeController.cpp
-    src/dbus/DBusReceiver.cpp
-    src/dbus/DBusSender.cpp
     src/adapter/MTResponse.cpp
-    src/adapter/ZigbeeNVAdapter.cpp
+    src/adapter/ZigbeeAdapterNV.cpp
     src/adapter/ZigbeeNetworkProcessor.cpp
     src/adapter/MTResponseNV.cpp
+    src/controller/ZigbeeController.cpp
+    src/controller/DeviceController.cpp
+    src/controller/device/EndPoint.cpp
+    src/controller/device/Device.cpp
+    src/dbus/DBusReceiver.cpp
+    src/dbus/DBusSender.cpp
+
 )
 # Add the headers to the project
 add_executable(DeviceManager main.cpp ${SOURCES})

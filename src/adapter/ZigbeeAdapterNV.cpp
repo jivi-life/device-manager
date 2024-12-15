@@ -1,13 +1,14 @@
-#include "adapter/ZigbeeNVAdapter.h"
+// Non-volatile memory adapter.
+#include "adapter/ZigbeeAdapterNV.h"
 
-ZigbeeNVAdapter::ZigbeeNVAdapter(ZigbeeNetworkProcessor* znp) 
+ZigbeeAdapterNV::ZigbeeAdapterNV(ZigbeeNetworkProcessor* znp) 
     : znp(znp) {
 }
 
-ZigbeeNVAdapter::~ZigbeeNVAdapter() {
+ZigbeeAdapterNV::~ZigbeeAdapterNV() {
 }
 
-void ZigbeeNVAdapter::init() {
+void ZigbeeAdapterNV::init() {
     MTResponseNV response = readNV(zstack::nv::ItemId::NWKKEY);
     if(response.isValid()) {
         if(response.getLen() == 24) {
@@ -16,10 +17,7 @@ void ZigbeeNVAdapter::init() {
     }
 }
 
-MTResponseNV ZigbeeNVAdapter::readNV(const uint16_t& id) {
-    // id를 상위/하위 바이트로 분리
-    uint8_t idHi = (id >> 8) & 0xFF;  // 상위 바이트
-    uint8_t idLo = id & 0xFF;         // 하위 바이트
+MTResponseNV ZigbeeAdapterNV::readNV(const uint16_t& id) {
 
     uint16_t length = getNVLength(id);
     if(length == 0) {
@@ -28,11 +26,11 @@ MTResponseNV ZigbeeNVAdapter::readNV(const uint16_t& id) {
     
     // {"id", 2},
     // {"offset", 2},
-    return MTResponseNV(znp->requestRetryWithReply(zstack::Subsystem::SYS, "osalNvReadExt", {idHi, idLo, 0, 0}));
+    return MTResponseNV(znp->requestRetryWithReply(zstack::Subsystem::SYS, "osalNvReadExt", DataBuilder().add(id).add(0).add(0).build()));
 }
 
-void ZigbeeNVAdapter::writeNV(const uint16_t& id, const std::vector<uint8_t>& data) {
-    // TODO : data가 하나의 데이터가 아닌 여러개의 데이터 조합일 때 각 데이터마다 정렬(2바이트 단위의 크기로 맞추기)이 필요함.
+void ZigbeeAdapterNV::writeNV(const uint16_t& id, const std::vector<uint8_t>& data) {
+    // TODO : data가 하나의 데이터가 아닌 여러개의 데이터 조합일 때 각 데이터마다 정렬(2바이트 단위의 크기로 맞추기)이 필요함. = 정렬
     // TODO : 정렬 이거 필요한거여???
     // 정렬하기란? - nv 데이터 크기가 홀수인 경우 정렬(2바이트 단위로 크기 맞춤)을 위해 0 패딩 추가
     std::vector<uint8_t> dataWithAlignment = data;
@@ -40,16 +38,14 @@ void ZigbeeNVAdapter::writeNV(const uint16_t& id, const std::vector<uint8_t>& da
     //     dataWithAlignment.push_back(0);
     // }
 
-    uint8_t idHi = (id >> 8) & 0xFF;
-    uint8_t idLo = id & 0xFF;
-    uint8_t lengthHi = (dataWithAlignment.size() >> 8) & 0xFF;
-    uint8_t lengthLo = dataWithAlignment.size() & 0xFF;
-
+    uint16_t dataLength = dataWithAlignment.size();
+    if(dataLength > 0xFF) {
+        throw std::runtime_error("NV data length is too long");
+    }
     uint16_t length = getNVLength(id);
     if(length == 0) {
         // nv memory data init.
-        std::vector<uint8_t> params = {idHi, idLo, lengthHi, lengthLo, static_cast<uint8_t>(dataWithAlignment.size())};
-        params.insert(params.end(), dataWithAlignment.begin(), dataWithAlignment.end());
+        std::vector<uint8_t> params = DataBuilder().add(id).add(dataLength).add(dataWithAlignment.size()).add(dataWithAlignment).build();
         MTResponse responseInit = znp->requestRetryWithReply(zstack::Subsystem::SYS, "osalNvItemInit", params);
         /** "osalNvItemInit" Response Status
          * 0x00 = Item already exists, no action taken
@@ -61,8 +57,7 @@ void ZigbeeNVAdapter::writeNV(const uint16_t& id, const std::vector<uint8_t>& da
         }
     }
 
-    std::vector<uint8_t> writeParams = {idHi, idLo, 0, 0, lengthHi, lengthLo};
-    writeParams.insert(writeParams.end(), dataWithAlignment.begin(), dataWithAlignment.end());
+    std::vector<uint8_t> writeParams = DataBuilder().add(id).add(0).add(0).add(dataLength).add(dataWithAlignment).build();
     MTResponse responseWrite = znp->requestRetryWithReply(zstack::Subsystem::SYS, "osalNvWriteExt", writeParams);
     /** "osalNvWriteExt" Response Status
      * 0x00 = Success
@@ -73,15 +68,13 @@ void ZigbeeNVAdapter::writeNV(const uint16_t& id, const std::vector<uint8_t>& da
     }
 }
 
-uint16_t ZigbeeNVAdapter::getNVLength(const uint16_t& id) {
-    uint8_t idHi = (id >> 8) & 0xFF;
-    uint8_t idLo = id & 0xFF;
-    MTResponse respLength = znp->requestRetryWithReply(zstack::Subsystem::SYS, "osalNvLength", {idHi, idLo});
+uint16_t ZigbeeAdapterNV::getNVLength(const uint16_t& id) {
+    MTResponse respLength = znp->requestRetryWithReply(zstack::Subsystem::SYS, "osalNvLength", DataBuilder().add(id).build());
     uint16_t length = respLength.getDataUint16("length");
     return length;
 }
 
-void ZigbeeNVAdapter::deleteNV(const uint16_t& id) {
+void ZigbeeAdapterNV::deleteNV(const uint16_t& id) {
     /** Response Status
      * 0x00 = Success, the item was deleted
      * 0x09 = No action taken, item did not exist
@@ -90,18 +83,14 @@ void ZigbeeNVAdapter::deleteNV(const uint16_t& id) {
      */
     uint16_t length = getNVLength(id);
     if(length > 0) {
-        uint8_t idHi = (id >> 8) & 0xFF;
-        uint8_t idLo = id & 0xFF;
-        uint8_t lengthHi = (length >> 8) & 0xFF;
-        uint8_t lengthLo = length & 0xFF;
-        MTResponse response = znp->requestRetryWithReply(zstack::Subsystem::SYS, "osalNvDelete", {idHi, idLo, lengthHi, lengthLo});
+        MTResponse response = znp->requestRetryWithReply(zstack::Subsystem::SYS, "osalNvDelete", DataBuilder().add(id).add(length).build());
         if(response.getDataInt8("status") != 0 && response.getDataInt8("status") != 9) {
             throw std::runtime_error("Failed to delete NV memory for id: " + std::to_string(id));
         }
     }
 }
 
-void ZigbeeNVAdapter::updateNV(const uint16_t& id, const std::vector<uint8_t>& newData) {
+void ZigbeeAdapterNV::updateNV(const uint16_t& id, const std::vector<uint8_t>& newData) {
     MTResponseNV response = readNV(id);
     bool isUpdate = false;
     // 기존 데이터가 없거나 유효하지 않은 경우 업데이트
@@ -125,40 +114,39 @@ void ZigbeeNVAdapter::updateNV(const uint16_t& id, const std::vector<uint8_t>& n
     }
 }
 
-void ZigbeeNVAdapter::updateCommissioningNV() {
+// NV 메모리에 zigbee 동작을 위한 데이터 업데이트.
+void ZigbeeAdapterNV::updateCommissioningNV() {
     updateNV(zstack::nv::ItemId::STARTUP_OPTION, {0x00});
     updateNV(zstack::nv::ItemId::LOGICAL_TYPE, {static_cast<uint8_t>(zstack::DeviceLogicalType::COORDINATOR)});
     updateNV(zstack::nv::ItemId::ZDO_DIRECT_CB, {0x01});
     uint32_t allChannels = static_cast<uint32_t>(zstack::ZigbeeChannel::ALL_CHANNELS);
-    std::vector<uint8_t> channelBytes = {
-        static_cast<uint8_t>((allChannels >> 24) & 0xFF),  // 상위 바이트
-        static_cast<uint8_t>((allChannels >> 16) & 0xFF),
-        static_cast<uint8_t>((allChannels >> 8) & 0xFF),
-        static_cast<uint8_t>(allChannels & 0xFF)           // 하위 바이트
-    };
-    updateNV(zstack::nv::ItemId::CHANLIST, channelBytes);
-    updateNV(zstack::nv::ItemId::PANID, {0xFF, 0xFE});
+    updateNV(zstack::nv::ItemId::CHANLIST, DataBuilder().add(allChannels).build());
+
+    // TODO : EXTENDED_PAN_ID와 PANID는 backup이면 이전의 EXTENDED_PAN_ID, PANID를 사용하도록 해야 함. 그리고 rand 이거 계속 같은 값 쓰는 것같음...
+    uint16_t randomPANID = static_cast<uint16_t>(rand() % 0xfffe) + 1;
+    updateNV(zstack::nv::ItemId::PANID, DataBuilder().add(static_cast<uint8_t>((randomPANID >> 8) & 0xFF)).add(static_cast<uint8_t>(randomPANID & 0xFF)).build());
     std::vector<uint8_t> randExtPANID;
     for(int i = 0; i < 8; i++) {
         randExtPANID.push_back(static_cast<uint8_t>(rand() % 256));
     }
     updateNV(zstack::nv::ItemId::EXTENDED_PAN_ID, randExtPANID);
     updateNV(zstack::nv::ItemId::APS_USE_EXT_PANID, randExtPANID);
+    LOG("randomPANID: 0x%04X, ExtPANID: %s", randomPANID, utils::hexString(randExtPANID).c_str());
     
-    // TODO : 네트워크 키 설정은 안하는 것이 맞는 듯.
+    // TODO : 네트워크 키 설정은 안하는 것이 맞는 듯. (보안 관련)
     updateNV(zstack::nv::ItemId::PRECFGKEYS_ENABLE, {0x00}); //disable.
     // updateNV(zstack::nv::ItemId::PRECFGKEY, {});
 }
 
-bool ZigbeeNVAdapter::checkConfigured() {
+bool ZigbeeAdapterNV::checkConfigured() {
     MTResponseNV response = readNV(zstack::nv::ItemId::ZNP_HAS_CONFIGURED_ZSTACK3);
     bool isConfigured = false;
-    if(response.isValid() && response.getNVData()[0] == 0x44) {
+    if(response.isValid() && response.getNVData()[0] == 0x44) { // FOR TEST : 여기에 0x44 외 다른 값을 넣으면 항상 reset함.
         isConfigured = true;
     }
     return isConfigured;
 }
 
-void ZigbeeNVAdapter::writeConfigurationFlag() {
+void ZigbeeAdapterNV::writeConfigurationFlag() {
     updateNV(zstack::nv::ItemId::ZNP_HAS_CONFIGURED_ZSTACK3, {0x44});
 }
