@@ -1,4 +1,5 @@
 #include "controller/ZigbeeController.h"
+#include "controller/DeviceController.h"
 #include "dbus/DBusReceiver.h"
 #include "dbus/DBusSender.h"
 #include <atomic>
@@ -23,9 +24,10 @@ int main() {
     auto object = sdbus::createObject(*connection, sdbus::ObjectPath("/com/jibi/DeviceManager"));
 
     DBusSender dbusSender(*object);
-    ZigbeeController controller = ZigbeeController(dbusSender);
-    controller.start();
-    DBusReceiver dbusReceiver(*object, controller);
+    DeviceController deviceController = DeviceController();
+    ZigbeeController zigbeeController = ZigbeeController(dbusSender, deviceController);
+    zigbeeController.start();
+    DBusReceiver dbusReceiver(*object, zigbeeController);
 
     // 이벤트 루프 시작
     connection->enterEventLoopAsync();

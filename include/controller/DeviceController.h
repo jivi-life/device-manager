@@ -1,0 +1,21 @@
+#ifndef DEVICE_CONTROLLER_H
+#define DEVICE_CONTROLLER_H
+#include "controller/types.h"
+#include "controller/device/Device.h"
+#include <map>
+#include "adapter/ZigbeeAdapter.h"
+class DeviceController {
+public:
+    DeviceController();
+    ~DeviceController();
+
+    void setAdapter(ZigbeeAdapter* adapter);
+    Device* addDevice(const device::DeviceType& type, const uint64_t& ieeeAddr, const uint16_t& networkAddress, const bool& interviewCompleted);
+    void removeDevice(const uint64_t& ieeeAddr);
+    Device* getDevice(const uint64_t& ieeeAddr);
+    bool isDeviceExist(const uint64_t& ieeeAddr);
+private:
+    std::map<uint64_t, Device> devices;
+    ZigbeeAdapter* adapter;
+};
+#endif // DEVICE_CONTROLLER_H
