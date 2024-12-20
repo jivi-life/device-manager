@@ -15,5 +15,6 @@ RUN git clone https://github.com/Kistler-Group/sdbus-cpp.git && \
     cd build && \
     cmake .. -DCMAKE_BUILD_TYPE=Release && \
     cmake --build . && \
-    cmake --build . --target install
+    cmake --build . --target install && \
+    ldconfig
 WORKDIR /workspace
