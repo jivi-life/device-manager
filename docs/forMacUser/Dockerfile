@@ -7,18 +7,13 @@ RUN apt-get update && apt-get install -y \
     g++ \
     cmake \
     pkg-config \
-    sudo \
+    libsystemd-dev \
     && rm -rf /var/lib/apt/lists/*
-RUN cd /workspace && \
-    git clone https://github.com/Kistler-Group/sdbus-cpp.git && \
+RUN git clone https://github.com/Kistler-Group/sdbus-cpp.git && \
     cd sdbus-cpp && \
     mkdir build && \
     cd build && \
     cmake .. -DCMAKE_BUILD_TYPE=Release && \
     cmake --build . && \
-    cmake --build . --target install && \
-    cd .. && \
-    cd .. && \
-    rm -rf sdbus-cpp
-COPY . /workspace
+    cmake --build . --target install
 WORKDIR /workspace

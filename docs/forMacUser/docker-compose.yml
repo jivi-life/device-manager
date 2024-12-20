@@ -5,9 +5,9 @@ services:
     build: 
       context: .
       dockerfile: Dockerfile
-    container_name: linux_dev
+    container_name: devicemanager-dev
     volumes:
-      - .:/workspace
+      - ../..:/workspace
       - ~/.gitconfig:/root/.gitconfig:ro  # 호스트의 git 설정을 컨테이너와 공유
       - ~/.ssh:/root/.ssh:ro              # SSH 키를 컨테이너와 공유 (필요한 경우)
     environment:
@@ -16,4 +16,4 @@ services:
       - "2222:22"                         # SSH 포트 (필요한 경우)
     working_dir: /workspace
     command: tail -f /dev/null            # 컨테이너를 계속 실행 상태로 유지
-    user: "${UID:-1000}:${GID:-1000}"     
+    user: root
