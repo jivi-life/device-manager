@@ -24,10 +24,34 @@ Device* DeviceController::addDevice(const device::DeviceType& type, const uint64
     return device;
 }
 
-void DeviceController::removeDevice(const uint64_t& ieeeAddr) {
-    MTResponse response = adapter->requestZDO("mgmtLeaveReq", DataBuilder().add(getDevice(ieeeAddr)->getNetworkAddress()).add(ieeeAddr).add(0x00).build());
-    LOG("removeDevice Response: %d", response.getDataInt8("status"));
+bool DeviceController::removeDevice(const uint32_t& deviceId) {
+    Device* rmDevice = getDeviceByID(deviceId);
+    if(rmDevice == nullptr) {
+        LOG("No device found to remove.(Device ID) %d", deviceId);
+        return true;
+    }
+
+    return removeDevice(rmDevice->getIEEEAddress());
+}
+
+bool DeviceController::removeDevice(const uint64_t& ieeeAddr) {
+    Device* rmDevice = getDevice(ieeeAddr);
+    if(rmDevice == nullptr) {
+        LOG("No device found to remove.(IEEE Address) %llx", ieeeAddr);
+        return true;
+    }
+
+    // "mgmtLeaveReq"는 "mgmtLeaveRsp"응답을 받는다.
+    MTResponse removeResponse = adapter->requestZDO("mgmtLeaveReq", DataBuilder().add(rmDevice->getNetworkAddress()).add(ieeeAddr).add(0x00).build());
     
+    bool rtn = false;
+    if(removeResponse.getDataInt8("status") == 0) rtn = true;
+    LOG("removeDevice Response: %s", rtn ? "success" : "failed");
+    if(rtn) {
+        // TODO : 디바이스 삭제 후 다른 프로그램에 알림 필요.(DBus send)
+        devices.erase(ieeeAddr);
+    }
+    return rtn;
     // TODO : GreenPower 인 경우. 아래 herdsman code 참고해서 구현 필요.
     // if (this._type === 'GreenPower') {
     //     const payload = {
@@ -50,9 +74,19 @@ void DeviceController::removeDevice(const uint64_t& ieeeAddr) {
 }
 
 Device* DeviceController::getDevice(const uint64_t& ieeeAddr) {
-    return &devices.at(ieeeAddr);
+    if(isDeviceExist(ieeeAddr)) return &devices.at(ieeeAddr);
+    return nullptr;
 }
 
 bool DeviceController::isDeviceExist(const uint64_t& ieeeAddr) {
     return devices.find(ieeeAddr) != devices.end();
+}
+
+Device* DeviceController::getDeviceByID(const uint32_t& deviceId) {
+    for (auto& devicePair : devices) {
+        if (devicePair.second.getID() == deviceId) {
+            return &devicePair.second;
+        }
+    }
+    return nullptr;
 }

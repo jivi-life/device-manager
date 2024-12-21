@@ -18,6 +18,8 @@ set(SOURCES
     src/controller/DeviceController.cpp
     src/controller/device/EndPoint.cpp
     src/controller/device/Device.cpp
+    src/controller/device/ZCLFrame.cpp
+    src/controller/device/ZCLFrameResponse.cpp
     src/dbus/DBusReceiver.cpp
     src/dbus/DBusSender.cpp
 

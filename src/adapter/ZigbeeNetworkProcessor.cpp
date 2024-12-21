@@ -33,10 +33,10 @@ std::vector<uint8_t> ZigbeeNetworkProcessor::createRequest(zstack::Subsystem sub
                 * 일단은 하나의 데이터라고 가정하고 처리. => 이후 여러개가 되는 case 가 발생하면 그때 생각.
                 */
                 std::vector<uint8_t> sliceData = std::vector<uint8_t>(data.begin() + offset, data.end());
-                std::reverse(sliceData.begin(), sliceData.end());
                 rtn.insert(rtn.end(), sliceData.begin(), sliceData.end());
+                offset += sliceData.size();
             }else{
-                throw std::runtime_error("BUFFER type is not last data");
+                throw std::runtime_error("BUFFER type only can be last data");
             }
         }else{
             uint8_t mtDataLength = mtData.size();
@@ -51,6 +51,11 @@ std::vector<uint8_t> ZigbeeNetworkProcessor::createRequest(zstack::Subsystem sub
                 offset += mtDataLength;
             }
         }
+    }
+
+    // 입력 data와 생성 data의 크기가 다르면 오류 로그 출력.
+    if(data.size() != offset){
+        LOG("(Caution) Invalid data size. input data size: %d, created data size: %d", data.size(), offset);
     }
 
     // XOR all values except the first one
@@ -82,6 +87,10 @@ zstack::mtCmd ZigbeeNetworkProcessor::findCommand(zstack::Subsystem subsystem, s
 std::future<std::vector<uint8_t>> ZigbeeNetworkProcessor::beginSyncRead(zstack::Subsystem subsystem, std::string command, int timeout) {
     zstack::mtCmd it = findCommand(subsystem, command);
     return serialPort->startSyncRead(subsystem, it.id, timeout);
+}
+
+std::future<MTResponse> ZigbeeNetworkProcessor::beginSyncReadZcl(const zcl::ZclRequestResponseMap& zclReqMap) {
+    return serialPort->startSyncReadZcl(zclReqMap);
 }
 
 // 비동기로 요청

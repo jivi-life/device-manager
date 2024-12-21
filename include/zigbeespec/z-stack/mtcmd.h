@@ -15,7 +15,7 @@ namespace zstack {
      * DATA: Command Data
      * FCS: Frame Check Sequence, 1byte, XOR of LEN, CMD0, CMD1, DATA
     */
-    static const uint8_t SOF = 0xFE;
+    const uint8_t SOF = 0xFE;
 
     enum Type : uint8_t {
         POLL = 0x00,

@@ -13,6 +13,7 @@
 #include "adapter/ZigbeeNetworkProcessor.h"
 #include "adapter/ZigbeeAdapterNV.h"
 #include "util/DataBuilder.h"
+#include "controller/device/ZCLFrame.h"
 
 class ZigbeeAdapter {
 public:
@@ -31,13 +32,13 @@ public:
      * @details SerialPort의 callback으로 등록되어 데이터 수신 시 호출됨
      * @param data 수신된 데이터 바이트 배열(Raw data. 원본 데이터)
      */
-    void receivedDataHandler(const std::vector<uint8_t>& data);
+    void receivedDataHandler(const MTResponse& response);
 
     // SerialPort에 데이터 수신 시 호출되는 callback 등록 함수
     void registerDataHandler();
 
     MTResponse requestZDO(std::string command, const std::vector<uint8_t>& data);
-    MTResponse sendZclFrameToEndpoint(uint16_t deviceNwkAddr, uint8_t destEndpoint, uint8_t srcEndpoint, uint16_t clusterId, const std::vector<uint8_t>& data);
+    MTResponse sendZclFrameToEndpoint(uint16_t deviceNwkAddr, uint8_t destEndpoint, uint8_t srcEndpoint, uint16_t clusterId, const ZCLFrame& zclFrameData);
     
     // FOR TEST
     void TestRequest(const int32_t& subsystem, const std::string& command, const std::vector<int32_t>& request);
@@ -63,6 +64,7 @@ private:
     std::map<std::string, CallbackType> callbackMap;
 
     bool isZdoResponse(const std::string& command);
+
 };
 
 #endif // ZIGBEE_ADAPTER_H

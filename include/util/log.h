@@ -9,7 +9,7 @@
 #include <mutex>
 #include <filesystem>
 
-#define LOG(format, ...) Util::Log::getInstance().printLog(__FILE__, __FUNCTION__, format, ##__VA_ARGS__)
+#define LOG(format, ...) Util::Log::getInstance().printLog(__FILE__, __FUNCTION__, __LINE__, format, ##__VA_ARGS__)
 
 namespace Util {
     class Log {
@@ -20,7 +20,7 @@ namespace Util {
         }
 
         template<typename... Args>
-        void printLog(const char* file, const char* function, const char* format, Args... args) {
+        void printLog(const char* file, const char* function, int line, const char* format, Args... args) {
             std::lock_guard<std::mutex> lock(mutex_);
             auto now = std::chrono::system_clock::now();
             auto in_time_t = std::chrono::system_clock::to_time_t(now);
@@ -28,7 +28,7 @@ namespace Util {
             localtime_r(&in_time_t, &buf);
 
             std::cerr << "[" << std::put_time(&buf, "%Y-%m-%d %H:%M:%S") << "] "
-                      << std::filesystem::path(file).filename().stem() << " "; // << function << "(): ";
+                        << std::filesystem::path(file).filename().stem() << "::" << function << "(" << line << ") ";
 
             char buffer[1024];
             if constexpr (sizeof...(args) > 0) {

@@ -9,6 +9,7 @@
 #include "util/utils.h"
 #include "adapter/ZigbeeAdapter.h"
 #include "controller/device/EndPoint.h"
+#include "util/json.h"
 class Device {
 public:
     Device(device::DeviceType type, uint64_t ieeeAddr, uint16_t networkAddress, bool interviewCompleted);
@@ -16,25 +17,11 @@ public:
 
     // setter
     void setAdapter(ZigbeeAdapter* adapter);
-    void setType(const device::DeviceType& type);
     void setNetworkAddress(const uint16_t& networkAddress);
-    void setID(const uint32_t& id);
-    void setManufacturerName(const std::string& manufacturerName);
-    void setPowerSource(const std::string& powerSource);
-    void setModelID(const std::string& modelID);
-    void setApplicationVersion(const uint32_t& applicationVersion);
-    void setEndpoints(const std::vector<EndPoint>& endpoints);
-    void setStackVersion(const uint32_t& stackVersion);
-    void setZclVersion(const uint32_t& zclVersion);
-    void setHardwareVersion(const uint32_t& hardwareVersion);
-    void setDateCode(const std::string& dateCode);
-    void setSoftwareBuildID(const std::string& softwareBuildID);
-    void setInterviewCompleted(const bool& interviewCompleted);
-    void setMeta(const std::map<std::string, std::string>& meta);
     void updateLastSeen();
-    void setCheckinInterval(const uint32_t& checkinInterval);
-    void setPendingRequestTimeout(const uint32_t& pendingRequestTimeout);
+
     // getter
+    // TODO : 사용하지 않는 getter 제거.
     uint32_t getID() const;
     device::DeviceType getType() const;
     uint64_t getIEEEAddress() const;
@@ -60,6 +47,7 @@ public:
     void startInterview();
 
 private:
+    // TODO : 사용하지 않는 변수 제거.
     ZigbeeAdapter* adapter;
     // 내부 관리용 ID
     uint32_t ID = 0;
@@ -78,7 +66,7 @@ private:
     // 장치 전원 소스
     std::string powerSource = "";
     // 장치 모델 ID
-    std::string modelID = "";
+    std::string modelId = "";
     // 장치 애플리케이션 버전
     uint32_t applicationVersion = 0;
     // 장치 스택 버전

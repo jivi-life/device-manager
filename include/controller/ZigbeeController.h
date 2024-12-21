@@ -8,6 +8,7 @@
 #include "controller/DeviceController.h"
 #include "controller/device/Device.h"
 #include "controller/types.h"
+#include "controller/device/ZCLFrameResponse.h"
 
 class ZigbeeController {
 public:
@@ -15,6 +16,7 @@ public:
     ~ZigbeeController();
     void start();
     void StartPermitJoin();
+    bool removeDevice(const uint32_t& deviceId);
     void TestRequest(const int32_t& subsystem, const std::string& command, const std::vector<int32_t>& request);
 
 private:

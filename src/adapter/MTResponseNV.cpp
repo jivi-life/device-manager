@@ -33,7 +33,7 @@ uint8_t MTResponseNV::getLen() const {
 
 std::vector<uint8_t> MTResponseNV::getNVData() const {
     if(isValid()) {
-        return getDataBuffer("value", m_len);
+        return getDataBuffer("value");
     }
     return {};
 }

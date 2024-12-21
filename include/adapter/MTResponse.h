@@ -9,6 +9,7 @@
 #include <sstream>
 #include <iomanip>
 #include "util/log.h"
+#include "util/utils.h"
 
 class MTResponse {
 public:
@@ -16,6 +17,7 @@ public:
     ~MTResponse() = default;
 
     bool isValid() const;
+    zstack::Type getType() const;
     std::vector<uint8_t> getData() const;
     uint8_t getId() const;
     std::string getCommand() const;
@@ -26,7 +28,7 @@ public:
     uint16_t getDataUint16(std::string dataName) const;
     uint32_t getDataUint32(std::string dataName) const;
     uint64_t getDataIEEEAddr(std::string dataName) const;
-    std::vector<uint8_t> getDataBuffer(std::string dataName, uint8_t length) const;
+    std::vector<uint8_t> getDataBuffer(std::string dataName) const;
     std::vector<uint8_t> getDataListUint8(std::string dataName) const;
     std::vector<uint16_t> getDataListUint16(std::string dataName) const;
     std::vector<uint64_t> getDataListIEEEAddr(std::string dataName) const;
