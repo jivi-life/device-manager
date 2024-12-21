@@ -11,8 +11,10 @@ public:
 
     void setAdapter(ZigbeeAdapter* adapter);
     Device* addDevice(const device::DeviceType& type, const uint64_t& ieeeAddr, const uint16_t& networkAddress, const bool& interviewCompleted);
-    void removeDevice(const uint64_t& ieeeAddr);
+    bool removeDevice(const uint32_t& deviceId);
+    bool removeDevice(const uint64_t& ieeeAddr);
     Device* getDevice(const uint64_t& ieeeAddr);
+    Device* getDeviceByID(const uint32_t& deviceId);
     bool isDeviceExist(const uint64_t& ieeeAddr);
 private:
     std::map<uint64_t, Device> devices;
