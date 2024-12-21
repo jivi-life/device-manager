@@ -188,14 +188,18 @@ void ZigbeeAdapter::addToGroup(const uint8_t& endpoint, const uint16_t& groupId)
     }
 }
 
-void ZigbeeAdapter::receivedDataHandler(const std::vector<uint8_t>& data) {
+void ZigbeeAdapter::receivedDataHandler(const MTResponse& response) {
     if(callbackMap.empty()){
         LOG("No callback registered");
         return;
+    }else if(!response.isValid()){
+        LOG("Invalid response");
+        return;
+    }else if(response.getType() != zstack::Type::AREQ){
+        LOG("Invalid response type: %d", response.getType());
+        return;
     }
 
-    MTResponse response(data);
-    LOG("received subsystem: %d, command: %s", response.getSubsystem(), response.getCommand().c_str());
     if(response.getSubsystem() == zstack::Subsystem::ZDO){
         if(isZdoResponse(response.getCommand())){
             callbackMap["zdoResponse"](response);
@@ -272,13 +276,14 @@ bool ZigbeeAdapter::isZdoResponse(const std::string& command) {
 }
 
 MTResponse ZigbeeAdapter::requestZDO(std::string command, const std::vector<uint8_t>& data) {
-    // Callback 존재 확인하고 있으면 callback의 데이터를 return.
+    // ZDO Callback 존재 확인하고 있으면 ZDO callback의 데이터를 return.
     if(zstack::ZDO_CALLBACK.find(command) != zstack::ZDO_CALLBACK.end()) {
         std::string callbackCommand = zstack::ZDO_CALLBACK.at(command);
-        // Callback 응답 대기
+        // ZDO Callback 응답 대기
         std::future<std::vector<uint8_t>> futureRes = znp->beginSyncRead(zstack::Subsystem::ZDO, callbackCommand);
         // 실제 요청 reqeust 송신
         MTResponse response = znp->requestWithReply(zstack::Subsystem::ZDO, command, data);
+        // 실제 요청의 응답 확인.
         if(response.isValid() && response.getDataInt8("status") == 0){
             return MTResponse(futureRes.get());
         }else{
@@ -291,26 +296,38 @@ MTResponse ZigbeeAdapter::requestZDO(std::string command, const std::vector<uint
     }
 }
 
-MTResponse ZigbeeAdapter::sendZclFrameToEndpoint(uint16_t deviceNwkAddr, uint8_t destEndpoint, uint8_t srcEndpoint, uint16_t clusterId, const std::vector<uint8_t>& data) {
-    // dataRequest
-    // {"dstaddr", ParameterType::UINT16},
-    // {"destendpoint", ParameterType::UINT8},
-    // {"srcendpoint", ParameterType::UINT8},
-    // {"clusterid", ParameterType::UINT16},
-    // {"transid", ParameterType::UINT8},
-    // {"options", ParameterType::UINT8},
-    // {"radius", ParameterType::UINT8},
-    // {"len", ParameterType::UINT8},
-    // {"data", ParameterType::BUFFER},
-    DataBuilder dataBuilder;
-    dataBuilder.add(deviceNwkAddr).add(destEndpoint).add(srcEndpoint==0?1:srcEndpoint).add(clusterId).add(getNextTransId()).add(20).add(data.size()).add(data);
-    MTResponse response = znp->requestWithReply(zstack::Subsystem::AF, "dataRequest", dataBuilder.build());
-    return response;
+MTResponse ZigbeeAdapter::sendZclFrameToEndpoint(uint16_t deviceNwkAddr, uint8_t destEndpoint, uint8_t srcEndpoint, uint16_t clusterId, const ZCLFrame& zclFrameData) {
+    // Endpoint에서 송신하는 ZCL dataRequest 는 incomingMsg 를 응답으로 받음. 송신한 요청에 대한 응답인지는 ZCLFrame의 데이터로 구분함.
+    uint8_t transId = getNextTransId();
+    std::vector<uint8_t> requestData = DataBuilder().add(deviceNwkAddr).add(destEndpoint).add(srcEndpoint==0?1:srcEndpoint).add(clusterId).add(transId).add(20).add(30).add(zclFrameData.getFrameLength()).add(zclFrameData.getFrameData()).build();
+    
+    if(zclFrameData.hasResponse()){
+        zcl::ZclRequestResponseMap zclResMap {
+            .address = deviceNwkAddr,
+            .endpoint = destEndpoint,
+            .clusterId = clusterId,
+            .frameType = zclFrameData.getFrameType(),
+            .direction = zcl::frame::Direction::SERVER_TO_CLIENT,
+            .transactionSequenceNumber = zclFrameData.getZclFrameTransactionId(),
+            .commandIdentifier = zclFrameData.getResponseCommandId(),
+        };
+        std::future<MTResponse> futureRes = znp->beginSyncReadZcl(zclResMap);
+        MTResponse reqResponse = znp->requestWithReply(zstack::Subsystem::AF, "dataRequest", requestData);
+        if(reqResponse.isValid() && reqResponse.getDataInt8("status") == 0){
+            return futureRes.get();
+        }else{
+            LOG("Failed to request. address=%d, endpoint=%d, clusterId=%d, frameType=%d, direction=%d, transactionSequenceNumber=%d, commandIdentifier=%d", zclResMap.address.value_or(0), zclResMap.endpoint, zclResMap.clusterId, zclResMap.frameType, zclResMap.direction, zclResMap.transactionSequenceNumber.value_or(0), zclResMap.commandIdentifier);
+            return MTResponse({});
+        }
+    }else{
+        return znp->requestWithReply(zstack::Subsystem::AF, "dataRequest", requestData);
+    }
 }
 
 void ZigbeeAdapter::registerDataHandler() {
     // SerialPort에서 adapter의 메서드를 호출하는 callback.
-    serialPort->setAdapterCallback([&](const std::vector<uint8_t>& data){
-        receivedDataHandler(data);
+    serialPort->setAdapterCallback([&](const MTResponse& response){
+        receivedDataHandler(response);
     });
 }
+
