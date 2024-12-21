@@ -9,7 +9,7 @@
 #include "adapter/MTResponse.h"
 #include "adapter/SerialPort.h"
 #include "util/utils.h"
-
+#include "zigbeespec/zcl.h"
 class ZigbeeNetworkProcessor {
 public:
     explicit ZigbeeNetworkProcessor(SerialPort* port);
@@ -44,6 +44,7 @@ public:
     MTResponse requestWithReply(zstack::Subsystem subsystem, std::string command, const std::vector<uint8_t>& data, int timeout = 6);
 
     std::future<std::vector<uint8_t>> beginSyncRead(zstack::Subsystem subsystem, std::string command, int timeout = 6);
+    std::future<MTResponse> beginSyncReadZcl(const zcl::ZclRequestResponseMap& reqZclFrame);
 
 private:
     SerialPort* serialPort;
