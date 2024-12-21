@@ -35,6 +35,7 @@ void ZigbeeController::start() {
                 onZdoResponse(response);
             });
             adapter->setCallback("disconnected", [&](const MTResponse& response){
+                // TODO : "disconnected" callback은 herdsman의 emit 'close' 에서 사용되는데 검토 후 구현.
                 onAdapterDisconnected(response);
             });
             adapter->setCallback("deviceLeave", [&](const MTResponse& response){
@@ -56,6 +57,10 @@ void ZigbeeController::StartPermitJoin() {
     LOG("Permit Join Response: %d", response.getDataInt8("status"));
 }
 
+bool ZigbeeController::removeDevice(const uint32_t& deviceId) {
+    return deviceController.removeDevice(deviceId);
+}
+
 // FOR TEST
 void ZigbeeController::TestRequest(const int32_t& subsystem, const std::string& command, const std::vector<int32_t>& request) {
     adapter->TestRequest(static_cast<zstack::Subsystem>(subsystem), command, request);
@@ -67,7 +72,7 @@ void ZigbeeController::onDeviceJoined(const MTResponse& response) {
     uint16_t networkAddr = response.getDataUint16("nwkaddr");
     uint64_t IEEEAddr = response.getDataIEEEAddr("extaddr");
     // uint16_t parentaddr = response.getDataUint16("parentaddr");
-    LOG("Device joined start. networkAddr: 0x%04X, IEEEAddr: 0x%16X", networkAddr, IEEEAddr);
+    LOG("Device joined start. networkAddr: 0x%04X, IEEEAddr: 0x%llx", networkAddr, IEEEAddr);
     
     if(isDeviceBlocked(IEEEAddr)){
         // block된 디바이스라면 디바이스 떠나게 하고 종료.
@@ -79,10 +84,10 @@ void ZigbeeController::onDeviceJoined(const MTResponse& response) {
     Device* joinedDevice;
     // 디바이스가 이미 존재하는지 확인 후 업데이트 혹은 생성.
     if(!deviceController.isDeviceExist(IEEEAddr)){
-        LOG("New Device Joined. %d", IEEEAddr);
+        LOG("New Device Joined. %llx", IEEEAddr);
         joinedDevice = deviceController.addDevice(device::DeviceType::UNKNOWN, IEEEAddr, networkAddr, false);
     }else{
-        LOG("Device Already Exists. %d", IEEEAddr);
+        LOG("Device Already Exists. %llx", IEEEAddr);
         joinedDevice = deviceController.getDevice(IEEEAddr);
         if(joinedDevice->getNetworkAddress() != networkAddr){
             LOG("Network Address Changed. %d -> %d", joinedDevice->getNetworkAddress(), networkAddr);
@@ -100,8 +105,49 @@ void ZigbeeController::onDeviceJoined(const MTResponse& response) {
 }
 
 void ZigbeeController::onZclPayload(const MTResponse& response) {
-    LOG("ZCL payload: %s", utils::hexString(response.getData()).c_str());
     // TODO
+    /* incomingMsg
+    {"groupid", ParameterType::UINT16},
+    {"clusterid", ParameterType::UINT16},
+    {"srcaddr", ParameterType::UINT16},
+    {"srcendpoint", ParameterType::UINT8},
+    {"dstendpoint", ParameterType::UINT8},
+    {"wasbroadcast", ParameterType::UINT8},
+    {"linkquality", ParameterType::UINT8},
+    {"securityuse", ParameterType::UINT8},
+    {"timestamp", ParameterType::UINT32},
+    {"transseqnumber", ParameterType::UINT8},
+    {"len", ParameterType::UINT8},
+    {"data", ParameterType::BUFFER},
+    */
+    /* incomingMsgExt
+    {"groupid", ParameterType::UINT16},
+    {"clusterid", ParameterType::UINT16},
+    * {"srcaddrmode", ParameterType::UINT8},
+    * {"srcaddr", ParameterType::IEEEADDR}, 
+    {"srcendpoint", ParameterType::UINT8},
+    * {"srcpanid", ParameterType::UINT16},
+    {"dstendpoint", ParameterType::UINT8},
+    {"wasbroadcast", ParameterType::UINT8},
+    {"linkquality", ParameterType::UINT8},
+    {"securityuse", ParameterType::UINT8},
+    {"timestamp", ParameterType::UINT32},
+    {"transseqnumber", ParameterType::UINT8},
+    * {"len", ParameterType::UINT16},
+    {"data", ParameterType::BUFFER},
+    */
+
+    uint16_t groupId = response.getDataUint16("groupid");
+    // TODO : "incomingMsgExt"의 IEEEADDR 경우에 대한 처리 필요. 현재 "incomingMsgExt"로 들어오면 에러 발생하는 상황.
+    uint16_t deviceNwkAddr = response.getDataUint16("srcaddr");
+    uint8_t endpoint = response.getDataUint8("srcendpoint");
+    uint16_t clusterId = response.getDataUint16("clusterid");
+    uint8_t linkQuality = response.getDataUint8("linkquality");
+    uint8_t securityUse = response.getDataUint8("securityuse");
+    uint32_t timestamp = response.getDataUint32("timestamp");
+    LOG("onZclPayload : groupId=%d, clusterId=%d, deviceNwkAddr=%d, endpoint=%d, linkQuality=%d, securityUse=%d, timestamp=%d", groupId, clusterId, deviceNwkAddr, endpoint, linkQuality, securityUse, timestamp);
+    
+    ZCLFrameResponse zclFrameResponse(response.getDataBuffer("data"));
 }
 
 void ZigbeeController::onZdoResponse(const MTResponse& response) {
@@ -140,8 +186,19 @@ void ZigbeeController::onAdapterDisconnected(const MTResponse& response) {
 }
 
 void ZigbeeController::onDeviceLeave(const MTResponse& response) {
+    // TODO : 디바이스를 삭제하는 요청인 "mgmtLeaveReq"->"mgmtLeaveRsp" 과의 연관성 파악 필요. 디바이스 삭제 요청에도 이 함수가 호출이 되는지?
     LOG("Device left: %s", utils::hexString(response.getData()).c_str());
-    // TODO
+    // {"srcaddr", ParameterType::UINT16},
+    // {"extaddr", ParameterType::IEEEADDR},
+    // {"request", ParameterType::UINT8},
+    // {"removechildren", ParameterType::UINT8},
+    // {"rejoin", ParameterType::UINT8},   
+    uint16_t nwkAddr = response.getDataUint16("srcaddr");
+    uint64_t ieeeAddr = response.getDataIEEEAddr("extaddr");
+    uint8_t request = response.getDataInt8("request");
+    uint8_t removechildren = response.getDataInt8("removechildren");
+    uint8_t rejoin = response.getDataInt8("rejoin");
+    deviceController.removeDevice(ieeeAddr);
 }
 
 bool ZigbeeController::isDeviceBlocked(const uint64_t& extaddr) const {
