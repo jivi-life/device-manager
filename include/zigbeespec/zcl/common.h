@@ -4,7 +4,7 @@
 #include <string>
 #include <vector>
 #include <map>
-
+#include <optional>
 namespace zcl{
     enum DataType : uint16_t {
             /** length=0 */
@@ -889,7 +889,7 @@ namespace zcl{
         uint8_t ID;
         ParseStrategy parseStrategy;
         std::vector<Parameter> parameters;
-        uint8_t response;
+        std::optional<uint8_t> response;
     };
 
     const std::map<std::string, CommandDefinition> COMMANDSINFO = {
@@ -1160,6 +1160,33 @@ namespace zcl{
             CLIENT_TO_SERVER = 0,
             SERVER_TO_CLIENT = 1,
         };
+    };
+    // zcl 요청 시 동기 응답이 필요하면 이 구조체를 사용하여 요청 정보를 저장해둔다.
+    struct ZclRequestResponseMap {
+        std::optional<uint16_t> address;
+        uint8_t endpoint;
+        uint16_t clusterId;
+        zcl::frame::Type frameType;
+        zcl::frame::Direction direction;
+        std::optional<uint8_t> transactionSequenceNumber;
+        uint8_t commandIdentifier;
+
+        bool operator==(const ZclRequestResponseMap& other) const {
+            return (!address.has_value() || address == other.address) 
+                   && endpoint == other.endpoint 
+                   && clusterId == other.clusterId 
+                   && frameType == other.frameType 
+                   && direction == other.direction 
+                   && (!transactionSequenceNumber.has_value() || transactionSequenceNumber == other.transactionSequenceNumber) 
+                   && commandIdentifier == other.commandIdentifier;
+        }
+
+        // map에 사용하기 위한 비교 연산자
+        bool operator<(const ZclRequestResponseMap& other) const {
+            uint64_t thisKey = static_cast<uint64_t>(address.value_or(0))<<32 | endpoint<<16 | clusterId<<8 | transactionSequenceNumber.value_or(0);
+            uint64_t otherKey = static_cast<uint64_t>(other.address.value_or(0))<<32 | other.endpoint<<16 | other.clusterId<<8 | other.transactionSequenceNumber.value_or(0);
+            return thisKey < otherKey;
+        }
     };
 };
 #endif // ZCL_COMMON_H

@@ -4,6 +4,7 @@
 #include <map>
 #include <string>
 #include <vector>
+#include <optional>
 #include "zigbeespec/zcl/common.h"
 
 namespace zcl{
@@ -11,16 +12,16 @@ namespace zcl{
         struct attributeDefinition {
             uint16_t ID;
             DataType type;
-            uint16_t manufacturerCode{0};
+            std::optional<uint16_t> manufacturerCode;
         };
         struct CommandDefinition {
             uint16_t ID;
             std::vector<zcl::Parameter> parameters;
-            uint16_t response{0};
+            std::optional<uint16_t> response;
         };
         struct clusterDefinition {
             uint16_t ID;
-            uint16_t manufacturerCode{0};
+            std::optional<uint16_t> manufacturerCode;
             std::map<std::string, attributeDefinition> attributes;
             std::map<std::string, CommandDefinition> commands;
             std::map<std::string, CommandDefinition> commandsResponse;
