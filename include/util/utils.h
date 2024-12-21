@@ -91,6 +91,42 @@ namespace utils {
     inline uint64_t getCurrentTimestamp() {
         return std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch()).count();
     }
+
+    inline std::string toCharString(const std::vector<uint8_t>& data) {
+        std::string result(data.begin(), data.end());
+        return result;
+    }
+
+    inline uint8_t toUint8LE(const std::vector<uint8_t>& data) {
+        if(data.empty()) return 0;
+        return data[0];
+    }
+
+    inline uint16_t toUint16LE(const std::vector<uint8_t>& data) {
+        if(data.empty()) return 0;
+        return static_cast<uint16_t>(data[0]) |
+               (static_cast<uint16_t>(data[1]) << 8);
+    }
+
+    inline uint32_t toUint32LE(const std::vector<uint8_t>& data) {
+        if(data.empty()) return 0;
+        return static_cast<uint32_t>(data[0]) |
+               (static_cast<uint32_t>(data[1]) << 8) |
+               (static_cast<uint32_t>(data[2]) << 16) |
+               (static_cast<uint32_t>(data[3]) << 24);
+    }
+
+    inline uint64_t toUint64LE(const std::vector<uint8_t>& data) {
+        if(data.empty()) return 0;
+        return static_cast<uint64_t>(data[0]) |
+               (static_cast<uint64_t>(data[1]) << 8) |
+               (static_cast<uint64_t>(data[2]) << 16) |
+               (static_cast<uint64_t>(data[3]) << 24) |
+               (static_cast<uint64_t>(data[4]) << 32) |
+               (static_cast<uint64_t>(data[5]) << 40) |
+               (static_cast<uint64_t>(data[6]) << 48) |
+               (static_cast<uint64_t>(data[7]) << 56);
+    }
 }
 
 #endif
