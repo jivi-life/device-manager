@@ -131,9 +131,8 @@ MTResponse ZigbeeNetworkProcessor::requestWithReply(zstack::Subsystem subsystem,
             // AREQ는 응답이 없으므로 비동기로 처리.
             request(subsystem, command, data);
         }
-    }else{
-        throw std::runtime_error("Invalid command type");
     }
+    throw std::runtime_error("Invalid command type");
 }
 
 // 3회 재시도 요청

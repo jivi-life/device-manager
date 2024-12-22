@@ -297,10 +297,17 @@ MTResponse ZigbeeAdapter::requestZDO(std::string command, const std::vector<uint
 }
 
 MTResponse ZigbeeAdapter::sendZclFrameToEndpoint(uint16_t deviceNwkAddr, uint8_t destEndpoint, uint8_t srcEndpoint, uint16_t clusterId, const ZCLFrame& zclFrameData) {
-    // Endpoint에서 송신하는 ZCL dataRequest 는 incomingMsg 를 응답으로 받음. 송신한 요청에 대한 응답인지는 ZCLFrame의 데이터로 구분함.
+    // zcl request 는 두 가지 응답을 받을 수 있음. 1) dataConfirm 2) incomingMsg
+    // 1) dataConfirm: dataRequest가 성공했는지 응답을 받아 확인함. (always)
+    // 2) incomingMsg: Response가 있으면 요청에 대한 결과 데이터를 이 응답으로 받음. (Response가 있는 경우)
+    //    incomingMsg 의 'data' 필드를 ZCLFrameResponse로 변환하여 사용.
+    
+    // checkInterpanLock(); // TODO : 왜 필요한지 분석 필요.(herdsman 참고)
+
     uint8_t transId = getNextTransId();
     std::vector<uint8_t> requestData = DataBuilder().add(deviceNwkAddr).add(destEndpoint).add(srcEndpoint==0?1:srcEndpoint).add(clusterId).add(transId).add(20).add(30).add(zclFrameData.getFrameLength()).add(zclFrameData.getFrameData()).build();
     
+    std::future<MTResponse> futureResIncomingMsg; // response 있는 경우 사용.
     if(zclFrameData.hasResponse()){
         zcl::ZclRequestResponseMap zclResMap {
             .address = deviceNwkAddr,
@@ -311,16 +318,30 @@ MTResponse ZigbeeAdapter::sendZclFrameToEndpoint(uint16_t deviceNwkAddr, uint8_t
             .transactionSequenceNumber = zclFrameData.getZclFrameTransactionId(),
             .commandIdentifier = zclFrameData.getResponseCommandId(),
         };
-        std::future<MTResponse> futureRes = znp->beginSyncReadZcl(zclResMap);
-        MTResponse reqResponse = znp->requestWithReply(zstack::Subsystem::AF, "dataRequest", requestData);
-        if(reqResponse.isValid() && reqResponse.getDataInt8("status") == 0){
-            return futureRes.get();
+        /* 1. incomingMsg 응답 대기 생성. */
+        futureResIncomingMsg = znp->beginSyncReadZcl(zclResMap);
+    }
+
+    /* 2. dataConfirm 응답 대기 생성. */
+    std::future<MTResponse> futureResDataConfirm = znp->beginSyncRead(zstack::Subsystem::AF, "dataConfirm", 10);
+    /* 3. dataRequest 요청. */
+    MTResponse reqResponse = znp->requestWithReply(zstack::Subsystem::AF, "dataRequest", requestData);
+    /* 4. dataRequest 의 response 확인. */
+    if(reqResponse.isValid() && reqResponse.getDataInt8("status") == 0){
+        /* 5. dataConfirm 응답 확인. */
+        MTResponse dataConfirmResponse = futureResDataConfirm.get();
+        if(dataConfirmResponse.getDataUint8("status") != zstack::ZnpCommandStatus::SUCCESS){
+            // TODO : herdsman zStackAdapter.ts(498 line) 참고해서 구현 필요.
+        }
+        /* 6. incomingMsg 응답 return. */
+        if(futureResIncomingMsg.valid()){
+            return futureResIncomingMsg.get();
         }else{
-            LOG("Failed to request. address=%d, endpoint=%d, clusterId=%d, frameType=%d, direction=%d, transactionSequenceNumber=%d, commandIdentifier=%d", zclResMap.address.value_or(0), zclResMap.endpoint, zclResMap.clusterId, zclResMap.frameType, zclResMap.direction, zclResMap.transactionSequenceNumber.value_or(0), zclResMap.commandIdentifier);
             return MTResponse({});
         }
     }else{
-        return znp->requestWithReply(zstack::Subsystem::AF, "dataRequest", requestData);
+        LOG("Failed to request. device=%d, endpoint=%d, clusterId=%d, zclFrame=%s", deviceNwkAddr, destEndpoint, clusterId, utils::hexString(zclFrameData.getFrameData()).c_str());
+        return MTResponse({});
     }
 }
 
