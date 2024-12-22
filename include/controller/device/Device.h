@@ -64,21 +64,21 @@ private:
     // 장치 제조사 이름
     std::string manufacturerName = "";
     // 장치 전원 소스
-    std::string powerSource = "";
+    std::string powerSource = zcl::POWER_SOURCES.at(0);
     // 장치 모델 ID
     std::string modelId = "";
     // 장치 애플리케이션 버전
-    uint32_t applicationVersion = 0;
+    uint32_t appVersion = 0;
     // 장치 스택 버전
     uint32_t stackVersion = 0;
     // 장치 ZCL 버전
     uint32_t zclVersion = 0;
     // 장치 하드웨어 버전
-    uint32_t hardwareVersion = 0;
+    uint32_t hwVersion = 0;
     // 장치 날짜 코드
     std::string dateCode = "";
     // 장치 소프트웨어 빌드 ID
-    std::string softwareBuildID = "";
+    std::string swBuildId = "";
     // 장치 인터뷰 완료 여부
     bool interviewCompleted;
     // 장치 메타 데이터

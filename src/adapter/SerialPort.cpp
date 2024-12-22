@@ -245,7 +245,7 @@ std::future<MTResponse> SerialPort::startSyncReadZcl(const zcl::ZclRequestRespon
 
     // 타임아웃 처리
     std::thread([this, zclReqResMap]() {
-        std::this_thread::sleep_for(std::chrono::seconds(6));
+        std::this_thread::sleep_for(std::chrono::seconds(10));
         {
             std::lock_guard<std::mutex> lock(zclSyncReadMutex);
             for(auto it = zclSyncReadQueue.begin(); it != zclSyncReadQueue.end(); ++it) {

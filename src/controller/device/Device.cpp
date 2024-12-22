@@ -62,7 +62,7 @@ uint32_t Device::getZclVersion() const {
 }
 
 uint32_t Device::getHardwareVersion() const {
-    return hardwareVersion;
+    return hwVersion;
 }
 
 std::string Device::getDateCode() const {
@@ -70,7 +70,7 @@ std::string Device::getDateCode() const {
 }
 
 std::string Device::getSoftwareBuildID() const {
-    return softwareBuildID;
+    return swBuildId;
 }
 
 bool Device::getInterviewCompleted() const {
@@ -171,15 +171,27 @@ void Device::interviewInternal() {
             LOG("Interview - read genBasic attributes. %llx, endpoint %d", ieeeAddr, ep.endpointID);
             ep.readGenBasic();
             LOG("FOR TEST : Clusters: %s", ep.clusters.dump().c_str());
+            if(ep.clusters.contains("modelId")) this->modelId = ep.clusters["modelId"].get<std::string>();
+            if(ep.clusters.contains("manufacturerName")) this->manufacturerName = ep.clusters["manufacturerName"].get<std::string>();
+            if(ep.clusters.contains("appVersion")) this->appVersion = ep.clusters["appVersion"].get<uint32_t>();
+            if(ep.clusters.contains("zclVersion")) this->zclVersion = ep.clusters["zclVersion"].get<uint32_t>();
+            if(ep.clusters.contains("powerSource")){
+                uint8_t powerSourceId = ep.clusters["powerSource"].get<uint8_t>();
+                if(powerSourceId < zcl::POWER_SOURCES.size()) this->powerSource = zcl::POWER_SOURCES.at(powerSourceId);
+            }
+            if(ep.clusters.contains("stackVersion")) this->stackVersion = ep.clusters["stackVersion"].get<uint32_t>();
+            if(ep.clusters.contains("dateCode")) this->dateCode = ep.clusters["dateCode"].get<std::string>();
+            if(ep.clusters.contains("swBuildId")) this->swBuildId = ep.clusters["swBuildId"].get<std::string>();
+            if(ep.clusters.contains("hwVersion")) this->hwVersion = ep.clusters["hwVersion"].get<uint32_t>();
         }
 
-        // Enroll IAS device
+        // Enroll IAS device : 보안 및 안전 관련 장치를 지원하기 위해 설계된 클러스터
         if(ep.isSupportInputCluster("ssIasZone")) {
             LOG("Interview - enroll IAS device. %llx, endpoint %d", ieeeAddr, ep.endpointID);
             // TODO : herdsman code 의 enrollIASDevice 참고해서 구현 필요.
         }
     }
-    // Bind poll control
+    // Bind poll control : 에너지 효율적인 네트워크 동작을 지원하기 위해 설계된 클러스터, 폴링 간격 등을 설정하는 클러스터
     for(EndPoint& ep : endpoints) {
         if(ep.isSupportInputCluster("genPollCtrl")) {
             LOG("Interview - bind poll control. %llx, endpoint %d", ieeeAddr, ep.endpointID);

@@ -296,7 +296,7 @@ MTResponse ZigbeeAdapter::requestZDO(std::string command, const std::vector<uint
     }
 }
 
-MTResponse ZigbeeAdapter::sendZclFrameToEndpoint(uint16_t deviceNwkAddr, uint8_t destEndpoint, uint8_t srcEndpoint, uint16_t clusterId, const ZCLFrame& zclFrameData) {
+MTResponse ZigbeeAdapter::sendZclFrameToEndpoint(uint16_t deviceNwkAddr, uint8_t destEndpoint, uint8_t srcEndpoint, uint16_t clusterId, const ZCLFrame& zclFrameData, uint8_t retryCount) {
     // zcl request 는 두 가지 응답을 받을 수 있음. 1) dataConfirm 2) incomingMsg
     // 1) dataConfirm: dataRequest가 성공했는지 응답을 받아 확인함. (always)
     // 2) incomingMsg: Response가 있으면 요청에 대한 결과 데이터를 이 응답으로 받음. (Response가 있는 경우)
@@ -306,32 +306,68 @@ MTResponse ZigbeeAdapter::sendZclFrameToEndpoint(uint16_t deviceNwkAddr, uint8_t
 
     uint8_t transId = getNextTransId();
     std::vector<uint8_t> requestData = DataBuilder().add(deviceNwkAddr).add(destEndpoint).add(srcEndpoint==0?1:srcEndpoint).add(clusterId).add(transId).add(20).add(30).add(zclFrameData.getFrameLength()).add(zclFrameData.getFrameData()).build();
-    
+
+    /* 1. dataConfirm 응답 대기 생성. */
+    std::future<MTResponse> futureResDataConfirm = znp->beginSyncRead(zstack::Subsystem::AF, "dataConfirm", 10);
+    /* 2. incomingMsg 응답 대기 생성. */
     std::future<MTResponse> futureResIncomingMsg; // response 있는 경우 사용.
+    zcl::ZclRequestResponseMap zclResMap {
+        .address = deviceNwkAddr,
+        .endpoint = destEndpoint,
+        .clusterId = clusterId,
+        .frameType = zclFrameData.getFrameType(),
+        .direction = zcl::frame::Direction::SERVER_TO_CLIENT,
+        .transactionSequenceNumber = zclFrameData.getZclFrameTransactionId(),
+        .commandIdentifier = zclFrameData.getResponseCommandId(),
+    };
     if(zclFrameData.hasResponse()){
-        zcl::ZclRequestResponseMap zclResMap {
-            .address = deviceNwkAddr,
-            .endpoint = destEndpoint,
-            .clusterId = clusterId,
-            .frameType = zclFrameData.getFrameType(),
-            .direction = zcl::frame::Direction::SERVER_TO_CLIENT,
-            .transactionSequenceNumber = zclFrameData.getZclFrameTransactionId(),
-            .commandIdentifier = zclFrameData.getResponseCommandId(),
-        };
-        /* 1. incomingMsg 응답 대기 생성. */
         futureResIncomingMsg = znp->beginSyncReadZcl(zclResMap);
     }
-
-    /* 2. dataConfirm 응답 대기 생성. */
-    std::future<MTResponse> futureResDataConfirm = znp->beginSyncRead(zstack::Subsystem::AF, "dataConfirm", 10);
     /* 3. dataRequest 요청. */
     MTResponse reqResponse = znp->requestWithReply(zstack::Subsystem::AF, "dataRequest", requestData);
     /* 4. dataRequest 의 response 확인. */
     if(reqResponse.isValid() && reqResponse.getDataInt8("status") == 0){
         /* 5. dataConfirm 응답 확인. */
         MTResponse dataConfirmResponse = futureResDataConfirm.get();
-        if(dataConfirmResponse.getDataUint8("status") != zstack::ZnpCommandStatus::SUCCESS){
-            // TODO : herdsman zStackAdapter.ts(498 line) 참고해서 구현 필요.
+        zstack::ZnpCommandStatus dataConfirmError = static_cast<zstack::ZnpCommandStatus>(dataConfirmResponse.getDataInt8("status"));
+        if(dataConfirmError != zstack::ZnpCommandStatus::SUCCESS){
+            /* 5-1. dataConfirm 응답 오류 = dataRequest 가 실패함. */
+            LOG("dataConfirm error. device=%d, endpoint=%d, clusterId=%d, error=%d", deviceNwkAddr, destEndpoint, clusterId, dataConfirmError);
+            if(futureResIncomingMsg.valid()) znp->cancelSyncReadZcl(zclResMap);
+
+            const std::set<zstack::ZnpCommandStatus> recoverableErrors = {
+                zstack::ZnpCommandStatus::NWK_NO_ROUTE,
+                zstack::ZnpCommandStatus::MAC_NO_ACK,
+                zstack::ZnpCommandStatus::MAC_CHANNEL_ACCESS_FAILURE,
+                zstack::ZnpCommandStatus::MAC_TRANSACTION_EXPIRED,
+                zstack::ZnpCommandStatus::BUFFER_FULL,
+                zstack::ZnpCommandStatus::MAC_NO_RESOURCES,
+            };
+
+            if(recoverableErrors.contains(dataConfirmError) == false && retryCount > 3){
+                /* 5-1-1. dataConfirm 응답 오류. retry 안함 */
+                LOG("Unrecoverable error or retry count exceeded(%d). device=%d, endpoint=%d, clusterId=%d, error=%d", retryCount, deviceNwkAddr, destEndpoint, clusterId, dataConfirmError);
+                // throw std::runtime_error("dataConfirm error: Unrecoverable error"); // TODO : throw할지 말지..
+                return MTResponse({});
+            }else{
+                /* 5-1-2. dataConfirm 응답 오류. retry 함 */
+                if (dataConfirmError == zstack::ZnpCommandStatus::MAC_CHANNEL_ACCESS_FAILURE
+                    || dataConfirmError == zstack::ZnpCommandStatus::BUFFER_FULL
+                    || dataConfirmError == zstack::ZnpCommandStatus::MAC_NO_RESOURCES
+                ) {
+                    /**
+                     * MAC_CHANNEL_ACCESS_FAILURE: 여러 명령이 동시에 실행되면 MAC 채널 액세스 실패 오류가 발생할 수 있습니다. 이는 네트워크에 너무 많은 트래픽이 있기 때문입니다.
+                     * 일정 시간의 쿨링 기간 후에 이 명령을 한 번 재시도하세요.
+                     * BUFFER_FULL: 여러 명령이 동시에 실행되면 버퍼가 가득 차게 됩니다. 일정 시간을 기다린 후 재시도하세요.
+                     * MAC_NO_RESOURCES: 메모리 리소스가 없어서 작업이 완료되지 않았습니다. 일정 시간을 기다린 후 재시도하세요.
+                     */
+                    std::this_thread::sleep_for(std::chrono::seconds(2));
+                    return sendZclFrameToEndpoint(deviceNwkAddr, destEndpoint, srcEndpoint, clusterId, zclFrameData, retryCount + 1);
+                }else{
+                    // TODO : herdsman 코드에서 assocGetWithAddress, assocRemove 같은 동작을 하는데 검토 후 구현 필요.
+                    return sendZclFrameToEndpoint(deviceNwkAddr, destEndpoint, srcEndpoint, clusterId, zclFrameData, retryCount + 1);
+                }
+            }
         }
         /* 6. incomingMsg 응답 return. */
         if(futureResIncomingMsg.valid()){

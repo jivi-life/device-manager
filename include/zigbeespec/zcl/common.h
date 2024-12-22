@@ -1188,5 +1188,15 @@ namespace zcl{
             return thisKey < otherKey;
         }
     };
+
+    const std::map<uint8_t, std::string> POWER_SOURCES = {
+        {0, "Unknown"},
+        {1, "Mains (single phase)"},
+        {2, "Mains (3 phase)"},
+        {3, "Battery"},
+        {4, "DC Source"},
+        {5, "Emergency mains constantly powered"},
+        {6, "Emergency mains and transfer switch"},
+    };
 };
 #endif // ZCL_COMMON_H
