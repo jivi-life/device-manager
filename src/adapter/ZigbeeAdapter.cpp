@@ -82,10 +82,10 @@ void ZigbeeAdapter::StartCommissioning() {
     // await this.znp.request(Subsystem.APP_CNF, 'bdbSetChannel', {isPrimary: 0x1, channel: Utils.packChannelList(nwkOptions.channelList)});
     // await this.znp.request(Subsystem.APP_CNF, 'bdbSetChannel', {isPrimary: 0x0, channel: 0x0});
 
-    std::future<std::vector<uint8_t>> futureRes = znp->beginSyncRead(zstack::Subsystem::ZDO, "stateChangeInd", 60);
+    std::future<MTResponse> futureRes = znp->beginSyncRead(zstack::Subsystem::ZDO, "stateChangeInd", 60);
     znp->requestWithReply(zstack::Subsystem::APP_CNF, "bdbStartCommissioning", {0x04});
     try {
-         MTResponse response(futureRes.get());
+         MTResponse response = futureRes.get();
          if(response.getDataInt8("status") == 0x00){
             LOG("network commissioning success");
          }else{
@@ -145,7 +145,7 @@ void ZigbeeAdapter::beginStartup() {
         LOG("deviceInfo: %d", responseDeviceInfo.getDataUint8("devicestate"));
         if(responseDeviceInfo.getDataUint8("devicestate") != zstack::DeviceStates::ZB_COORD){
             LOG("starting adapter as coordinator");
-            std::future<std::vector<uint8_t>> futureRes = znp->beginSyncRead(zstack::Subsystem::ZDO, "stateChangeInd", 60);
+            std::future<MTResponse> futureRes = znp->beginSyncRead(zstack::Subsystem::ZDO, "stateChangeInd", 60);
             znp->requestNoReply(zstack::Subsystem::ZDO, "startupFromApp", {100});
             MTResponse responseStartup = futureRes.get();
             LOG("adapter successfully started in coordinator mode. (%d)", responseStartup.getDataUint8("state"));
@@ -280,12 +280,12 @@ MTResponse ZigbeeAdapter::requestZDO(std::string command, const std::vector<uint
     if(zstack::ZDO_CALLBACK.find(command) != zstack::ZDO_CALLBACK.end()) {
         std::string callbackCommand = zstack::ZDO_CALLBACK.at(command);
         // ZDO Callback 응답 대기
-        std::future<std::vector<uint8_t>> futureRes = znp->beginSyncRead(zstack::Subsystem::ZDO, callbackCommand);
+        std::future<MTResponse> futureRes = znp->beginSyncRead(zstack::Subsystem::ZDO, callbackCommand);
         // 실제 요청 reqeust 송신
         MTResponse response = znp->requestWithReply(zstack::Subsystem::ZDO, command, data);
         // 실제 요청의 응답 확인.
         if(response.isValid() && response.getDataInt8("status") == 0){
-            return MTResponse(futureRes.get());
+            return futureRes.get();
         }else{
             LOG("Failed to request ZDO command : %s", command.c_str());
             return MTResponse({});
