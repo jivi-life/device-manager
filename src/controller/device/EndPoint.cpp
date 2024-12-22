@@ -31,7 +31,7 @@ bool EndPoint::isSupportInputCluster(std::string clusterName) {
 }
 
 // Cluster attribute read 는 여러개의 attribute를 하나의 요청으로 읽어올 수도 있으나 수신데이터의 처리가 어렵기에 하나씩 읽는 방식을 사용한다.
-ZCLFrameResponse EndPoint::readAttribute(std::string clusterName, uint16_t attributeId) {
+ZCLFrameResponse EndPoint::readAttributeById(std::string clusterName, uint16_t attributeId) {
     const zcl::cluster::clusterDefinition& targetCluster = zcl::cluster::CLUSTERS.at(clusterName);
     try{
         ZCLFrame readZclFrame("read", DataBuilder().add(attributeId).build());
@@ -44,8 +44,8 @@ ZCLFrameResponse EndPoint::readAttribute(std::string clusterName, uint16_t attri
         throw;
     }
 }
-ZCLFrameResponse EndPoint::readAttribute(std::string clusterName, std::string attributeName) {
-    return readAttribute(clusterName, zcl::cluster::CLUSTERS.at(clusterName).attributes.at(attributeName).ID);
+ZCLFrameResponse EndPoint::readAttributeByName(std::string clusterName, std::string attributeName) {
+    return readAttributeById(clusterName, zcl::cluster::CLUSTERS.at(clusterName).attributes.at(attributeName).ID);
 }
 
 // requestZcl은 EndPoint cluster에 zclCommand를 보내는 메소드.
@@ -62,7 +62,7 @@ void EndPoint::readGenBasic() {
     for(const std::string& attributeName : attributeNames) {
         uint16_t targetAttrId = targetCluster.attributes.at(attributeName).ID;
         try{
-            ZCLFrameResponse res = readAttribute("genBasic", targetAttrId);
+            ZCLFrameResponse res = readAttributeById("genBasic", targetAttrId);
             if(attributeName == "modelId" || attributeName == "manufacturerName" || attributeName == "swBuildId" || attributeName == "dateCode") {
                 clusters[attributeName] = res.getAttrDataString(targetAttrId);
             }else{

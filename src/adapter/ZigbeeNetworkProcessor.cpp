@@ -84,13 +84,22 @@ zstack::mtCmd ZigbeeNetworkProcessor::findCommand(zstack::Subsystem subsystem, s
     return *it;
 }
 
-std::future<std::vector<uint8_t>> ZigbeeNetworkProcessor::beginSyncRead(zstack::Subsystem subsystem, std::string command, int timeout) {
+std::future<MTResponse> ZigbeeNetworkProcessor::beginSyncRead(zstack::Subsystem subsystem, std::string command, int timeout) {
     zstack::mtCmd it = findCommand(subsystem, command);
     return serialPort->startSyncRead(subsystem, it.id, timeout);
 }
 
 std::future<MTResponse> ZigbeeNetworkProcessor::beginSyncReadZcl(const zcl::ZclRequestResponseMap& zclReqMap) {
     return serialPort->startSyncReadZcl(zclReqMap);
+}
+
+void ZigbeeNetworkProcessor::cancelSyncRead(zstack::Subsystem subsystem, std::string command) {
+    zstack::mtCmd it = findCommand(subsystem, command);
+    serialPort->cancelSyncRead(subsystem, it.id);
+}
+
+void ZigbeeNetworkProcessor::cancelSyncReadZcl(const zcl::ZclRequestResponseMap& zclReqMap) {
+    serialPort->cancelSyncReadZcl(zclReqMap);
 }
 
 // 비동기로 요청
@@ -103,16 +112,15 @@ void ZigbeeNetworkProcessor::request(zstack::Subsystem subsystem, std::string co
 MTResponse ZigbeeNetworkProcessor::requestWithReply(zstack::Subsystem subsystem, std::string command, const std::vector<uint8_t>& data, int timeout) {
     zstack::mtCmd it = findCommand(subsystem, command);
     
-    std::vector<uint8_t> getResponse;
     // TODO : request를 비동기로 다른 쓰레드 구성해서 하는 방법으로 구현해야 하나? 아니면 queue를 사용하는 방식..? 검토 필요!
 
     if(it.type == zstack::Type::SREQ){
         // SREQ는 항상 response가 있으므로 동기로 처리.
         int to = (command == "bdbStartCommissioning" || command == "startupFromApp") ? 40 : timeout;
-        std::future<std::vector<uint8_t>> futureRes = beginSyncRead(subsystem, command, to);
+        std::future<MTResponse> futureRes = beginSyncRead(subsystem, command, to);
         request(subsystem, command, data);
         try {
-            getResponse = futureRes.get();
+            return futureRes.get();
         } catch (const std::exception& e) {
             LOG("Error getting response: %s", e.what());
             throw e;
@@ -120,10 +128,10 @@ MTResponse ZigbeeNetworkProcessor::requestWithReply(zstack::Subsystem subsystem,
     }else if(it.type == zstack::Type::AREQ){
         if(isResetCommand(subsystem, command)){
             // Reset command는 "resetInd" 응답을 받도록 동기로 처리.
-            std::future<std::vector<uint8_t>> futureRes = beginSyncRead(zstack::Subsystem::SYS, "resetInd", 30);
+            std::future<MTResponse> futureRes = beginSyncRead(zstack::Subsystem::SYS, "resetInd", 30);
             request(subsystem, command, data);
             try {
-                getResponse = futureRes.get();
+                return futureRes.get();
             } catch (const std::exception& e) {
                 LOG("Error getting response: %s", e.what());
                 throw e;
@@ -132,11 +140,8 @@ MTResponse ZigbeeNetworkProcessor::requestWithReply(zstack::Subsystem subsystem,
             // AREQ는 응답이 없으므로 비동기로 처리.
             request(subsystem, command, data);
         }
-    }else{
-        throw std::runtime_error("Invalid command type");
     }
-    MTResponse rtnResponse(getResponse);
-    return rtnResponse;
+    throw std::runtime_error("Invalid command type");
 }
 
 // 3회 재시도 요청

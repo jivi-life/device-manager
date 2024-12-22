@@ -6,6 +6,7 @@
 #include <vector>
 #include <future>
 #include <map>
+#include <set>
 #include "adapter/SerialPort.h"
 #include "zigbeespec/zstack.h"
 #include "util/log.h"
@@ -38,7 +39,7 @@ public:
     void registerDataHandler();
 
     MTResponse requestZDO(std::string command, const std::vector<uint8_t>& data);
-    MTResponse sendZclFrameToEndpoint(uint16_t deviceNwkAddr, uint8_t destEndpoint, uint8_t srcEndpoint, uint16_t clusterId, const ZCLFrame& zclFrameData);
+    MTResponse sendZclFrameToEndpoint(uint16_t deviceNwkAddr, uint8_t destEndpoint, uint8_t srcEndpoint, uint16_t clusterId, const ZCLFrame& zclFrameData, uint8_t retryCount = 0);
     
     // FOR TEST
     void TestRequest(const int32_t& subsystem, const std::string& command, const std::vector<int32_t>& request);

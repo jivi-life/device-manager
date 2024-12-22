@@ -181,12 +181,12 @@ void SerialPort::stopBackgroundThread() {
     }
 }
 
-std::future<std::vector<uint8_t>> SerialPort::startSyncRead(uint8_t expectedType, uint8_t expectedId, int timeout) {
+std::future<MTResponse> SerialPort::startSyncRead(uint8_t expectedType, uint8_t expectedId, int timeout) {
     if (fileDescriptor == -1) {
         throw std::runtime_error("Serial port not open");
     }
-    std::promise<std::vector<uint8_t>> promise;
-    std::future<std::vector<uint8_t>> future = promise.get_future();
+    std::promise<MTResponse> promise;
+    std::future<MTResponse> future = promise.get_future();
 
     auto requestKey = std::make_pair(expectedType, expectedId);
 
@@ -215,9 +215,9 @@ std::future<std::vector<uint8_t>> SerialPort::startSyncRead(uint8_t expectedType
 }
 
 bool SerialPort::respondToSyncRead(const std::vector<uint8_t>& responseData) {
-    uint8_t type = responseData[2] & 0xE0; // 상위 3비트
-    uint8_t subsystem = responseData[2] & 0x1F; // 하위 5비트
-    uint8_t receivedId = responseData[3];
+    MTResponse response(responseData);
+    uint8_t subsystem = response.getSubsystem();
+    uint8_t receivedId = response.getId();
     
     // startSyncRead 등록된 동기 응답 처리.
     auto requestKey = std::make_pair(subsystem, receivedId);
@@ -225,7 +225,7 @@ bool SerialPort::respondToSyncRead(const std::vector<uint8_t>& responseData) {
         std::lock_guard<std::mutex> lock(syncReadMutex);
         auto it = syncReadQueue.find(requestKey);
         if (it != syncReadQueue.end()) {
-            it->second.set_value(responseData);
+            it->second.set_value(response);
             syncReadQueue.erase(it);
             return true;
         }
@@ -245,7 +245,7 @@ std::future<MTResponse> SerialPort::startSyncReadZcl(const zcl::ZclRequestRespon
 
     // 타임아웃 처리
     std::thread([this, zclReqResMap]() {
-        std::this_thread::sleep_for(std::chrono::seconds(6));
+        std::this_thread::sleep_for(std::chrono::seconds(10));
         {
             std::lock_guard<std::mutex> lock(zclSyncReadMutex);
             for(auto it = zclSyncReadQueue.begin(); it != zclSyncReadQueue.end(); ++it) {
@@ -426,5 +426,30 @@ void SerialPort::stopCallbackProcessThread() {
     callbackDataCondition.notify_one();
     if (callbackProcessThread.joinable()) {
         callbackProcessThread.join();
+    }
+}
+
+void SerialPort::cancelSyncRead(uint8_t expectedType, uint8_t expectedId) {
+    {
+        std::lock_guard<std::mutex> lock(syncReadMutex);
+        auto it = syncReadQueue.find(std::make_pair(expectedType, expectedId));
+        if (it != syncReadQueue.end()) {
+            it->second.set_exception(std::make_exception_ptr(std::runtime_error("Canceled")));
+            syncReadQueue.erase(it);
+        }
+    }
+}
+
+void SerialPort::cancelSyncReadZcl(const zcl::ZclRequestResponseMap& zclReqResMap) {
+    {
+        std::lock_guard<std::mutex> lock(zclSyncReadMutex);
+        for(auto it = zclSyncReadQueue.begin(); it != zclSyncReadQueue.end(); ++it) {
+            if(it->first == zclReqResMap) {
+                LOG("Canceled request %d", it->first.transactionSequenceNumber.value_or(0));
+                it->second.set_exception(std::make_exception_ptr(std::runtime_error("Canceled")));
+                zclSyncReadQueue.erase(it);
+                break;
+            }
+        }
     }
 }

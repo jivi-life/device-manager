@@ -56,8 +56,8 @@ public:
     void updateSimpleDescriptor();
     bool isSupportInputCluster(std::string clusterName);
 
-    ZCLFrameResponse readAttribute(std::string clusterName, std::string attributeName);
-    ZCLFrameResponse readAttribute(std::string clusterName, uint16_t attributeId);
+    ZCLFrameResponse readAttributeByName(std::string clusterName, std::string attributeName);
+    ZCLFrameResponse readAttributeById(std::string clusterName, uint16_t attributeId);
 
     void readGenBasic();
 

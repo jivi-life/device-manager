@@ -32,8 +32,10 @@ public:
     std::vector<uint8_t> read();
     int write(const std::vector<uint8_t> buffer);
 
-    std::future<std::vector<uint8_t>> startSyncRead(uint8_t expectedType, uint8_t expectedId, int timeout = 5);
+    std::future<MTResponse> startSyncRead(uint8_t expectedType, uint8_t expectedId, int timeout = 5);
     std::future<MTResponse> startSyncReadZcl(const zcl::ZclRequestResponseMap& zclReqResMap);
+    void cancelSyncRead(uint8_t expectedType, uint8_t expectedId);
+    void cancelSyncReadZcl(const zcl::ZclRequestResponseMap& zclReqResMap);
 
     using CallbackType = std::function<void(const MTResponse&)>;
     void setAdapterCallback(CallbackType callback);
@@ -52,7 +54,7 @@ private:
 
     // z-stack 동기 요청 응답
     std::mutex syncReadMutex;
-    std::map<std::pair<uint8_t, uint8_t>, std::promise<std::vector<uint8_t>>> syncReadQueue;
+    std::map<std::pair<uint8_t, uint8_t>, std::promise<MTResponse>> syncReadQueue;
     bool respondToSyncRead(const std::vector<uint8_t>& responseData);
     // ZCL 동기 요청 응답
     std::mutex zclSyncReadMutex;
