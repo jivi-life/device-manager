@@ -93,6 +93,15 @@ std::future<MTResponse> ZigbeeNetworkProcessor::beginSyncReadZcl(const zcl::ZclR
     return serialPort->startSyncReadZcl(zclReqMap);
 }
 
+void ZigbeeNetworkProcessor::cancelSyncRead(zstack::Subsystem subsystem, std::string command) {
+    zstack::mtCmd it = findCommand(subsystem, command);
+    serialPort->cancelSyncRead(subsystem, it.id);
+}
+
+void ZigbeeNetworkProcessor::cancelSyncReadZcl(const zcl::ZclRequestResponseMap& zclReqMap) {
+    serialPort->cancelSyncReadZcl(zclReqMap);
+}
+
 // 비동기로 요청
 void ZigbeeNetworkProcessor::request(zstack::Subsystem subsystem, std::string command, const std::vector<uint8_t>& data) {
     std::vector<uint8_t> requestData = createRequest(subsystem,command,data);

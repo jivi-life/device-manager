@@ -428,3 +428,28 @@ void SerialPort::stopCallbackProcessThread() {
         callbackProcessThread.join();
     }
 }
+
+void SerialPort::cancelSyncRead(uint8_t expectedType, uint8_t expectedId) {
+    {
+        std::lock_guard<std::mutex> lock(syncReadMutex);
+        auto it = syncReadQueue.find(std::make_pair(expectedType, expectedId));
+        if (it != syncReadQueue.end()) {
+            it->second.set_exception(std::make_exception_ptr(std::runtime_error("Canceled")));
+            syncReadQueue.erase(it);
+        }
+    }
+}
+
+void SerialPort::cancelSyncReadZcl(const zcl::ZclRequestResponseMap& zclReqResMap) {
+    {
+        std::lock_guard<std::mutex> lock(zclSyncReadMutex);
+        for(auto it = zclSyncReadQueue.begin(); it != zclSyncReadQueue.end(); ++it) {
+            if(it->first == zclReqResMap) {
+                LOG("Canceled request %d", it->first.transactionSequenceNumber.value_or(0));
+                it->second.set_exception(std::make_exception_ptr(std::runtime_error("Canceled")));
+                zclSyncReadQueue.erase(it);
+                break;
+            }
+        }
+    }
+}

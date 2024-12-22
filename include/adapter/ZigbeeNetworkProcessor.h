@@ -45,6 +45,8 @@ public:
 
     std::future<MTResponse> beginSyncRead(zstack::Subsystem subsystem, std::string command, int timeout = 6);
     std::future<MTResponse> beginSyncReadZcl(const zcl::ZclRequestResponseMap& reqZclFrame);
+    void cancelSyncRead(zstack::Subsystem subsystem, std::string command);
+    void cancelSyncReadZcl(const zcl::ZclRequestResponseMap& reqZclFrame);
 
 private:
     SerialPort* serialPort;

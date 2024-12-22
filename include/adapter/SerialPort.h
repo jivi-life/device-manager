@@ -34,6 +34,8 @@ public:
 
     std::future<MTResponse> startSyncRead(uint8_t expectedType, uint8_t expectedId, int timeout = 5);
     std::future<MTResponse> startSyncReadZcl(const zcl::ZclRequestResponseMap& zclReqResMap);
+    void cancelSyncRead(uint8_t expectedType, uint8_t expectedId);
+    void cancelSyncReadZcl(const zcl::ZclRequestResponseMap& zclReqResMap);
 
     using CallbackType = std::function<void(const MTResponse&)>;
     void setAdapterCallback(CallbackType callback);
