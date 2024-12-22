@@ -1,4 +1,7 @@
 # 맥 개발환경 세팅 및 실행 방법 
+
+# ⚠️ WIP : 아직 완료되지 않은 문서임 ⚠️
+
 ## 로컬에서
   - VS Code extension 설치
     - Remote Development
