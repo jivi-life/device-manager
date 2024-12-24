@@ -310,7 +310,7 @@ bool SerialPort::respondToZclSyncRead(const std::vector<uint8_t>& responseData) 
         bool wasBroadcast = cbResponse.getDataUint8("wasbroadcast") == 1;
         uint16_t len = cbResponse.getCommand() == "incomingMsg" ? cbResponse.getDataUint8("len") : cbResponse.getDataUint16("len");
         std::vector<uint8_t> zclFrameRawData = cbResponse.getDataBuffer("data");
-        ZCLFrame zclFrameData(zclFrameRawData);
+        ZCLFrameResponse zclFrameData(zclFrameRawData);
         zcl::ZclRequestResponseMap zclResponseMap = {
             .address = srcAddr,
             .endpoint = endpoint,

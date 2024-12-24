@@ -20,7 +20,7 @@
 #include "zigbeespec/zstack.h"
 #include "zigbeespec/zcl.h"
 #include "adapter/MTResponse.h"
-#include "controller/device/ZCLFrame.h"
+#include "controller/device/ZCLFrameResponse.h"
 
 class SerialPort {
 public:
