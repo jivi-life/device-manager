@@ -85,7 +85,7 @@ void ZigbeeController::onDeviceJoined(const MTResponse& response) {
     // 디바이스가 이미 존재하는지 확인 후 업데이트 혹은 생성.
     if(!deviceController.isDeviceExist(IEEEAddr)){
         LOG("New Device Joined. %llx", IEEEAddr);
-        joinedDevice = deviceController.addDevice(device::DeviceType::UNKNOWN, IEEEAddr, networkAddr, false);
+        joinedDevice = deviceController.addDevice(controller::DeviceType::UNKNOWN, IEEEAddr, networkAddr, false);
     }else{
         LOG("Device Already Exists. %llx", IEEEAddr);
         joinedDevice = deviceController.getDevice(IEEEAddr);

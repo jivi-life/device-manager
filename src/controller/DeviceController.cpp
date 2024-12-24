@@ -17,7 +17,7 @@ void DeviceController::setAdapter(ZigbeeAdapter* adapter) {
     }
 }
 
-Device* DeviceController::addDevice(const device::DeviceType& type, const uint64_t& ieeeAddr, const uint16_t& networkAddress, const bool& interviewCompleted) {
+Device* DeviceController::addDevice(const controller::DeviceType& type, const uint64_t& ieeeAddr, const uint16_t& networkAddress, const bool& interviewCompleted) {
     Device* device = new Device(type, ieeeAddr, networkAddress, interviewCompleted);
     devices.insert(std::make_pair(ieeeAddr, *device));
     if(adapter != nullptr) device->setAdapter(adapter);

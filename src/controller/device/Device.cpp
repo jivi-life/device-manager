@@ -1,6 +1,6 @@
 #include "controller/device/Device.h"
 
-Device::Device(device::DeviceType type, uint64_t ieeeAddr, uint16_t networkAddress, bool interviewCompleted) {
+Device::Device(controller::DeviceType type, uint64_t ieeeAddr, uint16_t networkAddress, bool interviewCompleted) {
     this->type = type;
     this->ieeeAddr = ieeeAddr;
     this->networkAddress = networkAddress;
@@ -29,7 +29,7 @@ uint32_t Device::getID() const {
     return ID;
 }
 
-device::DeviceType Device::getType() const {
+controller::DeviceType Device::getType() const {
     return type;
 }
 
@@ -122,10 +122,10 @@ void Device::startInterview() {
 void Device::interviewInternal() {
     /** 1) Node Descriptor **/
     LOG("Interview - request node descriptor for device %llx", ieeeAddr);
-    if(manufacturerID == 0xFFFF || type == device::DeviceType::UNKNOWN) requestNodeDescriptor();
-    if(manufacturerID == 0xFFFF || type == device::DeviceType::UNKNOWN) throw std::runtime_error("Interview failed because cannot get Node Descriptor for device " + std::to_string(ieeeAddr));
+    if(manufacturerID == 0xFFFF || type == controller::DeviceType::UNKNOWN) requestNodeDescriptor();
+    if(manufacturerID == 0xFFFF || type == controller::DeviceType::UNKNOWN) throw std::runtime_error("Interview failed because cannot get Node Descriptor for device " + std::to_string(ieeeAddr));
     
-    if(manufacturerID == 4619 && type == device::DeviceType::ENDDEVICE) {
+    if(manufacturerID == 4619 && type == controller::DeviceType::ENDDEVICE) {
         // Tuya 엔드 디바이스가 페어링할 시간을 줍니다. 그렇지 않으면 즉시 연결이 끊어집니다.
         LOG("Interview - Detected Tuya end device, waiting 10 seconds...");
         sleep(10);
@@ -212,13 +212,13 @@ void Device::requestNodeDescriptor() {
         uint8_t logicalType = l_c_u_data & 0x07; // 하위 3비트(0~2) 추출
         switch (logicalType) {
             case 0:
-                type = device::DeviceType::COORDINATOR;
+                type = controller::DeviceType::COORDINATOR;
                 break;
             case 1:
-                type = device::DeviceType::ROUTER;
+                type = controller::DeviceType::ROUTER;
                 break;
             case 2:
-                type = device::DeviceType::ENDDEVICE;
+                type = controller::DeviceType::ENDDEVICE;
                 break;
         }
     }

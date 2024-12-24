@@ -284,7 +284,7 @@ MTResponse ZigbeeAdapter::requestZDO(std::string command, const std::vector<uint
         // 실제 요청 reqeust 송신
         MTResponse response = znp->requestWithReply(zstack::Subsystem::ZDO, command, data);
         // 실제 요청의 응답 확인.
-        if(response.isValid() && response.getDataInt8("status") == 0){
+        if(response.isValid() && response.getDataInt8("status") == zstack::zdo::Status::SUCCESS){
             return futureRes.get();
         }else{
             LOG("Failed to request ZDO command : %s", command.c_str());

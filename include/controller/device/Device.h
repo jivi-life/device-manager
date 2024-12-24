@@ -12,7 +12,7 @@
 #include "util/json.h"
 class Device {
 public:
-    Device(device::DeviceType type, uint64_t ieeeAddr, uint16_t networkAddress, bool interviewCompleted);
+    Device(controller::DeviceType type, uint64_t ieeeAddr, uint16_t networkAddress, bool interviewCompleted);
     ~Device();
 
     // setter
@@ -23,7 +23,7 @@ public:
     // getter
     // TODO : 사용하지 않는 getter 제거.
     uint32_t getID() const;
-    device::DeviceType getType() const;
+    controller::DeviceType getType() const;
     uint64_t getIEEEAddress() const;
     uint16_t getNetworkAddress() const;
     uint16_t getManufacturerID() const;
@@ -52,7 +52,7 @@ private:
     // 내부 관리용 ID
     uint32_t ID = 0;
     // 장치 유형
-    device::DeviceType type;
+    controller::DeviceType type;
     // 장치 IEEE 주소
     uint64_t ieeeAddr;
     // 장치 네트워크 주소

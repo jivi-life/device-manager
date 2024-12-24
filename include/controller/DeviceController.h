@@ -10,7 +10,7 @@ public:
     ~DeviceController();
 
     void setAdapter(ZigbeeAdapter* adapter);
-    Device* addDevice(const device::DeviceType& type, const uint64_t& ieeeAddr, const uint16_t& networkAddress, const bool& interviewCompleted);
+    Device* addDevice(const controller::DeviceType& type, const uint64_t& ieeeAddr, const uint16_t& networkAddress, const bool& interviewCompleted);
     bool removeDevice(const uint32_t& deviceId);
     bool removeDevice(const uint64_t& ieeeAddr);
     Device* getDevice(const uint64_t& ieeeAddr);
