@@ -1,6 +1,42 @@
 #include "controller/device/ZCLFrameResponse.h"
 
-ZCLFrameResponse::ZCLFrameResponse(std::vector<uint8_t> data) : ZCLFrame(data) {
+ZCLFrameResponse::ZCLFrameResponse(std::vector<uint8_t> data) : ZCLFrame() {
+    if(data.size() < 4) {
+        isValidData = false;
+        return;
+    }
+
+    // ZCL header 파싱.
+    
+    // 0-1 bit: Frame type
+    // 2 bit: Manufacturer specific
+    // 3 bit: Direction
+    // 4 bit: Disable default response
+    // 5-7 bit: Reserved
+    frameType = static_cast<zcl::frame::Type>(data[0] & 0x03);
+    manufacturerSpecific = (data[0] & 0x04) >> 2;
+    direction = ((data[0] & 0x08) >> 3) ? zcl::frame::Direction::SERVER_TO_CLIENT : zcl::frame::Direction::CLIENT_TO_SERVER;
+    disableDefaultResponse = (data[0] & 0x10) >> 4;
+
+    if(manufacturerSpecific) {
+        manufacturerCode = data[1] | (data[2] << 8); // Little Endian
+        transactionSequenceNumber = data[3];
+        commandIdentifier = data[4];
+        zclFramePayload = std::vector<uint8_t>(data.begin() + 5, data.end());
+    }else{
+        manufacturerCode = 0;
+        transactionSequenceNumber = data[1];
+        commandIdentifier = data[2];
+        zclFramePayload = std::vector<uint8_t>(data.begin() + 3, data.end());
+    }
+
+    for(auto it = zcl::COMMANDSINFO.begin(); it != zcl::COMMANDSINFO.end(); ++it) {
+        if(it->second.ID == commandIdentifier) {
+            commandDefinition = it->second;
+            commandName = it->first;
+            break;
+        }
+    }
     parseParameterData();
 }
 
@@ -42,7 +78,11 @@ void ZCLFrameResponse::parseParameterData() {
     }
 }
 
-std::vector<uint8_t> ZCLFrameResponse::getAttrData(uint16_t attrId) const {
+std::map<uint8_t, std::vector<uint8_t>> ZCLFrameResponse::getAttrData() const {
+    return attributeData;
+}
+
+std::vector<uint8_t> ZCLFrameResponse::getAttrDataByAttrId(uint16_t attrId) const {
     return attributeData.at(attrId);
 }
 

@@ -9,8 +9,8 @@
 #include "zigbeespec/zstack.h"
 class ZCLFrame {
     public:
-        // Server to Client. ZCLFrameResponse 에서 사용하는 용도. 수신한 데이터를 파싱해서 생성.
-        ZCLFrame(std::vector<uint8_t> data);
+        // ZCLFrameResponse 생성자에서 사용하기 위해 기본 생성자.
+        ZCLFrame();
         ZCLFrame(std::string commandName, std::vector<uint8_t> data); // Client to Server. 요청 데이터를 생성.
         std::vector<uint8_t> getFrameData() const;
         uint8_t getFrameLength() const;
@@ -25,11 +25,15 @@ class ZCLFrame {
         bool getDisableDefaultResponse() const;
         uint8_t getZclFrameTransactionId() const;
         uint8_t getCommandIdentifier() const;
+        std::string getCommandName() const;
 
         bool hasResponse() const;
         uint8_t getResponseCommandId() const;
 
+        bool isValid() const;
+
     protected:
+        bool isValidData = true;
         std::vector<uint8_t> requestData;
         
         std::vector<uint8_t> zclFrameHeader;

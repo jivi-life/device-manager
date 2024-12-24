@@ -13,7 +13,8 @@ class ZCLFrameResponse : public ZCLFrame {
         ZCLFrameResponse(std::vector<uint8_t> data);
         
         // 필요하면 더 추가합숑
-        std::vector<uint8_t> getAttrData(uint16_t attributeId) const;
+        std::map<uint8_t, std::vector<uint8_t>> getAttrData() const;
+        std::vector<uint8_t> getAttrDataByAttrId(uint16_t attributeId) const;
         uint8_t getAttrDataUint8(uint16_t attributeId) const;
         uint16_t getAttrDataUint16(uint16_t attributeId) const;
         uint32_t getAttrDataUint32(uint16_t attributeId) const;

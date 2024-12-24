@@ -6,38 +6,9 @@
 uint8_t ZCLFrame::zclFrameTransactionId = 0;
 std::mutex ZCLFrame::zclFrameTransactionIdMutex;
 
-ZCLFrame::ZCLFrame(std::vector<uint8_t> data) {
-    // ZCL header 파싱.
-    
-    // 0-1 bit: Frame type
-    // 2 bit: Manufacturer specific
-    // 3 bit: Direction
-    // 4 bit: Disable default response
-    // 5-7 bit: Reserved
-    frameType = static_cast<zcl::frame::Type>(data[0] & 0x03);
-    manufacturerSpecific = (data[0] & 0x04) >> 2;
-    direction = ((data[0] & 0x08) >> 3) ? zcl::frame::Direction::SERVER_TO_CLIENT : zcl::frame::Direction::CLIENT_TO_SERVER;
-    disableDefaultResponse = (data[0] & 0x10) >> 4;
-
-    if(manufacturerSpecific) {
-        manufacturerCode = data[1] | (data[2] << 8); // Little Endian
-        transactionSequenceNumber = data[3];
-        commandIdentifier = data[4];
-        zclFramePayload = std::vector<uint8_t>(data.begin() + 5, data.end());
-    }else{
-        manufacturerCode = 0;
-        transactionSequenceNumber = data[1];
-        commandIdentifier = data[2];
-        zclFramePayload = std::vector<uint8_t>(data.begin() + 3, data.end());
-    }
-
-    for(auto it = zcl::COMMANDSINFO.begin(); it != zcl::COMMANDSINFO.end(); ++it) {
-        if(it->second.ID == commandIdentifier) {
-            commandDefinition = it->second;
-            commandName = it->first;
-            break;
-        }
-    }
+ZCLFrame::ZCLFrame() {
+    // ZCLFrameResponse 생성자에서 사용하기 위해 기본 생성자.
+    isValidData = false;
 }
 
 // Client to Server
@@ -57,6 +28,10 @@ ZCLFrame::ZCLFrame(std::string commandName, std::vector<uint8_t> data) : request
 
     createRequestHeader();
     createRequestPayload();
+}
+
+bool ZCLFrame::isValid() const {
+    return isValidData;
 }
 
 // ZCL Frame Data : Header + Payload. 만들어진 frame은 AF-dataRequest 요청에 data로 사용.
@@ -111,10 +86,15 @@ bool ZCLFrame::getDisableDefaultResponse() const {
     return disableDefaultResponse;
 }
 
+std::string ZCLFrame::getCommandName() const {
+    return commandName;
+}
+
 bool ZCLFrame::hasResponse() const {
     return commandDefinition.response.has_value();
 }
 
+// Request 할때만 사용. Request의 Response command가 있는지 확인하고 그 command의 ID를 반환.
 uint8_t ZCLFrame::getResponseCommandId() const {
     if(commandDefinition.response.has_value()) {
         return commandDefinition.response.value();
