@@ -1,5 +1,7 @@
 cmake_minimum_required(VERSION 3.10)
 
+set(CMAKE_CXX_STANDARD 20)
+
 # Set the project name
 project(DeviceManager)
 
@@ -22,7 +24,6 @@ set(SOURCES
     src/controller/device/ZCLFrameResponse.cpp
     src/dbus/DBusReceiver.cpp
     src/dbus/DBusSender.cpp
-
 )
 # Add the headers to the project
 add_executable(DeviceManager main.cpp ${SOURCES})
