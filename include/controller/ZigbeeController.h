@@ -9,7 +9,8 @@
 #include "controller/device/Device.h"
 #include "controller/types.h"
 #include "controller/device/ZCLFrameResponse.h"
-
+#include <unordered_set>
+#include "util/json.h"
 class ZigbeeController {
 public:
     ZigbeeController(DBusSender& dbusSender, DeviceController& deviceController);
@@ -24,14 +25,16 @@ private:
     DBusSender& dbusSender;
     DeviceController& deviceController;
 
+    std::unordered_set<uint16_t> unknownDevices;
+
     void onDeviceJoined(const MTResponse& response);
     void onZclPayload(const MTResponse& response);
     void onZdoResponse(const MTResponse& response);
     void onAdapterDisconnected(const MTResponse& response);
     void onDeviceLeave(const MTResponse& response);
 
-    
     bool isDeviceBlocked(const uint64_t& extaddr) const;
+    Device* identifyUnknownDevice(const uint16_t& nwkAddr);
 };
 
 #endif // ZIGBEE_CONTROLLER_H

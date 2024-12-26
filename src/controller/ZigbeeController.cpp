@@ -88,7 +88,7 @@ void ZigbeeController::onDeviceJoined(const MTResponse& response) {
         joinedDevice = deviceController.addDevice(controller::DeviceType::UNKNOWN, IEEEAddr, networkAddr, false);
     }else{
         LOG("Device Already Exists. %llx", IEEEAddr);
-        joinedDevice = deviceController.getDevice(IEEEAddr);
+        joinedDevice = deviceController.getDeviceByIEEEAddr(IEEEAddr);
         if(joinedDevice->getNetworkAddress() != networkAddr){
             LOG("Network Address Changed. %d -> %d", joinedDevice->getNetworkAddress(), networkAddr);
             joinedDevice->setNetworkAddress(networkAddr);
@@ -105,7 +105,11 @@ void ZigbeeController::onDeviceJoined(const MTResponse& response) {
 }
 
 void ZigbeeController::onZclPayload(const MTResponse& response) {
-    // TODO
+    if(response.isValid() == false){
+        LOG("Invalid ZCL Payload");
+        return;
+    }
+
     /* incomingMsg
     {"groupid", ParameterType::UINT16},
     {"clusterid", ParameterType::UINT16},
@@ -137,17 +141,67 @@ void ZigbeeController::onZclPayload(const MTResponse& response) {
     {"data", ParameterType::BUFFER},
     */
 
-    uint16_t groupId = response.getDataUint16("groupid");
     // TODO : "incomingMsgExt"의 IEEEADDR 경우에 대한 처리 필요. 현재 "incomingMsgExt"로 들어오면 에러 발생하는 상황.
     uint16_t deviceNwkAddr = response.getDataUint16("srcaddr");
-    uint8_t endpoint = response.getDataUint8("srcendpoint");
     uint16_t clusterId = response.getDataUint16("clusterid");
-    uint8_t linkQuality = response.getDataUint8("linkquality");
-    uint8_t securityUse = response.getDataUint8("securityuse");
-    uint32_t timestamp = response.getDataUint32("timestamp");
-    LOG("onZclPayload : groupId=%d, clusterId=%d, deviceNwkAddr=%d, endpoint=%d, linkQuality=%d, securityUse=%d, timestamp=%d", groupId, clusterId, deviceNwkAddr, endpoint, linkQuality, securityUse, timestamp);
-    
-    ZCLFrameResponse zclFrameResponse(response.getDataBuffer("data"));
+        
+    Device* device = nullptr;
+    if(clusterId == zcl::cluster::CLUSTERS.at("touchlink").ID){
+        // This is handled by touchlink // TODO : touchlink 관련 로직 찾아서 구현.
+        return;
+    }else if (clusterId == zcl::cluster::CLUSTERS.at("greenPower").ID){
+        // TODO : 아래 herdsman 코드 참고해서 구현.(greenPower)
+        // try {
+        //     // Custom clusters are not supported for Green Power since we need to parse the frame to get the device.
+        //     frame = Zcl.Frame.fromBuffer(payload.clusterID, payload.header, payload.data, {});
+        // } catch (error) {
+        //     logger.debug(`Failed to parse frame green power frame, ignoring it: ${error}`, NS);
+        //     return;
+        // }
+
+        // await this.greenPower.onZclGreenPowerData(payload, frame);
+
+        // // lookup encapsulated gpDevice for further processing
+        // device = Device.byNetworkAddress(frame.payload.srcID & 0xffff);
+    }else{
+        if(response.getCommand() == "incomingMsg") device = deviceController.getDeviceByNwkAddr(deviceNwkAddr);
+        /**
+         * 재전송된 Xiaomi 메시지의 처리.
+         * 일부 Xiaomi 라우터 Device는 Xiaomi EndDevice 메시지를 재전송합니다.
+         * 이러한 메시지의 네트워크 주소는 Xiaomi 라우터의 주소로 설정됩니다.
+         * 따라서 실제로는 메시지가 EndDevice에서 왔지만 Xiaomi 라우터에서 왔다고 판단됩니다.
+         * 이러한 메시지를 처리하면 잘못된 상태 업데이트가 발생합니다.
+         * EndDevice의 네트워크 주소는 이러한 메시지의 groupId 값 입니다.
+         */
+
+        // if (device?.manufacturerName === 'LUMI' && device?.type == 'Router' && payload.groupID) {
+        //     logger.debug(`Handling re-transmitted Xiaomi message ${device.networkAddress} -> ${payload.groupID}`, NS);
+        //     device = Device.byNetworkAddress(payload.groupID);
+        // }
+
+        // try {
+        //     frame = Zcl.Frame.fromBuffer(payload.clusterID, payload.header, payload.data, device ? device.customClusters : {});
+        // } catch (error) {
+        //     logger.debug(`Failed to parse frame: ${error}`, NS);
+        // }
+
+    }
+
+    if(device == nullptr){
+        if(response.getCommand() == "incomingMsg"){
+            device = identifyUnknownDevice(deviceNwkAddr);
+        }
+        if(device == nullptr){
+            LOG("Device not found. %d", deviceNwkAddr);
+            return; 
+        }
+    }
+
+    LOG("received Payload : deviceNwkAddr=%d, clusterId=%d", deviceNwkAddr, clusterId);
+    device->updateLastSeen();
+    device->setLinkQuality(response.getDataUint8("linkquality"));
+    device->onZclData(response);
+
 }
 
 void ZigbeeController::onZdoResponse(const MTResponse& response) {
@@ -204,4 +258,39 @@ void ZigbeeController::onDeviceLeave(const MTResponse& response) {
 bool ZigbeeController::isDeviceBlocked(const uint64_t& extaddr) const {
     // TODO : block된 디바이스인지 판단하는 로직 추가.
     return false;
+}
+
+Device* ZigbeeController::identifyUnknownDevice(const uint16_t& nwkAddr) {
+    if(unknownDevices.find(nwkAddr) != unknownDevices.end()){
+        // prevent duplicate triggering
+        return nullptr;
+    }
+
+    LOG("Trying to identify unknown device with address '0x%04X'", nwkAddr);
+    unknownDevices.insert(nwkAddr);
+    try{
+        MTResponse addrReqResponse = adapter->requestZDO("ieeeAddrReq", DataBuilder().add(nwkAddr).add(0).add(0).build());
+        // ieeeAddrReq는 ieeeAddrRsp 응답을 받는다.
+        // {"status", ParameterType::UINT8},
+        // {"ieeeaddr", ParameterType::IEEEADDR},
+        // {"nwkaddr", ParameterType::UINT16},
+        // {"startindex", ParameterType::UINT8},
+        // {"numassocdev", ParameterType::UINT8},
+        // {"assocdevlist", ParameterType::BUFFER},
+
+        if(addrReqResponse.getDataInt8("status") == zstack::zdo::Status::SUCCESS){
+            uint64_t ieeeAddr = addrReqResponse.getDataIEEEAddr("ieeeaddr");
+            Device* device = deviceController.getDeviceByIEEEAddr(ieeeAddr);
+            if(device != nullptr){
+                device->setNetworkAddress(nwkAddr);
+                unknownDevices.erase(nwkAddr);
+            }
+            return device;
+        }else{
+            throw std::runtime_error("ieeeAddrRsp error: " + std::to_string(addrReqResponse.getDataInt8("status")));
+        }
+    }catch(const std::exception& e){
+        LOG("Failed to identify unknown device with address '0x%04X': %s", nwkAddr, e.what());
+        return nullptr;
+    }
 }

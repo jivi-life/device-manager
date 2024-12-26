@@ -22,15 +22,17 @@ ZCLFrameResponse::ZCLFrameResponse(std::vector<uint8_t> data) : ZCLFrame() {
         manufacturerCode = data[1] | (data[2] << 8); // Little Endian
         transactionSequenceNumber = data[3];
         commandIdentifier = data[4];
+        zclFrameHeader = std::vector<uint8_t>(data.begin(), data.begin() + 5);
         zclFramePayload = std::vector<uint8_t>(data.begin() + 5, data.end());
     }else{
-        manufacturerCode = 0;
+        manufacturerCode = std::nullopt;
         transactionSequenceNumber = data[1];
         commandIdentifier = data[2];
+        zclFrameHeader = std::vector<uint8_t>(data.begin(), data.begin() + 3);
         zclFramePayload = std::vector<uint8_t>(data.begin() + 3, data.end());
     }
 
-    for(auto it = zcl::COMMANDSINFO.begin(); it != zcl::COMMANDSINFO.end(); ++it) {
+    for(auto it = zcl::cluster::GLOBALCOMMANDS.begin(); it != zcl::cluster::GLOBALCOMMANDS.end(); ++it) {
         if(it->second.ID == commandIdentifier) {
             commandDefinition = it->second;
             commandName = it->first;
@@ -41,95 +43,59 @@ ZCLFrameResponse::ZCLFrameResponse(std::vector<uint8_t> data) : ZCLFrame() {
 }
 
 void ZCLFrameResponse::parseParameterData() {
-    if(commandName == "readRsp") {
+    if(frameType == zcl::frame::Type::GLOBAL) {
+        // global command
         uint16_t offset = 0;
-        uint16_t previousLength = 0; // 이전 데이터의 길이.
-        uint16_t previousLengthData = 0; // 이전 데이터 값을 현재 데이터의 길이로 사용할때 필요.
-
+        LOG("FOR TEST : zclFramePayload:%s(%d)", utils::hexString(zclFramePayload).c_str(), zclFramePayload.size());
         while(offset < zclFramePayload.size()) {
-            // readRsp의 parameters.
-            // {"attrId", DataType::UINT16},
-            // {"status", DataType::UINT8},
-            // {"dataType", DataType::UINT8}, // status 가 0일때만 유효
-            // {"attrData", DataType::USE_PREVIOUS_DATA_TYPE} // status 가 0일때만 유효
-            uint16_t attrId = 0;
-            for(zcl::Parameter param : commandDefinition.parameters) {
-                uint16_t currentLength = 0;
-                if(param.type == zcl::DataType::USE_PREVIOUS_DATA_TYPE) {
-                    std::vector<uint8_t> previousData = std::vector<uint8_t>(zclFramePayload.begin() + offset - previousLength, zclFramePayload.begin() + offset);
-                    previousLengthData = previousData[0] | (previousData.size() > 1 ? previousData[1] << 8 : 0);
-                    currentLength = previousLengthData;
-                }else{
-                    currentLength = getZclDataTypeLength(param.type);
+            std::map<std::string, std::vector<uint8_t>> insertKeyValue; // parameter 단위로 만들어진 key-value.
+            for(zcl::cluster::Parameter param : commandDefinition.parameters) {
+                zcl::DataType dataType = param.type;
+                uint16_t currentParamLength = getZclDataTypeLength(dataType);
+                if(currentParamLength == 0){
+                    if(dataType == zcl::DataType::USE_PREVIOUS_DATA_TYPE) { // Global command 에만 있는 type.
+                        // 이전 파싱 데이터의 'dataType' 값을 사용.
+                        dataType = static_cast<zcl::DataType>(insertKeyValue["dataType"][0]);
+                        currentParamLength = getZclDataTypeLength(dataType);
+                        if(currentParamLength == 0) {
+                            if(dataType == zcl::DataType::CHAR_STR || dataType == zcl::DataType::OCTET_STR) {
+                                // 첫번째 값이 string length.
+                                currentParamLength = zclFramePayload[offset];
+                                offset += 1;
+                            }else if(dataType == zcl::DataType::LONG_CHAR_STR || dataType == zcl::DataType::LONG_OCTET_STR) {
+                                // 처음 두 값이 string length.
+                                currentParamLength = zclFramePayload[offset] | (zclFramePayload[offset + 1] << 8);
+                                offset += 2;
+                            }
+                        }
+                    }
+                    if(currentParamLength == 0) {
+                        LOG("ERROR : parsing failed. commandName:%s, param:%s", commandName.c_str(), param.name.c_str());
+                        return;
+                    }
                 }
-                if(currentLength > 0) {
-                    std::vector<uint8_t> currentData = std::vector<uint8_t>(zclFramePayload.begin() + offset, zclFramePayload.begin() + offset + currentLength);
-                    offset += currentLength;
-                    previousLength = currentLength;
+                std::vector<uint8_t> parsedValue = std::vector<uint8_t>(zclFramePayload.begin() + offset, zclFramePayload.begin() + offset + currentParamLength);
+                if(isNeedLE(dataType)) insertKeyValue[param.name] = utils::convertToLittleEndian(parsedValue);
+                else insertKeyValue[param.name] = parsedValue;
+                offset += currentParamLength;
+            }
+            parsedPayload_global.push_back(insertKeyValue);
+        }
 
-                    if(param.name == "status" && currentData[0] != 0x00) break;
-                    else if(param.name == "attrId") attrId = currentData[0] | currentData[1] << 8;
-                    else if(param.name == "attrData") attributeData[attrId] = currentData;
-                }else{
-                    throw std::runtime_error("Invalid parameter data. 'readRsp', "+param.name+" offset:" + std::to_string(offset));
-                }
+        // FOR TEST : parsedPayload_global 출력.
+        for(std::map<std::string, std::vector<uint8_t>> plMap : parsedPayload_global) {
+            for(auto [key, value] : plMap) {
+                LOG("FOR TEST : key:%s, value:%s", key.c_str(), utils::hexString(value).c_str());
             }
         }
+    }else{
+        // specific command
     }
 }
 
-std::map<uint8_t, std::vector<uint8_t>> ZCLFrameResponse::getAttrData() const {
-    return attributeData;
+std::vector<std::map<std::string, std::vector<uint8_t>>> ZCLFrameResponse::getParsedPayload_global() const {
+    return parsedPayload_global;
 }
-
-std::vector<uint8_t> ZCLFrameResponse::getAttrDataByAttrId(uint16_t attrId) const {
-    return attributeData.at(attrId);
-}
-
-uint8_t ZCLFrameResponse::getAttrDataUint8(uint16_t attrId) const {
-    return attributeData.at(attrId)[0];
-}
-uint16_t ZCLFrameResponse::getAttrDataUint16(uint16_t attrId) const {
-    return static_cast<uint16_t>(attributeData.at(attrId)[0]) | (static_cast<uint16_t>(attributeData.at(attrId)[1] << 8));
-}
-uint32_t ZCLFrameResponse::getAttrDataUint32(uint16_t attrId) const {
-    return static_cast<uint32_t>(attributeData.at(attrId)[0]) 
-        | (static_cast<uint32_t>(attributeData.at(attrId)[1]) << 8) 
-        | (static_cast<uint32_t>(attributeData.at(attrId)[2]) << 16) 
-        | (static_cast<uint32_t>(attributeData.at(attrId)[3]) << 24);
-}
-uint64_t ZCLFrameResponse::getAttrDataUint64(uint16_t attrId) const {
-    return static_cast<uint64_t>(attributeData.at(attrId)[0]) 
-        | (static_cast<uint64_t>(attributeData.at(attrId)[1]) << 8) 
-        | (static_cast<uint64_t>(attributeData.at(attrId)[2]) << 16) 
-        | (static_cast<uint64_t>(attributeData.at(attrId)[3]) << 24) 
-        | (static_cast<uint64_t>(attributeData.at(attrId)[4]) << 32) 
-        | (static_cast<uint64_t>(attributeData.at(attrId)[5]) << 40) 
-        | (static_cast<uint64_t>(attributeData.at(attrId)[6]) << 48) 
-        | (static_cast<uint64_t>(attributeData.at(attrId)[7]) << 56);
-}
-int8_t ZCLFrameResponse::getAttrDataInt8(uint16_t attrId) const {
-    return static_cast<int8_t>(getAttrDataUint8(attrId));
-}
-int16_t ZCLFrameResponse::getAttrDataInt16(uint16_t attrId) const {
-    return static_cast<int16_t>(getAttrDataUint16(attrId));
-}
-int32_t ZCLFrameResponse::getAttrDataInt32(uint16_t attrId) const {
-    return static_cast<int32_t>(getAttrDataUint32(attrId));
-}
-int64_t ZCLFrameResponse::getAttrDataInt64(uint16_t attrId) const {
-    return static_cast<int64_t>(getAttrDataUint64(attrId));
-}
-bool ZCLFrameResponse::getAttrDataBoolean(uint16_t attrId) const {
-    return attributeData.at(attrId)[0] != 0;
-}
-std::string ZCLFrameResponse::getAttrDataString(uint16_t attrId) const {
-    const auto& data = attributeData.at(attrId);
-    // 첫 바이트는 문자열 길이를 나타냄
-    if (data.empty()) return "";
-    size_t length = data[0];
-    // 길이 체크
-    if (length > data.size() - 1) length = data.size() - 1;
-    // 데이터의 첫 바이트(길이)를 제외하고 문자열 생성
-    return std::string(data.begin() + 1, data.begin() + 1 + length);
+std::map<std::string, std::vector<uint8_t>> ZCLFrameResponse::getParsedPayload_specific() const {
+    return parsedPayload_specific;
 }

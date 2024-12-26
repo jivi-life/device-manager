@@ -338,7 +338,10 @@ bool SerialPort::respondToZclSyncRead(const std::vector<uint8_t>& responseData) 
 // FOR TEST
 void SerialPort::printData(const std::string& RSType, const std::vector<uint8_t>& data) {
     // 전체 Raw data.
-    std::string commandStr = utils::hexString(data);
+    std::string commandStr;
+    for(auto byte : data) {
+        commandStr += std::to_string(byte) + " ";
+    }
     
     // type, subsystem 명 찾기.
     uint8_t type = (data[2] & 0xE0);      // 5-7 bits
