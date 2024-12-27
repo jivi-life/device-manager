@@ -5,5 +5,6 @@
 #include "zigbeespec/z-stack/mtcmd.h"
 #include "zigbeespec/z-stack/nv.h"
 #include "zigbeespec/z-stack/coordinatorEndpoint.h"
+#include "zigbeespec/z-stack/zdo.h"
 
 #endif // ZSTACK_H

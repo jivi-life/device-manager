@@ -18,7 +18,7 @@ std::vector<uint8_t> ZigbeeNetworkProcessor::createRequest(zstack::Subsystem sub
     zstack::mtCmd it = findCommand(subsystem, command);
 
     uint8_t cmd1 = it.id;
-    uint8_t cmd0 = static_cast<uint8_t>(it.type | subsystem);
+    uint8_t cmd0 = static_cast<uint8_t>(it.type) | static_cast<uint8_t>(subsystem);
     std::vector<uint8_t> rtn = {zstack::SOF, static_cast<uint8_t>(data.size()), cmd0, cmd1};
 
     // data 를 Little Endian 으로 변환

@@ -28,8 +28,6 @@ namespace controller {
         KEEP_COMMAND = 4,
         KEEP_CMD_UNDIV = 5,
     };
-}
-namespace device {
     enum DeviceType {
         COORDINATOR = 0,
         ROUTER = 1,
@@ -38,15 +36,12 @@ namespace device {
         GREENPOWER = 4,
         GROUP = 5,
     };
-
-
     struct DatabaseEntry {
         uint32_t id;
         DeviceType type;
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         std::string meta;
     };
-
     struct GreenPowerDeviceJoinedPayload {
         uint32_t sourceID;
         uint32_t deviceID;
