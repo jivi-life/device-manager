@@ -10,6 +10,7 @@
 #include <filesystem>
 
 #define LOG(format, ...) Util::Log::getInstance().printLog(__FILE__, __FUNCTION__, __LINE__, format, ##__VA_ARGS__)
+#define ERROR(format, ...) Util::Log::getInstance().printLog(__FILE__, __FUNCTION__, __LINE__, "\033[31m" format "\033[0m", ##__VA_ARGS__)
 
 namespace Util {
     class Log {

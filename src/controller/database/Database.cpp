@@ -51,6 +51,14 @@ Database* Database::open(const std::string& path) {
     return new Database(entries, maxId, path);
 }
 
+std::vector<std::map<std::string, std::string>> Database::getEntries(const std::vector<std::string>& types) {
+    std::vector<std::map<std::string, std::string>> entries;
+    for(const auto& [id, entry] : this->entries) {
+        entries.push_back(entry);
+    }
+    return entries;
+}
+
 void Database::insert(const std::map<std::string, std::string>& entry) {
     uint32_t id = newID();
     entries[id] = entry;

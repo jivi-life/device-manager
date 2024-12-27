@@ -4,6 +4,7 @@
 #include "controller/device/Device.h"
 #include <map>
 #include "adapter/ZigbeeAdapter.h"
+#include "controller/database/Database.h"
 class DeviceController {
 public:
     DeviceController();
