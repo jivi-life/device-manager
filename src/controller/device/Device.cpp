@@ -300,7 +300,7 @@ void Device::onZclData(const MTResponse& response) {
                 // EndPoint cluster attribute 업데이트.
                 endpoint->updateClusterAttribute(clusterName, attrId, attrData);
             }
-            LOG("FOR TEST : endpoint(%d) clusterJson=%s", endpointId, endpoint->getClusterDataJson().dump().c_str());
+            LOG("FOR TEST : endpoint(%d) clusterJson=%s", endpointId, endpoint->getClusterDataToJson().dump().c_str());
             if(clusterName == "genBasic"){
                 // Device 의 속성 값도 업데이트.
                 updateDeviceData(*endpoint);

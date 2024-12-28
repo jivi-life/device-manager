@@ -75,7 +75,8 @@ public:
     
     bool hasCluster(std::string clusterName) const;
     bool hasAttribute(std::string clusterName, std::string attributeName) const;
-    json getClusterDataJson() const;
+    json getClusterDataToJson() const;
+    void setJsonToClusterData(json clusterJson);
 
     std::vector<uint8_t> getAttributeRawData(std::string clusterName, std::string attributeName) const;
     uint8_t getAttrDataUint8(std::string clusterName, std::string attributeName) const;
@@ -107,6 +108,7 @@ private:
     
 
     json getAttributeDataJson(std::string clusterName, std::string attributeName) const;
+    std::vector<uint8_t> getJsonToAttributeData(std::string clusterName, std::string attributeName, json attributeJsonData) const;
 
 };
 #endif // ENDPOINT_H

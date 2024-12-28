@@ -99,7 +99,7 @@ void EndPoint::updateClusterAttribute(std::string clusterName, std::string attri
     }
 }
 
-json EndPoint::getClusterDataJson() const {
+json EndPoint::getClusterDataToJson() const {
     json clusterData;
     for(const auto& [clusterName, attributes] : clusters){
         clusterData[clusterName] = json::object();
@@ -108,6 +108,15 @@ json EndPoint::getClusterDataJson() const {
         }
     }
     return clusterData;
+}
+
+void EndPoint::setJsonToClusterData(json clusterJson) {
+    for(const auto& [clusterName, attributes] : clusterJson.items()){
+        for(const auto& [attributeName, attributeJsonData] : attributes.items()){
+            std::vector<uint8_t> attributeData = getJsonToAttributeData(clusterName, attributeName, attributeJsonData);
+            updateClusterAttribute(clusterName, attributeName, attributeData);
+        }
+    }
 }
 
 json EndPoint::getAttributeDataJson(std::string clusterName, std::string attributeName) const {
@@ -267,6 +276,180 @@ json EndPoint::getAttributeDataJson(std::string clusterName, std::string attribu
     if(convertedData.is_null()){
         convertedData = "TypeError("+std::to_string(attributeDataType)+")";
         // LOG("ERROR - Failed to convert attribute data to json. clusterName: %s, attributeName: %s, attributeData: %s", clusterName.c_str(), attributeName.c_str(), utils::hexString(attributeData).c_str());
+    }
+    return convertedData;
+}
+
+std::vector<uint8_t> EndPoint::getJsonToAttributeData(std::string clusterName, std::string attributeName, json attributeJsonData) const {
+    zcl::DataType attributeDataType = zcl::cluster::CLUSTERS.at(clusterName).attributes.at(attributeName).type;
+    std::vector<uint8_t> convertedData;
+    switch (attributeDataType) {
+        case zcl::DataType::NO_DATA:
+            // No data to process
+            break;
+        
+        case zcl::DataType::ENUM8:
+        case zcl::DataType::BITMAP8:
+        case zcl::DataType::DATA8:
+        case zcl::DataType::UINT8: {
+            if (attributeJsonData.is_number()) {
+                convertedData.push_back(attributeJsonData.get<uint8_t>());
+            }
+            break;
+        }
+
+        case zcl::DataType::ENUM16:
+        case zcl::DataType::BITMAP16:
+        case zcl::DataType::DATA16:
+        case zcl::DataType::UINT16: {
+            if (attributeJsonData.is_number()) {
+                convertedData.push_back(static_cast<uint8_t>(attributeJsonData.get<uint16_t>() >> 8));
+                convertedData.push_back(static_cast<uint8_t>(attributeJsonData.get<uint16_t>() & 0xFF));
+            }
+            break;
+        }
+        case zcl::DataType::BITMAP24:
+        case zcl::DataType::DATA24:
+        case zcl::DataType::UINT24: {
+            if (attributeJsonData.is_number()) {
+                uint32_t value = attributeJsonData.get<uint32_t>();
+                convertedData.push_back(static_cast<uint8_t>(value >> 16));
+                convertedData.push_back(static_cast<uint8_t>(value >> 8));
+                convertedData.push_back(static_cast<uint8_t>(value & 0xFF));
+            }
+            break;
+        }
+        case zcl::DataType::BITMAP32:
+        case zcl::DataType::DATA32:
+        case zcl::DataType::UINT32: {
+            if (attributeJsonData.is_number()) {
+                uint32_t value = attributeJsonData.get<uint32_t>();
+                convertedData.push_back(static_cast<uint8_t>(value >> 24));
+                convertedData.push_back(static_cast<uint8_t>(value >> 16));
+                convertedData.push_back(static_cast<uint8_t>(value >> 8));
+                convertedData.push_back(static_cast<uint8_t>(value & 0xFF));
+            }
+            break;
+        }
+        case zcl::DataType::BITMAP64:
+        case zcl::DataType::DATA64:
+        case zcl::DataType::UINT64: {
+            if (attributeJsonData.is_number()) {
+                uint64_t value = attributeJsonData.get<uint64_t>();
+                for (int i = 0; i < 8; ++i) {
+                    convertedData.push_back(static_cast<uint8_t>(value >> ((7-i) * 8)));
+                }
+            }
+            break;
+        }
+
+        case zcl::DataType::BOOLEAN: {
+            if (attributeJsonData.is_boolean()) {
+                bool value = attributeJsonData.get<bool>();
+                convertedData.push_back(value?0x01:0x00);
+            }
+            break;
+        }
+
+        case zcl::DataType::INT8: {
+            if (attributeJsonData.is_number()) {
+                convertedData.push_back(static_cast<uint8_t>(attributeJsonData.get<int8_t>()));
+            }
+            break;
+        }
+
+        case zcl::DataType::INT16: {
+            if (attributeJsonData.is_number()) {
+                convertedData.push_back(static_cast<uint8_t>(attributeJsonData.get<int16_t>() >> 8));
+                convertedData.push_back(static_cast<uint8_t>(attributeJsonData.get<int16_t>() & 0xFF));
+            }
+            break;
+        }
+
+        case zcl::DataType::INT24: {
+            if (attributeJsonData.is_number()) {
+                int32_t value = attributeJsonData.get<int32_t>();
+                convertedData.push_back(static_cast<uint8_t>(value >> 16));
+                convertedData.push_back(static_cast<uint8_t>(value >> 8));
+                convertedData.push_back(static_cast<uint8_t>(value & 0xFF));
+            }
+            break;
+        }
+
+        case zcl::DataType::INT32: {
+            if (attributeJsonData.is_number()) {
+                int32_t value = attributeJsonData.get<int32_t>();
+                convertedData.push_back(static_cast<uint8_t>(value >> 24));
+                convertedData.push_back(static_cast<uint8_t>(value >> 16));
+                convertedData.push_back(static_cast<uint8_t>(value >> 8));
+                convertedData.push_back(static_cast<uint8_t>(value & 0xFF));
+            }
+            break;
+        }
+
+        case zcl::DataType::INT64: {
+            if (attributeJsonData.is_number()) {
+                int64_t value = attributeJsonData.get<int64_t>();
+                for (int i = 0; i < 8; ++i) {
+                    convertedData.push_back(static_cast<uint8_t>(value >> ((7-i) * 8)));
+                }
+            }
+            break;
+        }
+
+        case zcl::DataType::SEMI_PREC:
+            // Semi-precision floating-point not implemented
+            break;
+
+        case zcl::DataType::SINGLE_PREC:
+            // Single-precision floating-point not implemented
+            break;
+
+        case zcl::DataType::DOUBLE_PREC:
+            // Double-precision floating-point not implemented
+            break;
+
+        case zcl::DataType::CHAR_STR:
+        case zcl::DataType::LONG_CHAR_STR: {
+            if (attributeJsonData.is_string()) {
+                std::string value = attributeJsonData.get<std::string>();
+                convertedData = std::vector<uint8_t>(value.begin(), value.end());
+            }
+            break;
+        }
+
+        case zcl::DataType::OCTET_STR:
+        case zcl::DataType::LONG_OCTET_STR: {
+            if (attributeJsonData.is_binary()) {
+                std::string value = attributeJsonData.get<std::string>();
+                convertedData = std::vector<uint8_t>(value.begin(), value.end());
+            }
+            break;
+        }
+
+        case zcl::DataType::ARRAY:
+            // Array type not implemented
+            break;
+
+        case zcl::DataType::STRUCT:
+            // Struct type not implemented
+            break;
+
+        case zcl::DataType::SET:
+            // Set type not implemented
+            break;
+
+        case zcl::DataType::BAG:
+            // Bag type not implemented
+            break;
+
+        default:
+            // Unknown data type
+            break;
+    }
+
+    if(convertedData.empty()){
+        throw std::runtime_error("Failed to convert attribute json to data. clusterName: " + clusterName + ", attributeName: " + attributeName + ", attributeData: " + attributeJsonData.dump());
     }
     return convertedData;
 }
