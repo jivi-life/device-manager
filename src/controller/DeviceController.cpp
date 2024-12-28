@@ -72,6 +72,13 @@ bool DeviceController::removeDevice(const uint64_t& ieeeAddr) {
     // }
 }
 
+Device* DeviceController::getCoordinator() {
+    for(auto& devicePair : devices){
+        if(devicePair.second->getType() == controller::DeviceType::COORDINATOR) return devicePair.second.get();
+    }
+    return nullptr;
+}
+
 Device* DeviceController::getDeviceByIEEEAddr(const uint64_t& ieeeAddr) {
     if(isDeviceExist(ieeeAddr)) return devices.at(ieeeAddr).get();
     return nullptr;

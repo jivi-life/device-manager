@@ -354,3 +354,11 @@ void Device::updateDeviceData(const EndPoint& endpoint) {
     }
     LOG("FOR TEST : DeviceData(%d/%04x) modelId=%s, manufacturerName=%s, appVersion=%d, zclVersion=%d, powerSource=%s, stackVersion=%d, dateCode=%s, swBuildId=%s, hwVersion=%d", this->networkAddress, this->networkAddress, this->modelId.c_str(), this->manufacturerName.c_str(), this->appVersion, this->zclVersion, this->powerSource.c_str(), this->stackVersion, this->dateCode.c_str(), this->swBuildId.c_str(), this->hwVersion);
 }
+
+std::vector<uint8_t> Device::getEndpointIds() {
+    std::vector<uint8_t> endpointIds;
+    for(const std::unique_ptr<EndPoint>& ep : endpoints) {
+        endpointIds.push_back(ep->endpointID);
+    }
+    return endpointIds;
+}

@@ -32,8 +32,13 @@ public:
 
     // 장치 인터뷰 진행.
     void startInterview();
+    // 장치 노드 디스크립터 요청.
+    void requestNodeDescriptor();
+    // 장치 활성 엔드포인트 요청.
+    void requestActiveEndpoints();
     void onZclData(const MTResponse& response);
 
+    std::vector<uint8_t> getEndpointIds();
     EndPoint* getEndpoint(const uint8_t& endpointID);
     EndPoint* createEndpoint(const uint8_t& endpointID);
 
@@ -87,10 +92,6 @@ private:
     uint8_t lastDefaultResponseSequenceNumber = 0;
 
     void interviewInternal();
-    // 장치 노드 디스크립터 요청.
-    void requestNodeDescriptor();
-    // 장치 활성 엔드포인트 요청.
-    void requestActiveEndpoints();
 
     bool hasEndpoint(uint8_t endpointID);
 

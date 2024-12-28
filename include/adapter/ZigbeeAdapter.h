@@ -35,6 +35,8 @@ public:
      */
     void receivedDataHandler(const MTResponse& response);
 
+    uint64_t getCoordinatorIEEE();
+
     // SerialPort에 데이터 수신 시 호출되는 callback 등록 함수
     void registerDataHandler();
 

@@ -138,6 +138,14 @@ void ZigbeeAdapter::ResetAdapter() {
     LOG("adapter reset successful");
 }
 
+uint64_t ZigbeeAdapter::getCoordinatorIEEE() {
+    MTResponse responseIEEE = znp->requestWithReply(zstack::Subsystem::UTIL, "getDeviceInfo", {});
+    if(responseIEEE.isValid()){
+        return responseIEEE.getDataIEEEAddr("ieeeaddr");
+    }
+    return 0;
+}
+
 void ZigbeeAdapter::beginStartup() {
     LOG("beginStartup");
     MTResponse responseDeviceInfo = znp->requestWithReply(zstack::Subsystem::UTIL, "getDeviceInfo", {});
@@ -160,9 +168,9 @@ void ZigbeeAdapter::registerEndpoints() {
     // "activeEpReq" 는 "activeEpRsp" 응답을 받는다.
     if(response.isValid()){
         std::vector<uint8_t> activeEndpoints = response.getDataListUint8("activeeplist");
-        for(const auto& endpoint : zstack::COORD_REGISTER_ENDPOINTS){
+        for(const std::vector<uint8_t>& endpoint : zstack::COORD_REGISTER_ENDPOINTS){
             bool found = false;
-            for(const auto& activeEp : activeEndpoints){
+            for(const uint8_t& activeEp : activeEndpoints){
                 if(activeEp == endpoint[0]){
                     found = true;
                     break;
@@ -170,7 +178,7 @@ void ZigbeeAdapter::registerEndpoints() {
             }
             if(!found){
                 MTResponse responseReg = znp->requestWithReply(zstack::Subsystem::AF, "register", endpoint);
-                if(responseReg.getDataUint8("status") != 0x00){
+                if(responseReg.getDataUint8("status") != zstack::ZnpCommandStatus::SUCCESS){
                     LOG("register endpoint failed: %d, endpoint data: %s", responseReg.getDataUint8("status"), utils::hexString(endpoint).c_str());
                 }
             }

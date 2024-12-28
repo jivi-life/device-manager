@@ -43,6 +43,29 @@ void ZigbeeController::start() {
             });
             // adapter의 callback 등록 : SerialPort에서 adapter의 메서드를 호출하는 callback.
             adapter->registerDataHandler();
+
+            // TODO #23 : herdsman controller.ts 170 line 참고해서 구현 필요.
+
+            // coordinator 디바이스 생성.
+            Device* coordinator = deviceController.getCoordinator();
+            if(coordinator == nullptr){
+                LOG("No coordinator in database.");
+                uint64_t coordinatorIEEE = adapter->getCoordinatorIEEE();
+                if(coordinatorIEEE == 0) ERROR("Failed to get coordinator IEEE address."); // 불가능한 상황인것같은데 일단 ERROR 로그 처리.
+                // zigbee 네트워크에서 코디네이터의 network address는 0임.
+                coordinator = deviceController.addDevice(controller::DeviceType::COORDINATOR, coordinatorIEEE, 0, true);
+                coordinator->requestActiveEndpoints();
+
+                for(const uint8_t& endpointId : coordinator->getEndpointIds()){
+                    coordinator->getEndpoint(endpointId)->updateSimpleDescriptor();
+                }
+                
+                // TODO #23 : 백업에 쓰는건가?
+                // coordinator.save();
+            }
+
+            // TODO #23 : herdsman controller.ts 215 line 참고해서 구현 필요.
+
             LOG("Zigbee Controller start success");
         }else{
             LOG("Failed to start Zigbee Adapter");
