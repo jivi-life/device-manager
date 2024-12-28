@@ -24,24 +24,11 @@ public:
     void updateLastSeen();
 
     // getter
-    // TODO : 사용하지 않는 getter 제거.
     uint32_t getID() const;
     uint64_t getIEEEAddress() const;
     uint16_t getNetworkAddress() const;
-    std::string getManufacturerName() const;
-    std::string getPowerSource() const;
-    std::string getModelID() const;
-    uint32_t getApplicationVersion() const;
-    uint32_t getStackVersion() const;
-    uint32_t getZclVersion() const;
-    uint32_t getHardwareVersion() const;
-    std::string getDateCode() const;
-    std::string getSoftwareBuildID() const;
+    controller::DeviceType getType() const;
     bool getInterviewCompleted() const;
-    std::map<std::string, std::string> getMeta() const;
-    uint32_t getLastSeen() const;
-    uint32_t getCheckinInterval() const;
-    uint32_t getPendingRequestTimeout() const;
 
     // 장치 인터뷰 진행.
     void startInterview();

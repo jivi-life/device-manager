@@ -41,48 +41,12 @@ uint16_t Device::getNetworkAddress() const {
     return networkAddress;
 }
 
-std::string Device::getPowerSource() const {
-    return powerSource;
-}
-
-uint32_t Device::getStackVersion() const {
-    return stackVersion;
-}
-
-uint32_t Device::getZclVersion() const {
-    return zclVersion;
-}
-
-uint32_t Device::getHardwareVersion() const {
-    return hwVersion;
-}
-
-std::string Device::getDateCode() const {
-    return dateCode;
-}
-
-std::string Device::getSoftwareBuildID() const {
-    return swBuildId;
+controller::DeviceType Device::getType() const {
+    return type;
 }
 
 bool Device::getInterviewCompleted() const {
     return interviewCompleted;
-}
-
-std::map<std::string, std::string> Device::getMeta() const {
-    return meta;
-}
-
-uint32_t Device::getLastSeen() const {
-    return lastSeen;
-}
-
-uint32_t Device::getCheckinInterval() const {
-    return checkinInterval;
-}
-
-uint32_t Device::getPendingRequestTimeout() const {
-    return pendingRequestTimeout;
 }
 
 // 장치 인터뷰 진행.
