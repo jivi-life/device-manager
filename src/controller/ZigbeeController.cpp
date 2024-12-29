@@ -119,7 +119,7 @@ void ZigbeeController::onDeviceJoined(const MTResponse& response) {
     }
     
     joinedDevice->updateLastSeen();
-    // TODO : joinedDevice의 모든 Endpoint에 처리중인 요청이 있으면 강제 완료하는 코드 추가. (endpoint-zcl request 의 queue를 사용하는 방식을 활용할 듯?)
+    // TODO [PollCtrl] : joinedDevice의 모든 Endpoint에 처리중인 요청이 있으면 강제 완료하는 코드 추가. (endpoint-zcl request 의 queue를 사용하는 방식을 활용할 듯?)
     // joinedDevice->implicitCheckin();
 
     if(joinedDevice->getInterviewCompleted() == false){
@@ -229,32 +229,21 @@ void ZigbeeController::onZclPayload(const MTResponse& response) {
 
 void ZigbeeController::onZdoResponse(const MTResponse& response) {
     LOG("ZDO response: %s", utils::hexString(response.getData()).c_str());
-    // TODO : 아래 herdsman 코드 참고해서 구현.
-    // switch (clusterId) {
-    //     case Zdo.ClusterId.NETWORK_ADDRESS_RESPONSE: {
-    //         /* istanbul ignore else */
-    //         if (Zdo.Buffalo.checkStatus<typeof clusterId>(response)) {
-    //             this.onNetworkAddress(response[1]);
-    //         }
-    //         break;
-    //     }
-
-    //     case Zdo.ClusterId.IEEE_ADDRESS_RESPONSE: {
-    //         /* istanbul ignore else */
-    //         if (Zdo.Buffalo.checkStatus<typeof clusterId>(response)) {
-    //             this.onIEEEAddress(response[1]);
-    //         }
-    //         break;
-    //     }
-
-    //     case Zdo.ClusterId.END_DEVICE_ANNOUNCE: {
-    //         /* istanbul ignore else */
-    //         if (Zdo.Buffalo.checkStatus<typeof clusterId>(response)) {
-    //             this.onDeviceAnnounce(response[1]);
-    //         }
-    //         break;
-    //     }
-    // }
+    if(response.getCommand() == "nwkAddrRsp"
+    || response.getCommand() == "ieeeAddrRsp"){
+        if(response.getDataUint8("status") == zstack::zdo::Status::SUCCESS){
+            deviceController.updateDeviceNetworkAddress(response.getDataIEEEAddr("ieeeaddr"), response.getDataUint16("nwkaddr"));
+        }
+    }else if(response.getCommand() == "concentratorIndCb"){
+        // 일부 라우터들은 단축 주소가 변경될 수 있으며 이 변경 알림이 코디네이터에서 누락될 수 있습니다.
+        // 이는 정전이나 기타 서비스 중단이 있을 때 발생할 수 있습니다.
+        // 추가 알림을 보내지 않아 장치가 오프라인 상태가 될 수 있습니다.
+        // 하지만 이러한 장치들은 대신 단축 주소와 긴 주소를 모두 포함하는 Concentrator Indicator Callback 명령을 보낼 수 있어 우리가 매핑을 업데이트할 수 있게 합니다.
+        deviceController.updateDeviceNetworkAddress(response.getDataIEEEAddr("extaddr"), response.getDataUint16("srcaddr"));
+    }else if(response.getCommand() == "endDeviceAnnceInd"){
+        // device.implicitCheckin(); // TODO [PollCtrl]
+        deviceController.updateDeviceNetworkAddress(response.getDataIEEEAddr("ieeeaddr"), response.getDataUint16("nwkaddr"));
+    }
 }
 
 void ZigbeeController::onAdapterDisconnected(const MTResponse& response) {    

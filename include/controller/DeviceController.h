@@ -18,6 +18,7 @@ public:
     Device* getDeviceByNwkAddr(const uint16_t& networkAddress);
     Device* getDeviceByID(const uint32_t& deviceId);
     bool isDeviceExist(const uint64_t& ieeeAddr);
+    void updateDeviceNetworkAddress(const uint64_t& ieeeAddr, const uint16_t& networkAddress);
 private:
     std::map<uint64_t, std::unique_ptr<Device>> devices;
     ZigbeeAdapter* adapter;

@@ -197,6 +197,7 @@ void ZigbeeAdapter::addToGroup(const uint8_t& endpoint, const uint16_t& groupId)
 }
 
 void ZigbeeAdapter::receivedDataHandler(const MTResponse& response) {
+    // 데이터 유효성 검사
     if(callbackMap.empty()){
         LOG("No callback registered");
         return;
@@ -209,9 +210,7 @@ void ZigbeeAdapter::receivedDataHandler(const MTResponse& response) {
     }
 
     if(response.getSubsystem() == zstack::Subsystem::ZDO){
-        if(isZdoResponse(response.getCommand())){
-            callbackMap["zdoResponse"](response);
-        }
+        callbackMap["zdoResponse"](response);
 
         if(response.getCommand() == "tcDeviceInd"){
             callbackMap["deviceJoined"](response);
@@ -246,13 +245,6 @@ void ZigbeeAdapter::receivedDataHandler(const MTResponse& response) {
             //         debouncer();
             //     }
             // }
-        }else if(response.getCommand() == "concentratorIndCb"){
-            // 일부 라우터들은 단축 주소가 변경될 수 있으며 이 변경 알림이 코디네이터에서 
-            // 누락될 수 있습니다. 이는 정전이나 기타 서비스 중단이 있을 때 발생할 수 있습니다.
-            // 추가 알림을 보내지 않아 장치가 오프라인 상태가 될 수 있습니다. 하지만 이러한
-            // 장치들은 대신 단축 주소와 긴 주소를 모두 포함하는 Concentrator Indicator 
-            // Callback 명령을 보낼 수 있어 우리가 매핑을 업데이트할 수 있게 합니다.
-            callbackMap["zdoResponse"](response);
         }else if(response.getCommand() == "leaveInd"){
             if(response.getDataUint8("rejoin") == 0){
                 callbackMap["deviceLeave"](response);
@@ -271,16 +263,6 @@ void ZigbeeAdapter::setCallback(std::string command, CallbackType callback) {
     }else{
         LOG("Callback for command already exists: %s", command.c_str());
     }
-}
-
-bool ZigbeeAdapter::isZdoResponse(const std::string& command) {
-    // ZDO_CALLBACK의 value들 중에서 command와 일치하는 것이 있는지 확인
-    for(const auto& pair : zstack::ZDO_CALLBACK) {
-        if(pair.second == command) {
-            return true;
-        }
-    }
-    return false;
 }
 
 MTResponse ZigbeeAdapter::requestZDO(std::string command, const std::vector<uint8_t>& data) {

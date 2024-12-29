@@ -103,3 +103,7 @@ Device* DeviceController::getDeviceByID(const uint32_t& deviceId) {
     }
     return nullptr;
 }
+
+void DeviceController::updateDeviceNetworkAddress(const uint64_t& ieeeAddr, const uint16_t& networkAddress) {
+    if(isDeviceExist(ieeeAddr)) devices.at(ieeeAddr)->setNetworkAddress(networkAddress);
+}
