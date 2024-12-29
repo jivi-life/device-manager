@@ -8,7 +8,7 @@ Device::Device(controller::DeviceType type, uint64_t ieeeAddr, uint16_t networkA
 }
 
 Device::~Device() {
-    // TODO : device 백업 데이터 저장 : backup 저장 메소드 작성해서 호출 하도록.
+    // TODO [backup] : device 백업 데이터 저장을 여기서?
 }
 
 // Setters
@@ -72,7 +72,7 @@ void Device::startInterview() {
     }
     interviewing = false;
 
-    // TODO : 상위 코드에서 예외 처리 필요.
+    // TODO [exception] : 상위 코드에서 예외 처리 필요.
     // if(err) {
     //     std::rethrow_exception(err);
     // }
@@ -92,7 +92,7 @@ void Device::interviewInternal() {
         // 잠재적인 Tuya 장치로, 일부는 빨리 슬립모드로 들어가므로 modelId와 manufacturerName을 빠르게 읽어야 함
         // 장치가 응답하는 경우 endpoint와 modelID/manufacturerName가 controller.onZclOrRawData()에서 설정됨
         LOG("Interview - Detected potential Tuya end device, reading modelID and manufacturerName...");
-        // TODO : 아래의 herdsman 코드 참고해서 구현 필요.
+        // TODO [interview] : 아래의 herdsman 코드 참고해서 구현 필요.
         //     try {
         //         const endpoint = Endpoint.create(1, undefined, undefined, [], [], this.networkAddress, this.ieeeAddr);
         //         const result = await endpoint.read('genBasic', ['modelId', 'manufacturerName'], {sendPolicy: 'immediate'});
@@ -135,7 +135,7 @@ void Device::interviewInternal() {
         // Enroll IAS device : 보안 및 안전 관련 장치를 지원하기 위해 설계된 클러스터
         if(ep->isSupportInputCluster("ssIasZone")) {
             LOG("Interview - enroll IAS device. %llx, endpoint %d", ieeeAddr, ep->endpointID);
-            // TODO : herdsman code 의 enrollIASDevice 참고해서 구현 필요.
+            // TODO [IasZone] : herdsman code 의 enrollIASDevice 참고해서 구현 필요.
         }
     }
     // Bind poll control : 에너지 효율적인 네트워크 동작을 지원하기 위해 설계된 클러스터, 폴링 간격 등을 설정하는 클러스터

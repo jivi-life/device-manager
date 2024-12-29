@@ -112,7 +112,7 @@ void ZigbeeNetworkProcessor::request(zstack::Subsystem subsystem, std::string co
 MTResponse ZigbeeNetworkProcessor::requestWithReply(zstack::Subsystem subsystem, std::string command, const std::vector<uint8_t>& data, int timeout) {
     zstack::mtCmd it = findCommand(subsystem, command);
     
-    // TODO : request를 비동기로 다른 쓰레드 구성해서 하는 방법으로 구현해야 하나? 아니면 queue를 사용하는 방식..? 검토 필요!
+    // TODO [검토] : request를 비동기로 다른 쓰레드 구성해서 하는 방법으로 구현해야 하나? 아니면 queue를 사용하는 방식..? 검토 필요!
 
     if(it.type == zstack::Type::SREQ){
         // SREQ는 항상 response가 있으므로 동기로 처리.

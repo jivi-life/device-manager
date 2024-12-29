@@ -52,7 +52,7 @@ bool ZigbeeAdapter::start() {
         beginStartup();
     }else{
         LOG("Not BeingStartUp"); // 처음 시작이거나 backup 적용이 필요??
-        // TODO : 처음 시작 인지 Restore 시작(backup 불러오기) 인지 판단 로직 추가.
+        // TODO [backup] : 처음 시작 인지 Restore 시작(backup 불러오기) 인지 판단 로직 추가.
         StartCommissioning();
     }
 
@@ -114,7 +114,7 @@ void ZigbeeAdapter::StartCommissioning() {
     /* validate provisioned PAN ID */
     MTResponse responseNwkInfo = znp->requestWithReply(zstack::Subsystem::ZDO, "extNwkInfo", {});
     if(responseNwkInfo.isValid()){
-        // TODO : 설정된 panid(아래의 panid)와 설정했던 panid(backup 파일의 panid 또는 새로 설정한 panid) 체크 로직 추가
+        // TODO [backup] : 설정된 panid(아래의 panid)와 설정했던 panid(backup 파일의 panid 또는 새로 설정한 panid) 체크 로직 추가
         LOG("panid: %d", responseNwkInfo.getDataUint16("panid"));
         LOG("extendedpanid: %d", responseNwkInfo.getDataIEEEAddr("extendedpanid"));
         LOG("channel: %d", responseNwkInfo.getDataUint8("channel"));
@@ -337,7 +337,7 @@ MTResponse ZigbeeAdapter::sendZclFrameToEndpoint(uint16_t deviceNwkAddr, uint8_t
             if(recoverableErrors.contains(dataConfirmError) == false && retryCount > 3){
                 /* 5-1-1. dataConfirm 응답 오류. retry 안함 */
                 LOG("Unrecoverable error or retry count exceeded(%d). device=%d, endpoint=%d, clusterId=%d, error=%d", retryCount, deviceNwkAddr, destEndpoint, clusterId, dataConfirmError);
-                // throw std::runtime_error("dataConfirm error: Unrecoverable error"); // TODO : throw할지 말지..
+                // throw std::runtime_error("dataConfirm error: Unrecoverable error"); // TODO [검토] : throw할지 말지..
                 return dataConfirmResponse;
             }else{
                 /* 5-1-2. dataConfirm 응답 오류. retry 함 */

@@ -43,7 +43,7 @@ public:
     EndPoint* createEndpoint(const uint8_t& endpointID);
 
 private:
-    // TODO : 사용하지 않는 변수 제거.
+    // TODO [검토] : 사용하지 않는 변수 제거.
     ZigbeeAdapter* adapter;
     // 내부 관리용 ID
     uint32_t ID = 0;

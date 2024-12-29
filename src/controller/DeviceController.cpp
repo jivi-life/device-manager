@@ -3,11 +3,11 @@
 #include "controller/DeviceController.h"
 
 DeviceController::DeviceController() {
-    // TODO : device 백업 데이터 로드
+    // TODO [backup] : device 백업 데이터 로드
 }
 
 DeviceController::~DeviceController() {
-    // TODO : device 백업 데이터 저장
+    // TODO [backup] : device 백업 데이터 저장
 }
 
 void DeviceController::setAdapter(ZigbeeAdapter* adapter) {
@@ -47,11 +47,11 @@ bool DeviceController::removeDevice(const uint64_t& ieeeAddr) {
     if(removeResponse.getDataInt8("status") == 0) rtn = true;
     LOG("removeDevice Response: %s", rtn ? "success" : "failed");
     if(rtn) {
-        // TODO : 디바이스 삭제 후 다른 프로그램에 알림 필요.(DBus send)
+        // TODO [dbus]: 디바이스 삭제 후 다른 프로그램에 알림 필요.(DBus send)
         devices.erase(ieeeAddr);
     }
     return rtn;
-    // TODO : GreenPower 인 경우. 아래 herdsman code 참고해서 구현 필요.
+    // TODO [GreenPower] : GreenPower 인 경우. 아래 herdsman code 참고해서 구현 필요.
     // if (this._type === 'GreenPower') {
     //     const payload = {
     //         options: 0x002550,

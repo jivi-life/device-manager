@@ -150,7 +150,7 @@ void SerialPort::backgroundRead() {
                 
                 // Adapter callback 처리를 위해 queue에 추가.
                 if(isResponseToSyncRead == false) {
-                    // TODO : SyncRead 응답을 준 요청이어도 Callback을 호출해야 하는지 검토는 필요.
+                    // TODO [검토] : SyncRead 응답을 준 요청이어도 Callback을 호출해야 하는지 검토는 필요.
                     std::lock_guard<std::mutex> lock(callbackDataMutex);
                     callbackDataQueue.push(responseData);
                     callbackDataCondition.notify_one();

@@ -16,9 +16,8 @@ void ZigbeeController::start() {
     LOG("Starting Zigbee Controller");
     try{
         if(adapter->start()) {
-            // TODO : (1) 채널을 설정한다면 설정한 채널과 세팅된 채널을 비교하는 로직 추가.
-            // TODO : (2) adapter를 다른 클래스에서 사용 할 수 있도록 inject 하는 코드 추가.
-            // TODO : (3) green power 'deviceJoined' 이벤트 처리 추가.
+            // TODO [backup]: 채널을 설정한다면 설정한 채널과 세팅된 채널을 비교하는 로직 추가.
+            // TODO [GreenPower] : green power 'deviceJoined' 이벤트 처리 추가.
             
             // adapter start 완료 후 adapter 사용 가능.
             deviceController.setAdapter(adapter);
@@ -35,7 +34,7 @@ void ZigbeeController::start() {
                 onZdoResponse(response);
             });
             adapter->setCallback("disconnected", [&](const MTResponse& response){
-                // TODO : "disconnected" callback은 herdsman의 emit 'close' 에서 사용되는데 검토 후 구현.
+                // TODO [검토] : "disconnected" callback은 herdsman의 emit 'close' 에서 사용되는데 검토 후 구현.
                 onAdapterDisconnected(response);
             });
             adapter->setCallback("deviceLeave", [&](const MTResponse& response){
@@ -173,7 +172,7 @@ void ZigbeeController::onZclPayload(const MTResponse& response) {
         // This is handled by touchlink // TODO : touchlink 관련 로직 찾아서 구현.
         return;
     }else if (clusterId == zcl::cluster::CLUSTERS.at("greenPower").ID){
-        // TODO : 아래 herdsman 코드 참고해서 구현.(greenPower)
+        // TODO [GreenPower] : 아래 herdsman 코드 참고해서 구현.(greenPower)
         // try {
         //     // Custom clusters are not supported for Green Power since we need to parse the frame to get the device.
         //     frame = Zcl.Frame.fromBuffer(payload.clusterID, payload.header, payload.data, {});
@@ -268,7 +267,7 @@ void ZigbeeController::onDeviceLeave(const MTResponse& response) {
 }
 
 bool ZigbeeController::isDeviceBlocked(const uint64_t& extaddr) const {
-    // TODO : block된 디바이스인지 판단하는 로직 추가.
+    // TODO [backup] : block된 디바이스인지 판단하는 로직 추가. blocked device list 를 파일로 저장해두었다가 불러와야 함. 그래서 backup으로 분류.
     return false;
 }
 

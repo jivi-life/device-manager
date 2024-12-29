@@ -30,8 +30,8 @@ MTResponseNV ZigbeeAdapterNV::readNV(const uint16_t& id) {
 }
 
 void ZigbeeAdapterNV::writeNV(const uint16_t& id, const std::vector<uint8_t>& data) {
-    // TODO : data가 하나의 데이터가 아닌 여러개의 데이터 조합일 때 각 데이터마다 정렬(2바이트 단위의 크기로 맞추기)이 필요함. = 정렬
-    // TODO : 정렬 이거 필요한거여???
+    // TODO [검토] : data가 하나의 데이터가 아닌 여러개의 데이터 조합일 때 각 데이터마다 정렬(2바이트 단위의 크기로 맞추기)이 필요함. = 정렬
+    // TODO [검토] : 정렬 이거 필요한거여???
     // 정렬하기란? - nv 데이터 크기가 홀수인 경우 정렬(2바이트 단위로 크기 맞춤)을 위해 0 패딩 추가
     std::vector<uint8_t> dataWithAlignment = data;
     // if (m_isAlignmentRequired && data.size() % 2 == 1) {
@@ -122,7 +122,7 @@ void ZigbeeAdapterNV::updateCommissioningNV() {
     uint32_t allChannels = static_cast<uint32_t>(zstack::ZigbeeChannel::ALL_CHANNELS);
     updateNV(zstack::nv::ItemId::CHANLIST, DataBuilder().add(allChannels).build());
 
-    // TODO : EXTENDED_PAN_ID와 PANID는 backup이면 이전의 EXTENDED_PAN_ID, PANID를 사용하도록 해야 함. 그리고 rand 이거 계속 같은 값 쓰는 것같음...
+    // TODO [backup] : EXTENDED_PAN_ID와 PANID는 backup이면 이전의 EXTENDED_PAN_ID, PANID를 사용하도록 해야 함. 그리고 rand 이거 계속 같은 값 쓰는 것같음...
     uint16_t randomPANID = static_cast<uint16_t>(rand() % 0xfffe) + 1;
     updateNV(zstack::nv::ItemId::PANID, DataBuilder().add(static_cast<uint8_t>((randomPANID >> 8) & 0xFF)).add(static_cast<uint8_t>(randomPANID & 0xFF)).build());
     std::vector<uint8_t> randExtPANID;
@@ -133,7 +133,8 @@ void ZigbeeAdapterNV::updateCommissioningNV() {
     updateNV(zstack::nv::ItemId::APS_USE_EXT_PANID, randExtPANID);
     LOG("randomPANID: 0x%04X, ExtPANID: %s", randomPANID, utils::hexString(randExtPANID).c_str());
     
-    // TODO : 네트워크 키 설정은 안하는 것이 맞는 듯. (보안 관련)
+    // TODO [검토] : 네트워크 키 설정은 안하는 것이 맞는 듯. (보안 관련).
+    // PRECFGKEY 값이 설정되고 PRECFGKEYS_ENABLE 가 enable(1) 설정 되면 연결 되려는 Device도 PRECFGKEY 값을 미리 설정해두어야 함. 즉, 보안키를 설정하도록 하면 다른 여러 제조사들의 device들과 연결이 불가능할 수 있음.
     updateNV(zstack::nv::ItemId::PRECFGKEYS_ENABLE, {0x00}); //disable.
     // updateNV(zstack::nv::ItemId::PRECFGKEY, {});
 }
