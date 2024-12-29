@@ -10,6 +10,7 @@ private:
     std::vector<uint8_t> data;
 
 public:
+    // LE 적용되지 않은 uint8 vector 만들기.
     DataBuilder() = default;
     
     // 체이닝을 위해 참조 반환

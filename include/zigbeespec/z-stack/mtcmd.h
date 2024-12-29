@@ -1181,10 +1181,16 @@ namespace zstack {
             {{"status", ParameterType::UINT8}},
         },
         {
+            /**
+             * @see ClusterId.IEEE_ADDRESS_REQUEST (herdsman)
+             * Can be sent to target, or to another node that will send to target.
+             * @param target NWK address for the request
+             * @param reportKids True to request that the target list their children in the response. [request type = 0x01]
+             * @param childStartIndex The index of the first child to list in the response. Ignored if reportKids is false.
+             */
             "ieeeAddrReq",
             1,
             Type::SREQ,
-            // zdoClusterId: ZdoClusterId.IEEE_ADDRESS_REQUEST,
             {
                 {"shortaddr", ParameterType::UINT16},
                 {"reqtype", ParameterType::UINT8},

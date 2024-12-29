@@ -1,11 +1,10 @@
 #include "controller/device/EndPoint.h"
 
-EndPoint::EndPoint(ZigbeeAdapter* adapter, uint8_t id, uint16_t deviceNetworkAddress, uint64_t deviceIeeeAddress)
-    : adapter(adapter), endpointID(id), deviceNetworkAddress(deviceNetworkAddress), deviceIeeeAddress(deviceIeeeAddress) {
+EndPoint::EndPoint(ZigbeeAdapter* adapter, uint8_t id, uint16_t deviceNetworkAddress, uint64_t deviceIeeeAddress, std::optional<uint16_t> manufacturerID)
+    : adapter(adapter), endpointID(id), deviceNetworkAddress(deviceNetworkAddress), deviceIeeeAddress(deviceIeeeAddress), manufacturerID(manufacturerID) {
     deviceID = 0;
     inputClusters = std::vector<uint16_t>();
     outputClusters = std::vector<uint16_t>();
-    clusters = json::object();
     binds = std::vector<ep::BindInternal>();
     configuredReportings = std::vector<ep::ConfiguredReportingInternal>();
     meta = json::object();
@@ -31,12 +30,9 @@ bool EndPoint::isSupportInputCluster(std::string clusterName) {
 }
 
 // Cluster attribute read 는 여러개의 attribute를 하나의 요청으로 읽어올 수도 있으나 수신데이터의 처리가 어렵기에 하나씩 읽는 방식을 사용한다.
-ZCLFrameResponse EndPoint::readAttributeById(std::string clusterName, uint16_t attributeId) {
-    const zcl::cluster::clusterDefinition& targetCluster = zcl::cluster::CLUSTERS.at(clusterName);
+ZCLFrameResponse EndPoint::readAttribute(uint16_t attributeId) {
     try{
-        ZCLFrame readZclFrame("read", DataBuilder().add(attributeId).build());
-        // zcl "read" 요청은 "readRsp" 응답을 받는다.
-        MTResponse readResponse = requestZcl(targetCluster.ID, readZclFrame);
+        MTResponse readResponse = requestZcl("genBasic", "read", zcl::frame::Type::GLOBAL, zcl::frame::Direction::CLIENT_TO_SERVER, DataBuilder().add(attributeId).build());
         ZCLFrameResponse readZclFrameResponse(readResponse.getDataBuffer("data"));
         return readZclFrameResponse;
     }catch(const std::exception& e){
@@ -44,32 +40,555 @@ ZCLFrameResponse EndPoint::readAttributeById(std::string clusterName, uint16_t a
         throw;
     }
 }
-ZCLFrameResponse EndPoint::readAttributeByName(std::string clusterName, std::string attributeName) {
-    return readAttributeById(clusterName, zcl::cluster::CLUSTERS.at(clusterName).attributes.at(attributeName).ID);
+ZCLFrameResponse EndPoint::readAttribute(std::string attributeName) {
+    return readAttribute(zcl::cluster::CLUSTERS.at("genBasic").attributes.at(attributeName).ID);
 }
 
 // requestZcl은 EndPoint cluster에 zclCommand를 보내는 메소드.
-// ZCL 프레임 요청 = AF-dataRequest 요청
-MTResponse EndPoint::requestZcl(uint16_t clusterID, const ZCLFrame& zclCommand) {
-    // return은 AF(callback)-incomingMsg 응답을 받음.
-    return adapter->sendZclFrameToEndpoint(deviceNetworkAddress, endpointID, 0, clusterID, zclCommand);
+// ZCL 프레임 요청 => AF-dataRequest 요청 => AF-incomingMsg 응답
+MTResponse EndPoint::requestZcl(std::string clusterName, std::string commandName, zcl::frame::Type frameType, zcl::frame::Direction direction, std::vector<uint8_t> zclFramePayload, zcl::requestZclOption option) {
+    ZCLFrame zclCommand(clusterName, commandName, frameType, direction, zclFramePayload, option);
+    
+    // return MTResponse(AF-incomingMsg 응답)
+    return adapter->sendZclFrameToEndpoint(deviceNetworkAddress, endpointID, 0, zcl::cluster::CLUSTERS.at(clusterName).ID, zclCommand);
 }
 
 void EndPoint::readGenBasic() {
-    const zcl::cluster::clusterDefinition& targetCluster = zcl::cluster::CLUSTERS.at("genBasic");
+    const zcl::cluster::ClusterDefinition& targetCluster = zcl::cluster::CLUSTERS.at("genBasic");
     const std::vector<std::string> attributeNames = {"modelId", "manufacturerName", "appVersion", "zclVersion", "powerSource", "stackVersion", "dateCode", "swBuildId", "hwVersion"};
-    
     for(const std::string& attributeName : attributeNames) {
         uint16_t targetAttrId = targetCluster.attributes.at(attributeName).ID;
         try{
-            ZCLFrameResponse res = readAttributeById("genBasic", targetAttrId);
-            if(attributeName == "modelId" || attributeName == "manufacturerName" || attributeName == "swBuildId" || attributeName == "dateCode") {
-                clusters[attributeName] = res.getAttrDataString(targetAttrId);
-            }else{
-                clusters[attributeName] = res.getAttrDataUint8(targetAttrId);
+            ZCLFrameResponse res = readAttribute(targetAttrId);
+            for(std::map<std::string, std::vector<uint8_t>> paramMap : res.getParsedPayload_global()) {
+                // "readRsp" 응답임.
+                uint16_t attrId = utils::toUint16(paramMap.at("attrId"));
+                uint8_t status = paramMap.at("status")[0];
+                if(status == zcl::Status::SUCCESS){
+                    uint8_t dataType = paramMap.at("dataType")[0];
+                    std::vector<uint8_t> attrData = paramMap.at("attrData");
+                    updateClusterAttribute("genBasic", attrId, attrData);
+                }else{
+                    continue;
+                }
             }
         }catch(const std::exception& e){
             LOG("ERROR - Failed to read attribute %s. %s", attributeName.c_str(), e.what());
         }
     }
 }
+
+void EndPoint::updateClusterAttribute(uint16_t clusterId, uint16_t attributeId, std::vector<uint8_t> attributeData) {
+    updateClusterAttribute(getClusterName(clusterId), getAttributeName(clusterId, attributeId), attributeData);
+}
+void EndPoint::updateClusterAttribute(std::string clusterName, uint16_t attributeId, std::vector<uint8_t> attributeData) {
+    updateClusterAttribute(clusterName, getAttributeName(clusterName, attributeId), attributeData);
+}
+void EndPoint::updateClusterAttribute(uint16_t clusterId, std::string attributeName, std::vector<uint8_t> attributeData) {
+    updateClusterAttribute(getClusterName(clusterId), attributeName, attributeData);
+}
+void EndPoint::updateClusterAttribute(std::string clusterName, std::string attributeName, std::vector<uint8_t> attributeData) {
+    if (clusters.find(clusterName) == clusters.end()) {
+        clusters[clusterName] = std::map<std::string, zcl::cluster::SavedAttribute>();
+    }
+    if (clusters[clusterName].find(attributeName) == clusters[clusterName].end()) {
+        clusters[clusterName][attributeName] = zcl::cluster::SavedAttribute{zcl::cluster::CLUSTERS.at(clusterName).attributes.at(attributeName).ID, attributeData};
+    }else{
+        clusters[clusterName][attributeName].attrId = zcl::cluster::CLUSTERS.at(clusterName).attributes.at(attributeName).ID;
+        clusters[clusterName][attributeName].data = attributeData;
+    }
+}
+
+json EndPoint::getClusterDataToJson() const {
+    json clusterData;
+    for(const auto& [clusterName, attributes] : clusters){
+        clusterData[clusterName] = json::object();
+        for(const auto& [attributeName, attribute] : attributes){
+            clusterData[clusterName][attributeName] = getAttributeDataJson(clusterName, attributeName);
+        }
+    }
+    return clusterData;
+}
+
+void EndPoint::setJsonToClusterData(json clusterJson) {
+    for(const auto& [clusterName, attributes] : clusterJson.items()){
+        for(const auto& [attributeName, attributeJsonData] : attributes.items()){
+            std::vector<uint8_t> attributeData = getJsonToAttributeData(clusterName, attributeName, attributeJsonData);
+            updateClusterAttribute(clusterName, attributeName, attributeData);
+        }
+    }
+}
+
+json EndPoint::getAttributeDataJson(std::string clusterName, std::string attributeName) const {
+    std::vector<uint8_t> attributeData = getAttributeRawData(clusterName, attributeName);
+    zcl::DataType attributeDataType = zcl::cluster::CLUSTERS.at(clusterName).attributes.at(attributeName).type;
+    json convertedData;
+    switch (attributeDataType) {
+        case zcl::DataType::NO_DATA:
+            // No data to process
+            break;
+        
+        case zcl::DataType::ENUM8:
+        case zcl::DataType::BITMAP8:
+        case zcl::DataType::DATA8:
+        case zcl::DataType::UINT8: {
+            if (attributeData.size() >= 1) {
+                convertedData = static_cast<uint8_t>(attributeData[0]);
+            }
+            break;
+        }
+
+        case zcl::DataType::ENUM16:
+        case zcl::DataType::BITMAP16:
+        case zcl::DataType::DATA16:
+        case zcl::DataType::UINT16: {
+            if (attributeData.size() >= 2) {
+                convertedData = static_cast<uint16_t>((attributeData[0] << 8) | attributeData[1]);
+            }
+            break;
+        }
+        case zcl::DataType::BITMAP24:
+        case zcl::DataType::DATA24:
+        case zcl::DataType::UINT24: {
+            if (attributeData.size() >= 3) {
+                convertedData = static_cast<uint32_t>((attributeData[0] << 16) | (attributeData[1] << 8) | attributeData[2]);
+            }
+            break;
+        }
+        case zcl::DataType::BITMAP32:
+        case zcl::DataType::DATA32:
+        case zcl::DataType::UINT32: {
+            if (attributeData.size() >= 4) {
+                convertedData = static_cast<uint32_t>((attributeData[0] << 24) | (attributeData[1] << 16) |
+                                                        (attributeData[2] << 8) | attributeData[3]);
+            }
+            break;
+        }
+        case zcl::DataType::BITMAP64:
+        case zcl::DataType::DATA64:
+        case zcl::DataType::UINT64: {
+            if (attributeData.size() >= 8) {
+                uint64_t value = 0;
+                for (int i = 0; i < 8; ++i) {
+                    value |= static_cast<uint64_t>(attributeData[i]) << ((7-i) * 8);
+                }
+                convertedData = value;
+            }
+            break;
+        }
+
+        case zcl::DataType::BOOLEAN: {
+            if (attributeData.size() >= 1) {
+                convertedData = (attributeData[0] != 0);
+            }
+            break;
+        }
+
+        case zcl::DataType::INT8: {
+            if (attributeData.size() >= 1) {
+                convertedData = static_cast<int8_t>(attributeData[0]);
+            }
+            break;
+        }
+
+        case zcl::DataType::INT16: {
+            if (attributeData.size() >= 2) {
+                convertedData = static_cast<int16_t>((attributeData[0] << 8) | attributeData[1]);
+            }
+            break;
+        }
+
+        case zcl::DataType::INT24: {
+            if (attributeData.size() >= 3) {
+                convertedData = static_cast<int32_t>((attributeData[0] << 16) | (attributeData[1] << 8) | attributeData[2]);
+            }
+            break;
+        }
+
+        case zcl::DataType::INT32: {
+            if (attributeData.size() >= 4) {
+                convertedData = static_cast<int32_t>((attributeData[0] << 24) | (attributeData[1] << 16) |
+                                                        (attributeData[2] << 8) | attributeData[3]);
+            }
+            break;
+        }
+
+        case zcl::DataType::INT64: {
+            if (attributeData.size() >= 8) {
+                int64_t value = 0;
+                for (int i = 0; i < 8; ++i) {
+                    value |= static_cast<int64_t>(attributeData[i]) << ((7-i) * 8);
+                }
+                convertedData = value;
+            }
+            break;
+        }
+
+        case zcl::DataType::SEMI_PREC:
+            // Semi-precision floating-point not implemented
+            break;
+
+        case zcl::DataType::SINGLE_PREC:
+            // Single-precision floating-point not implemented
+            break;
+
+        case zcl::DataType::DOUBLE_PREC:
+            // Double-precision floating-point not implemented
+            break;
+
+        case zcl::DataType::CHAR_STR:
+        case zcl::DataType::LONG_CHAR_STR: {
+            if (attributeData.size() > 0) {
+                convertedData = std::string(attributeData.begin(), attributeData.end());
+            }
+            break;
+        }
+
+        case zcl::DataType::OCTET_STR:
+        case zcl::DataType::LONG_OCTET_STR: {
+            if (attributeData.size() > 0) {
+                convertedData = nlohmann::json::binary(std::vector<uint8_t>(attributeData.begin(), attributeData.end()));
+            }
+            break;
+        }
+
+        case zcl::DataType::ARRAY:
+            // Array type not implemented
+            break;
+
+        case zcl::DataType::STRUCT:
+            // Struct type not implemented
+            break;
+
+        case zcl::DataType::SET:
+            // Set type not implemented
+            break;
+
+        case zcl::DataType::BAG:
+            // Bag type not implemented
+            break;
+
+        default:
+            // Unknown data type
+            break;
+    }
+
+    if(convertedData.is_null()){
+        convertedData = "TypeError("+std::to_string(attributeDataType)+")";
+        // LOG("ERROR - Failed to convert attribute data to json. clusterName: %s, attributeName: %s, attributeData: %s", clusterName.c_str(), attributeName.c_str(), utils::hexString(attributeData).c_str());
+    }
+    return convertedData;
+}
+
+std::vector<uint8_t> EndPoint::getJsonToAttributeData(std::string clusterName, std::string attributeName, json attributeJsonData) const {
+    zcl::DataType attributeDataType = zcl::cluster::CLUSTERS.at(clusterName).attributes.at(attributeName).type;
+    std::vector<uint8_t> convertedData;
+    switch (attributeDataType) {
+        case zcl::DataType::NO_DATA:
+            // No data to process
+            break;
+        
+        case zcl::DataType::ENUM8:
+        case zcl::DataType::BITMAP8:
+        case zcl::DataType::DATA8:
+        case zcl::DataType::UINT8: {
+            if (attributeJsonData.is_number()) {
+                convertedData.push_back(attributeJsonData.get<uint8_t>());
+            }
+            break;
+        }
+
+        case zcl::DataType::ENUM16:
+        case zcl::DataType::BITMAP16:
+        case zcl::DataType::DATA16:
+        case zcl::DataType::UINT16: {
+            if (attributeJsonData.is_number()) {
+                convertedData.push_back(static_cast<uint8_t>(attributeJsonData.get<uint16_t>() >> 8));
+                convertedData.push_back(static_cast<uint8_t>(attributeJsonData.get<uint16_t>() & 0xFF));
+            }
+            break;
+        }
+        case zcl::DataType::BITMAP24:
+        case zcl::DataType::DATA24:
+        case zcl::DataType::UINT24: {
+            if (attributeJsonData.is_number()) {
+                uint32_t value = attributeJsonData.get<uint32_t>();
+                convertedData.push_back(static_cast<uint8_t>(value >> 16));
+                convertedData.push_back(static_cast<uint8_t>(value >> 8));
+                convertedData.push_back(static_cast<uint8_t>(value & 0xFF));
+            }
+            break;
+        }
+        case zcl::DataType::BITMAP32:
+        case zcl::DataType::DATA32:
+        case zcl::DataType::UINT32: {
+            if (attributeJsonData.is_number()) {
+                uint32_t value = attributeJsonData.get<uint32_t>();
+                convertedData.push_back(static_cast<uint8_t>(value >> 24));
+                convertedData.push_back(static_cast<uint8_t>(value >> 16));
+                convertedData.push_back(static_cast<uint8_t>(value >> 8));
+                convertedData.push_back(static_cast<uint8_t>(value & 0xFF));
+            }
+            break;
+        }
+        case zcl::DataType::BITMAP64:
+        case zcl::DataType::DATA64:
+        case zcl::DataType::UINT64: {
+            if (attributeJsonData.is_number()) {
+                uint64_t value = attributeJsonData.get<uint64_t>();
+                for (int i = 0; i < 8; ++i) {
+                    convertedData.push_back(static_cast<uint8_t>(value >> ((7-i) * 8)));
+                }
+            }
+            break;
+        }
+
+        case zcl::DataType::BOOLEAN: {
+            if (attributeJsonData.is_boolean()) {
+                bool value = attributeJsonData.get<bool>();
+                convertedData.push_back(value?0x01:0x00);
+            }
+            break;
+        }
+
+        case zcl::DataType::INT8: {
+            if (attributeJsonData.is_number()) {
+                convertedData.push_back(static_cast<uint8_t>(attributeJsonData.get<int8_t>()));
+            }
+            break;
+        }
+
+        case zcl::DataType::INT16: {
+            if (attributeJsonData.is_number()) {
+                convertedData.push_back(static_cast<uint8_t>(attributeJsonData.get<int16_t>() >> 8));
+                convertedData.push_back(static_cast<uint8_t>(attributeJsonData.get<int16_t>() & 0xFF));
+            }
+            break;
+        }
+
+        case zcl::DataType::INT24: {
+            if (attributeJsonData.is_number()) {
+                int32_t value = attributeJsonData.get<int32_t>();
+                convertedData.push_back(static_cast<uint8_t>(value >> 16));
+                convertedData.push_back(static_cast<uint8_t>(value >> 8));
+                convertedData.push_back(static_cast<uint8_t>(value & 0xFF));
+            }
+            break;
+        }
+
+        case zcl::DataType::INT32: {
+            if (attributeJsonData.is_number()) {
+                int32_t value = attributeJsonData.get<int32_t>();
+                convertedData.push_back(static_cast<uint8_t>(value >> 24));
+                convertedData.push_back(static_cast<uint8_t>(value >> 16));
+                convertedData.push_back(static_cast<uint8_t>(value >> 8));
+                convertedData.push_back(static_cast<uint8_t>(value & 0xFF));
+            }
+            break;
+        }
+
+        case zcl::DataType::INT64: {
+            if (attributeJsonData.is_number()) {
+                int64_t value = attributeJsonData.get<int64_t>();
+                for (int i = 0; i < 8; ++i) {
+                    convertedData.push_back(static_cast<uint8_t>(value >> ((7-i) * 8)));
+                }
+            }
+            break;
+        }
+
+        case zcl::DataType::SEMI_PREC:
+            // Semi-precision floating-point not implemented
+            break;
+
+        case zcl::DataType::SINGLE_PREC:
+            // Single-precision floating-point not implemented
+            break;
+
+        case zcl::DataType::DOUBLE_PREC:
+            // Double-precision floating-point not implemented
+            break;
+
+        case zcl::DataType::CHAR_STR:
+        case zcl::DataType::LONG_CHAR_STR: {
+            if (attributeJsonData.is_string()) {
+                std::string value = attributeJsonData.get<std::string>();
+                convertedData = std::vector<uint8_t>(value.begin(), value.end());
+            }
+            break;
+        }
+
+        case zcl::DataType::OCTET_STR:
+        case zcl::DataType::LONG_OCTET_STR: {
+            if (attributeJsonData.is_binary()) {
+                std::string value = attributeJsonData.get<std::string>();
+                convertedData = std::vector<uint8_t>(value.begin(), value.end());
+            }
+            break;
+        }
+
+        case zcl::DataType::ARRAY:
+            // Array type not implemented
+            break;
+
+        case zcl::DataType::STRUCT:
+            // Struct type not implemented
+            break;
+
+        case zcl::DataType::SET:
+            // Set type not implemented
+            break;
+
+        case zcl::DataType::BAG:
+            // Bag type not implemented
+            break;
+
+        default:
+            // Unknown data type
+            break;
+    }
+
+    if(convertedData.empty()){
+        throw std::runtime_error("Failed to convert attribute json to data. clusterName: " + clusterName + ", attributeName: " + attributeName + ", attributeData: " + attributeJsonData.dump());
+    }
+    return convertedData;
+}
+
+std::string EndPoint::getClusterName(uint16_t clusterId) {
+    for(const auto& [key, value] : zcl::cluster::CLUSTERS){
+        if(value.ID == clusterId){
+            return key;
+        }
+    }
+    throw std::runtime_error("Cluster not found. (" + std::to_string(clusterId) + ")");
+}
+
+std::string EndPoint::getAttributeName(uint16_t clusterId, uint16_t attributeId) {
+    return getAttributeName(getClusterName(clusterId), attributeId);
+}
+
+std::string EndPoint::getAttributeName(std::string clusterName, uint16_t attributeId) {
+    for(const auto& [key, value] : zcl::cluster::CLUSTERS.at(clusterName).attributes){
+        if(value.ID == attributeId){
+            return key;
+        }
+    }
+    throw std::runtime_error("Attribute not found. (" + clusterName + "-" + std::to_string(attributeId) + ")");
+}
+
+// specific cluster command 요청.
+MTResponse EndPoint::requestCommand(std::string clusterName, std::string commandName, std::vector<uint8_t> payload, bool disableDefaultResponse, std::optional<uint16_t> manufacturerID) {
+    zcl::requestZclOption option;
+    option.disableDefaultResponse = disableDefaultResponse;
+    if(manufacturerID.has_value()) option.manufacturerID = manufacturerID.value();
+    return requestZcl(clusterName, commandName, zcl::frame::Type::SPECIFIC, zcl::frame::Direction::SERVER_TO_CLIENT, payload, option);
+}
+
+bool EndPoint::hasCluster(std::string clusterName) const {
+    return clusters.find(clusterName) != clusters.end();
+}
+
+bool EndPoint::hasAttribute(std::string clusterName, std::string attributeName) const {
+    if(hasCluster(clusterName)) return clusters.at(clusterName).find(attributeName) != clusters.at(clusterName).end();
+    else return false;
+}
+
+std::vector<uint8_t> EndPoint::getAttributeRawData(std::string clusterName, std::string attributeName) const {
+    if(hasAttribute(clusterName, attributeName)) return clusters.at(clusterName).at(attributeName).data;
+    else throw std::runtime_error("Attribute not found. (" + clusterName + "-" + attributeName + ")");
+}
+
+std::map<std::string, std::map<std::string, zcl::cluster::SavedAttribute>> EndPoint::getClusters() const {
+    return clusters;
+}
+
+void EndPoint::readResponse(std::string clusterName, ZCLFrameResponse readReqZclFrame) {
+    // Device로부터 "read" 요청이 온 것으로, "readRsp" 응답을 보내 주어야 함.
+    // 현재 EndPoint의 cluster Attirbute 데이터를 보내 주어야 함.
+    LOG("FOR TEST : clusterName: %s", clusterName.c_str());
+    std::map<std::string, zcl::cluster::SavedAttribute> clusterAttrData;
+    if(clusterName == "genTime"){
+        // 시간 관리 cluster 'genTime' 현재 시간으로 추가.
+        // 현재 시스템 시간을 초 단위로 가져오기 (Epoch 기준: 1970년 1월 1일)
+        auto now = std::chrono::system_clock::now();
+        auto secondsSinceEpoch = std::chrono::duration_cast<std::chrono::seconds>(now.time_since_epoch()).count();
+        // 2000년 1월 1일 00:00:00 UTC의 Epoch Time (1970년 기준: 946684800초)
+        constexpr uint32_t epoch2000 = 946684800UL;
+        // 2000년 기준으로 경과한 초 계산
+        uint32_t secondsSince2000 = static_cast<uint32_t>(secondsSinceEpoch - epoch2000);
+        clusterAttrData["time"] = {.attrId = 0, .data = DataBuilder().add(secondsSince2000).build()};
+        // TimeStatus[bit]: Master(0), Synchronized(1), MasterZoneDst(2), Superseding(3), Reserved(4-7, default 0).
+        // TODO : 인터넷 연결 후 시간 동기화 하면 0x03(Synchronized=true)으로 설정.
+        clusterAttrData["timeStatus"] = {.attrId = 1, .data = {0x01}};
+        // 한국 UTC+9
+        clusterAttrData["timeZone"] = {.attrId = 2, .data = DataBuilder().add(int32_t(9*3600)).build()};
+        // localTime = time + timeZone
+        clusterAttrData["localTime"] = {.attrId = 7, .data = DataBuilder().add(secondsSince2000 + uint32_t(9*3600)).build()};
+        clusterAttrData["lastSetTime"] = {.attrId = 8, .data = DataBuilder().add(secondsSince2000).build()};
+        // 24시간 동안 유효
+        clusterAttrData["validUntilTime"] = {.attrId = 9, .data = DataBuilder().add(secondsSince2000 + uint32_t(24*60*60)).build()};
+    }else if(clusters.find(clusterName) != clusters.end()){
+        clusterAttrData = clusters.at(clusterName);
+    }else{
+        LOG("No cluster found in endpoint(%d) clusterName: %s", this->endpointID, clusterName.c_str());
+        return;
+    }
+
+    DataBuilder dataBuilder;
+    for(std::map<std::string, std::vector<uint8_t>> paramMap : readReqZclFrame.getParsedPayload_global()){
+        uint16_t attrId = utils::toUint16(paramMap.at("attrId"));
+        std::string attrName = getAttributeName(clusterName, attrId);
+        if(clusterAttrData.find(attrName) != clusterAttrData.end()){
+            dataBuilder.add(attrId).add(0).add(zcl::cluster::CLUSTERS.at(clusterName).attributes.at(attrName).type).add(clusterAttrData.at(attrName).data);
+        }
+    }
+    MTResponse readResponse = requestZcl(clusterName, "readRsp", zcl::frame::Type::GLOBAL, zcl::frame::Direction::SERVER_TO_CLIENT, dataBuilder.build());
+    LOG("FOR TEST : readResponse: %s", utils::hexString(readResponse.getData()).c_str());
+}
+
+uint8_t EndPoint::getAttrDataUint8(std::string clusterName, std::string attributeName) const {
+    return utils::toUint8(getAttributeRawData(clusterName, attributeName));
+}
+uint16_t EndPoint::getAttrDataUint16(std::string clusterName, std::string attributeName) const {
+    return utils::toUint16(getAttributeRawData(clusterName, attributeName));
+}
+uint32_t EndPoint::getAttrDataUint32(std::string clusterName, std::string attributeName) const {
+    return utils::toUint32(getAttributeRawData(clusterName, attributeName));
+}
+uint64_t EndPoint::getAttrDataUint64(std::string clusterName, std::string attributeName) const {
+    return utils::toUint64(getAttributeRawData(clusterName, attributeName));
+}
+std::string EndPoint::getAttrDataString(std::string clusterName, std::string attributeName) const {
+    zcl::DataType attributeDataType = zcl::cluster::CLUSTERS.at(clusterName).attributes.at(attributeName).type;
+    std::vector<uint8_t> rawData = getAttributeRawData(clusterName, attributeName);
+    if(attributeDataType == zcl::DataType::CHAR_STR || attributeDataType == zcl::DataType::OCTET_STR){
+        // 1byte length
+        if(rawData.size() > 1) {
+            return std::string(rawData.begin(), rawData.end());
+        } else {
+            LOG("ERROR: Attribute data is empty. clusterName: %s, attributeName: %s", clusterName.c_str(), attributeName.c_str());
+            return "";
+        }
+    }else if (attributeDataType == zcl::DataType::LONG_CHAR_STR || attributeDataType == zcl::DataType::LONG_OCTET_STR){
+        // 2byte length
+        if(rawData.size() > 2) {
+            return std::string(rawData.begin(), rawData.end());
+        } else {
+            LOG("ERROR: Attribute data is empty. clusterName: %s, attributeName: %s", clusterName.c_str(), attributeName.c_str());
+            return "";
+        }
+    }else{
+        return std::string(rawData.begin(), rawData.end());
+    }
+}
+
+void EndPoint::defaultResponse(std::string clusterName, std::string commandName, zcl::Status status, zcl::frame::Direction direction, uint8_t frameTransactionNumber){
+    // "defaultRsp"
+    // {"cmdId", DataType::UINT8},
+    // {"statusCode", DataType::UINT8},
+    DataBuilder dataBuilder;
+    dataBuilder.add(static_cast<uint8_t>(zcl::cluster::GLOBALCOMMANDS.at(commandName).ID)).add(static_cast<uint8_t>(status));
+    zcl::requestZclOption option;
+    option.frameTransactionNumber = frameTransactionNumber;
+    requestZcl(clusterName, "defaultRsp", zcl::frame::Type::GLOBAL, direction, dataBuilder.build(), option);
+}   

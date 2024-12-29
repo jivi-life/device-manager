@@ -9,24 +9,38 @@
 
 namespace zcl{
     namespace cluster {
-        struct attributeDefinition {
+        enum ParseStrategy : uint8_t {
+            REPETITIVE,
+            FLAT,
+            ONEOF,
+        };
+        struct Parameter {
+            std::string name;
+            DataType type;
+        };
+        struct CommandDefinition {
+            uint16_t ID;
+            std::optional<ParseStrategy> parseStrategy;
+            std::vector<Parameter> parameters;
+            std::optional<uint8_t> response;
+        };
+        struct AttributeDefinition {
             uint16_t ID;
             DataType type;
             std::optional<uint16_t> manufacturerCode;
         };
-        struct CommandDefinition {
-            uint16_t ID;
-            std::vector<zcl::Parameter> parameters;
-            std::optional<uint16_t> response;
-        };
-        struct clusterDefinition {
+        struct ClusterDefinition {
             uint16_t ID;
             std::optional<uint16_t> manufacturerCode;
-            std::map<std::string, attributeDefinition> attributes;
+            std::map<std::string, AttributeDefinition> attributes;
             std::map<std::string, CommandDefinition> commands;
             std::map<std::string, CommandDefinition> commandsResponse;
         };
-        const std::map<std::string, clusterDefinition> CLUSTERS = {
+        struct SavedAttribute {
+            uint16_t attrId;
+            std::vector<uint8_t> data;
+        };
+        const std::map<std::string, ClusterDefinition> CLUSTERS = {
             {"genBasic", {
                 .ID = 0,
                 .attributes = {
@@ -5200,6 +5214,266 @@ namespace zcl{
                 },
                 .commandsResponse = {},
             }}
+        };
+
+        const std::map<std::string, CommandDefinition> GLOBALCOMMANDS = {
+            {"read", {
+                .ID = 0x00,
+                .parseStrategy = ParseStrategy::REPETITIVE,
+                .parameters = {{"attrId", DataType::UINT16}},
+                .response = 0x01, // readRsp
+            }},
+            /** Read Attributes Response */
+            {"readRsp", {
+                .ID = 0x01,
+                .parseStrategy = ParseStrategy::REPETITIVE,
+                .parameters = {
+                    {"attrId", DataType::UINT16},
+                    {"status", DataType::UINT8},
+                    {"dataType", DataType::UINT8}, //, .conditions = {{.type = ParameterCondition::STATUS_EQUAL, .value = Status::SUCCESS}}},
+                    {"attrData", DataType::USE_PREVIOUS_DATA_TYPE}, //, .conditions = {{.type = ParameterCondition::STATUS_EQUAL, .value = Status::SUCCESS}}},
+                },
+            }},
+            /** Write Attributes */
+            {"write", {
+                .ID = 0x02,
+                .parseStrategy = ParseStrategy::REPETITIVE,
+                .parameters = {
+                    {"attrId", DataType::UINT16},
+                    {"dataType", DataType::UINT8},
+                    {"attrData", DataType::USE_PREVIOUS_DATA_TYPE},
+                },
+                .response = 0x04, // writeRsp
+            }},
+            /** Write Attributes Undivided */
+            {"writeUndiv", {
+                .ID = 0x03,
+                .parseStrategy = ParseStrategy::REPETITIVE,
+                .parameters = {
+                    {"attrId", DataType::UINT16},
+                    {"dataType", DataType::UINT8},
+                    {"attrData", DataType::USE_PREVIOUS_DATA_TYPE},
+                },
+            }},
+            /** Write Attributes Response */
+            {"writeRsp", {
+                ID: 0x04,
+                .parseStrategy = ParseStrategy::REPETITIVE,
+                .parameters = {
+                    {"status", DataType::UINT8},
+                    {"attrId", DataType::UINT16}, //, .conditions = {{.type = ParameterCondition::STATUS_NOT_EQUAL, .value = Status::SUCCESS}}},
+                },
+            }},
+            /** Write Attributes No Response */
+            {"writeNoRsp", {
+                .ID = 0x05,
+                .parseStrategy = ParseStrategy::REPETITIVE,
+                .parameters = {
+                    {"attrId", DataType::UINT16},
+                    {"dataType", DataType::UINT8},
+                    {"attrData", DataType::USE_PREVIOUS_DATA_TYPE},
+                },
+            }},
+            /** Configure Reporting */
+            {"configReport", {
+                .ID = 0x06,
+                .parseStrategy = ParseStrategy::REPETITIVE,
+                .parameters = {
+                    {"direction", DataType::UINT8},
+                    {"attrId", DataType::UINT16},
+                    {"dataType", DataType::UINT8}, //, .conditions = {{.type = ParameterCondition::DIRECTION_EQUAL, .value = Direction::CLIENT_TO_SERVER}}},
+                    {
+                        "minRepIntval",
+                        DataType::UINT16,
+                        //.conditions = {{.type = ParameterCondition::DIRECTION_EQUAL, .value = Direction::CLIENT_TO_SERVER}},
+                    },
+                    {
+                        "maxRepIntval",
+                        DataType::UINT16,
+                        //.conditions = {{.type = ParameterCondition::DIRECTION_EQUAL, .value = Direction::CLIENT_TO_SERVER}},
+                    },
+                    {
+                        "repChange",
+                        DataType::USE_PREVIOUS_DATA_TYPE,
+                        //.conditions = {{.type = ParameterCondition::DIRECTION_EQUAL, .value = Direction::CLIENT_TO_SERVER},
+                        // {.type = ParameterCondition::DIRECTION_EQUAL, .value = Direction::CLIENT_TO_SERVER},
+                        // {.type = ParameterCondition::DATA_TYPE_CLASS_EQUAL, .value = DataTypeClass::ANALOG}},
+                    },
+                    {"timeout", DataType::UINT16}, //, .conditions = {{.type = ParameterCondition::DIRECTION_EQUAL, .value = Direction::SERVER_TO_CLIENT}}
+                },
+                .response = 0x07, // configReportRsp
+            }},
+            /** Configure Reporting Response */
+            {"configReportRsp", {
+                .ID = 0x07,
+                .parseStrategy = ParseStrategy::REPETITIVE,
+                .parameters = {
+                    {"status", DataType::UINT8},
+                    // minimumRemainingBufferBytes: if direction is present, attrId is also present
+                    // https://github.com/Koenkk/zigbee-herdsman/pull/115
+                    {"direction", DataType::UINT8}, //, .conditions = {{.type = ParameterCondition::MINIMUM_REMAINING_BUFFER_BYTES, .value = 3}}},
+                    {"attrId", DataType::UINT16}, //, .conditions = {{.type = ParameterCondition::MINIMUM_REMAINING_BUFFER_BYTES, .value = 2}}},
+                },
+            }},
+            /** Read Reporting Configuration */
+            {"readReportConfig", {
+                .ID = 0x08,
+                .parseStrategy = ParseStrategy::REPETITIVE,
+                .parameters = {
+                    {"direction", DataType::UINT8},
+                    {"attrId", DataType::UINT16},
+                },
+            }},
+            /** Read Reporting Configuration Response */
+            {"readReportConfigRsp", {
+                .ID = 0x09,
+                .parseStrategy = ParseStrategy::REPETITIVE,
+                .parameters = {
+                    {"direction", DataType::UINT8},
+                    {"attrId", DataType::UINT16},
+                    {"dataType", DataType::UINT8}, //, .conditions = {{.type = ParameterCondition::DIRECTION_EQUAL, .value = Direction::CLIENT_TO_SERVER}}},
+                    {
+                        "minRepIntval", DataType::UINT16,
+                        //.conditions = {{.type = ParameterCondition::DIRECTION_EQUAL, .value = Direction::CLIENT_TO_SERVER}},
+                    },
+                    {
+                        "maxRepIntval", DataType::UINT16,
+                        //.conditions = {{.type = ParameterCondition::DIRECTION_EQUAL, .value = Direction::CLIENT_TO_SERVER}},
+                    },
+                    {
+                        "repChange", DataType::USE_PREVIOUS_DATA_TYPE,
+                        //.conditions = {{.type = ParameterCondition::DIRECTION_EQUAL, .value = Direction::CLIENT_TO_SERVER},
+                        // {.type = ParameterCondition::DATA_TYPE_CLASS_EQUAL, .value = DataTypeClass::ANALOG}},
+                    },
+                    {"timeout", DataType::UINT16}, //, .conditions = {{.type = ParameterCondition::DIRECTION_EQUAL, .value = Direction::SERVER_TO_CLIENT}}
+                },
+            }},
+            /** Report attributes */
+            {"report", {
+                .ID = 0x0a,
+                .parseStrategy = ParseStrategy::REPETITIVE,
+                .parameters = {
+                    {"attrId", DataType::UINT16},
+                    {"dataType", DataType::UINT8},
+                    {"attrData", DataType::USE_PREVIOUS_DATA_TYPE},
+                },
+            }},
+            /** Default Response */
+            {"defaultRsp", {
+                .ID = 0x0b,
+                .parseStrategy = ParseStrategy::FLAT,
+                .parameters = {
+                    {"cmdId", DataType::UINT8},
+                    {"statusCode", DataType::UINT8},
+                },
+            }},
+            /** Discover Attributes */
+            {"discover", {
+                .ID = 0x0c,
+                .parseStrategy = ParseStrategy::FLAT,
+                .parameters = {
+                    {"startAttrId", DataType::UINT16},
+                    {"maxAttrIds", DataType::UINT8},
+                },
+            }},
+            /** Discover Attributes Response */
+            {"discoverRsp", {
+                .ID = 0x0d,
+                .parseStrategy = ParseStrategy::ONEOF,
+                .parameters = {
+                    {"attrId", DataType::UINT16},
+                    {"dataType", DataType::UINT8},
+                },
+            }},
+            /** Read Attributes Structured */
+            {"readStructured", {
+                .ID = 0x0e,
+                .parseStrategy = ParseStrategy::REPETITIVE,
+                .parameters = {
+                    {"attrId", DataType::UINT16},
+                    {"selector", DataType::STRUCTURED_SELECTOR},
+                },
+            }},
+            /** Write Attributes Structured */
+            {"writeStructured", {
+                .ID = 0x0f,
+                .parseStrategy = ParseStrategy::REPETITIVE,
+                .parameters = {
+                    {"attrId", DataType::UINT16},
+                    {"selector", DataType::STRUCTURED_SELECTOR},
+                    {"dataType", DataType::UINT8},
+                    {"elementData", DataType::USE_PREVIOUS_DATA_TYPE},
+                },
+                .response = 0x10, // writeStructuredRsp
+            }},
+            /** Write Attributes Structured response */
+            {"writeStructuredRsp", {
+                .ID = 0x10,
+                .parseStrategy = ParseStrategy::REPETITIVE,
+                // contains only one SUCCESS record for all written attributes if all written successfully
+                .parameters = {
+                    {"status", DataType::UINT8},
+                    {"attrId", DataType::UINT16}, //, .conditions = {{.type = ParameterCondition::STATUS_NOT_EQUAL, .value = Status::SUCCESS}}},
+                    // always one zero-octet if failed attribute not of type array or structure, otherwise can also be zero if no info on which element caused failure
+                    {
+                        "selector", DataType::STRUCTURED_SELECTOR,
+                        //.conditions = {{.type = ParameterCondition::STATUS_NOT_EQUAL, .value = Status::SUCCESS}},
+                    },
+                },
+            }},
+            /** Discover Commands Received */
+            {"discoverCommands", {
+                .ID = 0x11,
+                .parseStrategy = ParseStrategy::FLAT,
+                .parameters = {
+                    {"startCmdId", DataType::UINT8},
+                    {"maxCmdIds", DataType::UINT8},
+                },
+            }},
+            /** Discover Commands Received Response */
+            {"discoverCommandsRsp", {
+                .ID = 0x12,
+                .parseStrategy = ParseStrategy::ONEOF,
+                .parameters = {
+                    {"cmdId", DataType::UINT8},
+                },
+            }},
+            /** Discover Commands Generated */
+            {"discoverCommandsGen", {
+                .ID = 0x13,
+                .parseStrategy = ParseStrategy::FLAT,
+                .parameters = {
+                    {"startCmdId", DataType::UINT8},
+                    {"maxCmdIds", DataType::UINT8},
+                },
+            }},
+            /** Discover Commands Generated Response */
+            {"discoverCommandsGenRsp", {
+                .ID = 0x14,
+                .parseStrategy = ParseStrategy::ONEOF,
+                .parameters = {
+                    {"cmdId", DataType::UINT8},
+                },
+            }},
+            /** Discover Attributes Extended */
+            {"discoverExt", {
+                .ID = 0x15,
+                .parseStrategy = ParseStrategy::FLAT,
+                .parameters = {
+                    {"startAttrId", DataType::UINT16},
+                    {"maxAttrIds", DataType::UINT8},
+                },
+            }},
+            /** Discover Attributes Extended Response */
+            {"discoverExtRsp", {
+                .ID = 0x16,
+                .parseStrategy = ParseStrategy::ONEOF,
+                .parameters = {
+                    {"attrId", DataType::UINT16},
+                    {"dataType", DataType::UINT8},
+                    {"access", DataType::UINT8},
+                },
+            }},
         };
 
     }

@@ -29,7 +29,7 @@ namespace utils {
         return ss.str();
     }
 
-    inline std::vector<uint8_t> convertToLittleEndian(const std::vector<uint8_t>& data, zstack::ParameterType type) {
+    inline std::vector<uint8_t> convertToLittleEndian(const std::vector<uint8_t>& data, zstack::ParameterType type = zstack::ParameterType::VECTOR_REVERSE) {
         switch(type) {
             case zstack::ParameterType::UINT8:
             case zstack::ParameterType::INT8:
@@ -52,7 +52,7 @@ namespace utils {
             case zstack::ParameterType::LIST_UINT16:
             {
                 if(data.size() > 0 && data.size() % 2 == 0) {
-                    std::vector<uint8_t> result;
+                    std::vector<uint8_t> result(data.size());
                     for(size_t i = 0; i < data.size(); i += 2) {
                         result.push_back(data[i+1]);
                         result.push_back(data[i]);
@@ -64,7 +64,7 @@ namespace utils {
             case zstack::ParameterType::LIST_NETWORK:
             {
                 if(data.size() > 0 && data.size() % 8 == 0) {
-                    std::vector<uint8_t> result;
+                    std::vector<uint8_t> result(8);
                     for(size_t i = 0; i < data.size(); i += 8) {
                         result.push_back(data[i+7]);
                         result.push_back(data[i+6]); 
@@ -81,7 +81,10 @@ namespace utils {
             }
             case zstack::ParameterType::VECTOR_REVERSE:
             {
-                return std::vector<uint8_t>(data.rbegin(), data.rend());
+                if (data.empty()) return data;
+                std::vector<uint8_t> result(data.size());
+                std::reverse_copy(data.begin(), data.end(), result.begin());
+                return result;
             }
             default:
                 throw std::invalid_argument("ERROR: Invalid parameter type: " + std::to_string(static_cast<int>(type)));
@@ -126,6 +129,37 @@ namespace utils {
                (static_cast<uint64_t>(data[5]) << 40) |
                (static_cast<uint64_t>(data[6]) << 48) |
                (static_cast<uint64_t>(data[7]) << 56);
+    }
+
+    inline uint8_t toUint8(const std::vector<uint8_t>& data) {
+        if(data.empty()) return 0;
+        return data[0];
+    }
+
+    inline uint16_t toUint16(const std::vector<uint8_t>& data) {
+        if(data.empty() || data.size() < 2) return 0;
+        return static_cast<uint16_t>(data[1]) |
+               (static_cast<uint16_t>(data[0]) << 8);
+    }
+
+    inline uint32_t toUint32(const std::vector<uint8_t>& data) {
+        if(data.empty() || data.size() < 4) return 0;
+        return static_cast<uint32_t>(data[3]) |
+               (static_cast<uint32_t>(data[2]) << 8) |
+               (static_cast<uint32_t>(data[1]) << 16) |
+               (static_cast<uint32_t>(data[0]) << 24);
+    }
+
+    inline uint64_t toUint64(const std::vector<uint8_t>& data) {
+        if(data.empty() || data.size() < 8) return 0;
+        return static_cast<uint64_t>(data[7]) |
+               (static_cast<uint64_t>(data[6]) << 8) |
+               (static_cast<uint64_t>(data[5]) << 16) |
+               (static_cast<uint64_t>(data[4]) << 24) |
+               (static_cast<uint64_t>(data[3]) << 32) |
+               (static_cast<uint64_t>(data[2]) << 40) |
+               (static_cast<uint64_t>(data[1]) << 48) |
+               (static_cast<uint64_t>(data[0]) << 56);
     }
 }
 

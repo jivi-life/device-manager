@@ -13,15 +13,14 @@ DeviceController::~DeviceController() {
 void DeviceController::setAdapter(ZigbeeAdapter* adapter) {
     this->adapter = adapter;
     for (auto& devicePair : devices) {
-        devicePair.second.setAdapter(adapter);
+        devicePair.second->setAdapter(adapter);
     }
 }
 
-Device* DeviceController::addDevice(const device::DeviceType& type, const uint64_t& ieeeAddr, const uint16_t& networkAddress, const bool& interviewCompleted) {
-    Device* device = new Device(type, ieeeAddr, networkAddress, interviewCompleted);
-    devices.insert(std::make_pair(ieeeAddr, *device));
-    if(adapter != nullptr) device->setAdapter(adapter);
-    return device;
+Device* DeviceController::addDevice(const controller::DeviceType& type, const uint64_t& ieeeAddr, const uint16_t& networkAddress, const bool& interviewCompleted) {
+    devices.insert(std::make_pair(ieeeAddr, std::make_unique<Device>(type, ieeeAddr, networkAddress, interviewCompleted)));
+    if(adapter != nullptr) devices.at(ieeeAddr)->setAdapter(adapter);
+    return devices.at(ieeeAddr).get();
 }
 
 bool DeviceController::removeDevice(const uint32_t& deviceId) {
@@ -35,7 +34,7 @@ bool DeviceController::removeDevice(const uint32_t& deviceId) {
 }
 
 bool DeviceController::removeDevice(const uint64_t& ieeeAddr) {
-    Device* rmDevice = getDevice(ieeeAddr);
+    Device* rmDevice = getDeviceByIEEEAddr(ieeeAddr);
     if(rmDevice == nullptr) {
         LOG("No device found to remove.(IEEE Address) %llx", ieeeAddr);
         return true;
@@ -73,8 +72,22 @@ bool DeviceController::removeDevice(const uint64_t& ieeeAddr) {
     // }
 }
 
-Device* DeviceController::getDevice(const uint64_t& ieeeAddr) {
-    if(isDeviceExist(ieeeAddr)) return &devices.at(ieeeAddr);
+Device* DeviceController::getCoordinator() {
+    for(auto& devicePair : devices){
+        if(devicePair.second->getType() == controller::DeviceType::COORDINATOR) return devicePair.second.get();
+    }
+    return nullptr;
+}
+
+Device* DeviceController::getDeviceByIEEEAddr(const uint64_t& ieeeAddr) {
+    if(isDeviceExist(ieeeAddr)) return devices.at(ieeeAddr).get();
+    return nullptr;
+}
+
+Device* DeviceController::getDeviceByNwkAddr(const uint16_t& networkAddress) {
+    for(auto& devicePair : devices){
+        if(devicePair.second->getNetworkAddress() == networkAddress) return devicePair.second.get();
+    }
     return nullptr;
 }
 
@@ -84,8 +97,8 @@ bool DeviceController::isDeviceExist(const uint64_t& ieeeAddr) {
 
 Device* DeviceController::getDeviceByID(const uint32_t& deviceId) {
     for (auto& devicePair : devices) {
-        if (devicePair.second.getID() == deviceId) {
-            return &devicePair.second;
+        if (devicePair.second->getID() == deviceId) {
+            return devicePair.second.get();
         }
     }
     return nullptr;

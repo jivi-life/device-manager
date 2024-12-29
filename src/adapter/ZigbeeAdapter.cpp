@@ -138,6 +138,14 @@ void ZigbeeAdapter::ResetAdapter() {
     LOG("adapter reset successful");
 }
 
+uint64_t ZigbeeAdapter::getCoordinatorIEEE() {
+    MTResponse responseIEEE = znp->requestWithReply(zstack::Subsystem::UTIL, "getDeviceInfo", {});
+    if(responseIEEE.isValid()){
+        return responseIEEE.getDataIEEEAddr("ieeeaddr");
+    }
+    return 0;
+}
+
 void ZigbeeAdapter::beginStartup() {
     LOG("beginStartup");
     MTResponse responseDeviceInfo = znp->requestWithReply(zstack::Subsystem::UTIL, "getDeviceInfo", {});
@@ -160,9 +168,9 @@ void ZigbeeAdapter::registerEndpoints() {
     // "activeEpReq" 는 "activeEpRsp" 응답을 받는다.
     if(response.isValid()){
         std::vector<uint8_t> activeEndpoints = response.getDataListUint8("activeeplist");
-        for(const auto& endpoint : zstack::COORD_REGISTER_ENDPOINTS){
+        for(const std::vector<uint8_t>& endpoint : zstack::COORD_REGISTER_ENDPOINTS){
             bool found = false;
-            for(const auto& activeEp : activeEndpoints){
+            for(const uint8_t& activeEp : activeEndpoints){
                 if(activeEp == endpoint[0]){
                     found = true;
                     break;
@@ -170,7 +178,7 @@ void ZigbeeAdapter::registerEndpoints() {
             }
             if(!found){
                 MTResponse responseReg = znp->requestWithReply(zstack::Subsystem::AF, "register", endpoint);
-                if(responseReg.getDataUint8("status") != 0x00){
+                if(responseReg.getDataUint8("status") != zstack::ZnpCommandStatus::SUCCESS){
                     LOG("register endpoint failed: %d, endpoint data: %s", responseReg.getDataUint8("status"), utils::hexString(endpoint).c_str());
                 }
             }
@@ -284,7 +292,7 @@ MTResponse ZigbeeAdapter::requestZDO(std::string command, const std::vector<uint
         // 실제 요청 reqeust 송신
         MTResponse response = znp->requestWithReply(zstack::Subsystem::ZDO, command, data);
         // 실제 요청의 응답 확인.
-        if(response.isValid() && response.getDataInt8("status") == 0){
+        if(response.isValid() && response.getDataInt8("status") == zstack::zdo::Status::SUCCESS){
             return futureRes.get();
         }else{
             LOG("Failed to request ZDO command : %s", command.c_str());
@@ -302,10 +310,10 @@ MTResponse ZigbeeAdapter::sendZclFrameToEndpoint(uint16_t deviceNwkAddr, uint8_t
     // 2) incomingMsg: Response가 있으면 요청에 대한 결과 데이터를 이 응답으로 받음. (Response가 있는 경우)
     //    incomingMsg 의 'data' 필드를 ZCLFrameResponse로 변환하여 사용.
     
-    // checkInterpanLock(); // TODO : 왜 필요한지 분석 필요.(herdsman 참고)
+    // checkInterpanLock(); // TODO [PollCtrl] : 왜 필요한지 분석 필요.(herdsman 참고)
 
     uint8_t transId = getNextTransId();
-    std::vector<uint8_t> requestData = DataBuilder().add(deviceNwkAddr).add(destEndpoint).add(srcEndpoint==0?1:srcEndpoint).add(clusterId).add(transId).add(20).add(30).add(zclFrameData.getFrameLength()).add(zclFrameData.getFrameData()).build();
+    std::vector<uint8_t> requestData = DataBuilder().add(deviceNwkAddr).add(destEndpoint).add(srcEndpoint==0?1:srcEndpoint).add(clusterId).add(transId).add(0).add(30).add(zclFrameData.getFrameLength()).add(zclFrameData.getFrameData()).build();
 
     /* 1. dataConfirm 응답 대기 생성. */
     std::future<MTResponse> futureResDataConfirm = znp->beginSyncRead(zstack::Subsystem::AF, "dataConfirm", 10);
@@ -320,7 +328,7 @@ MTResponse ZigbeeAdapter::sendZclFrameToEndpoint(uint16_t deviceNwkAddr, uint8_t
         .transactionSequenceNumber = zclFrameData.getZclFrameTransactionId(),
         .commandIdentifier = zclFrameData.getResponseCommandId(),
     };
-    if(zclFrameData.hasResponse()){
+    if(zclFrameData.hasResponse() && zclFrameData.getDisableDefaultResponse() == true){
         futureResIncomingMsg = znp->beginSyncReadZcl(zclResMap);
     }
     /* 3. dataRequest 요청. */
@@ -348,7 +356,7 @@ MTResponse ZigbeeAdapter::sendZclFrameToEndpoint(uint16_t deviceNwkAddr, uint8_t
                 /* 5-1-1. dataConfirm 응답 오류. retry 안함 */
                 LOG("Unrecoverable error or retry count exceeded(%d). device=%d, endpoint=%d, clusterId=%d, error=%d", retryCount, deviceNwkAddr, destEndpoint, clusterId, dataConfirmError);
                 // throw std::runtime_error("dataConfirm error: Unrecoverable error"); // TODO : throw할지 말지..
-                return MTResponse({});
+                return dataConfirmResponse;
             }else{
                 /* 5-1-2. dataConfirm 응답 오류. retry 함 */
                 if (dataConfirmError == zstack::ZnpCommandStatus::MAC_CHANNEL_ACCESS_FAILURE
@@ -373,11 +381,11 @@ MTResponse ZigbeeAdapter::sendZclFrameToEndpoint(uint16_t deviceNwkAddr, uint8_t
         if(futureResIncomingMsg.valid()){
             return futureResIncomingMsg.get();
         }else{
-            return MTResponse({});
+            return dataConfirmResponse;
         }
     }else{
         LOG("Failed to request. device=%d, endpoint=%d, clusterId=%d, zclFrame=%s", deviceNwkAddr, destEndpoint, clusterId, utils::hexString(zclFrameData.getFrameData()).c_str());
-        return MTResponse({});
+        return reqResponse;
     }
 }
 
