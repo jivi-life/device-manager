@@ -52,7 +52,8 @@ namespace utils {
             case zstack::ParameterType::LIST_UINT16:
             {
                 if(data.size() > 0 && data.size() % 2 == 0) {
-                    std::vector<uint8_t> result(data.size());
+                    std::vector<uint8_t> result;
+                    result.reserve(data.size());
                     for(size_t i = 0; i < data.size(); i += 2) {
                         result.push_back(data[i+1]);
                         result.push_back(data[i]);
@@ -64,7 +65,8 @@ namespace utils {
             case zstack::ParameterType::LIST_NETWORK:
             {
                 if(data.size() > 0 && data.size() % 8 == 0) {
-                    std::vector<uint8_t> result(8);
+                    std::vector<uint8_t> result;
+                    result.reserve(data.size());
                     for(size_t i = 0; i < data.size(); i += 8) {
                         result.push_back(data[i+7]);
                         result.push_back(data[i+6]); 

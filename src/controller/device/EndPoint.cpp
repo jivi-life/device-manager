@@ -29,19 +29,19 @@ bool EndPoint::isSupportInputCluster(std::string clusterName) {
     return std::find(inputClusters.begin(), inputClusters.end(), zcl::cluster::CLUSTERS.at(clusterName).ID) != inputClusters.end();
 }
 
+ZCLFrameResponse EndPoint::readAttribute(uint16_t clusterId, uint16_t attributeId) {
+    return readAttribute(getClusterName(clusterId), attributeId);
+}
 // Cluster attribute read 는 여러개의 attribute를 하나의 요청으로 읽어올 수도 있으나 수신데이터의 처리가 어렵기에 하나씩 읽는 방식을 사용한다.
-ZCLFrameResponse EndPoint::readAttribute(uint16_t attributeId) {
+ZCLFrameResponse EndPoint::readAttribute(std::string clusterName, uint16_t attributeId) {
     try{
-        MTResponse readResponse = requestZcl("genBasic", "read", zcl::frame::Type::GLOBAL, zcl::frame::Direction::CLIENT_TO_SERVER, DataBuilder().add(attributeId).build());
+        MTResponse readResponse = requestZcl(clusterName, "read", zcl::frame::Type::GLOBAL, zcl::frame::Direction::CLIENT_TO_SERVER, DataBuilder().add(attributeId).build());
         ZCLFrameResponse readZclFrameResponse(readResponse.getDataBuffer("data"));
         return readZclFrameResponse;
     }catch(const std::exception& e){
         LOG("ERROR - Failed to read attribute %d. %s", attributeId, e.what());
         throw;
     }
-}
-ZCLFrameResponse EndPoint::readAttribute(std::string attributeName) {
-    return readAttribute(zcl::cluster::CLUSTERS.at("genBasic").attributes.at(attributeName).ID);
 }
 
 // requestZcl은 EndPoint cluster에 zclCommand를 보내는 메소드.
@@ -59,7 +59,7 @@ void EndPoint::readGenBasic() {
     for(const std::string& attributeName : attributeNames) {
         uint16_t targetAttrId = targetCluster.attributes.at(attributeName).ID;
         try{
-            ZCLFrameResponse res = readAttribute(targetAttrId);
+            ZCLFrameResponse res = readAttribute("genBasic", targetAttrId);
             for(std::map<std::string, std::vector<uint8_t>> paramMap : res.getParsedPayload_global()) {
                 // "readRsp" 응답임.
                 uint16_t attrId = utils::toUint16(paramMap.at("attrId"));
@@ -592,3 +592,33 @@ void EndPoint::defaultResponse(std::string clusterName, std::string commandName,
     option.frameTransactionNumber = frameTransactionNumber;
     requestZcl(clusterName, "defaultRsp", zcl::frame::Type::GLOBAL, direction, dataBuilder.build(), option);
 }   
+
+// 모든 cluster의 Attribute 읽어오기.
+void EndPoint::readAllAttributes() {
+    // in cluster
+    for(uint16_t inputClusterId : inputClusters){
+        try{
+            std::string inputClusterName = getClusterName(inputClusterId);
+            for(const auto& [attrName, value] : zcl::cluster::CLUSTERS.at(inputClusterName).attributes){
+                ZCLFrameResponse readRspZclFrame = readAttribute(inputClusterName, value.ID);
+                for(std::map<std::string, std::vector<uint8_t>> paramMap : readRspZclFrame.getParsedPayload_global()) {
+                    // "readRsp" 응답임.
+                    uint8_t status = paramMap.at("status")[0];
+                    if(status == zcl::Status::SUCCESS){
+                        uint16_t attrId = utils::toUint16(paramMap.at("attrId"));
+                        uint8_t dataType = paramMap.at("dataType")[0];
+                        std::vector<uint8_t> attrData = paramMap.at("attrData");
+                        updateClusterAttribute(inputClusterName, attrId, attrData);
+                        LOG("FOR TEST : clusterName: %s, attribute: %s(%d), status: %d, dataType: %d, attrData: %s", inputClusterName.c_str(), attrName.c_str(), attrId, status, paramMap.at("dataType")[0], utils::hexString(paramMap.at("attrData")).c_str());
+                    }
+                }
+            }
+        }catch(const std::exception& e){
+            LOG("Failed to read clusterId(%d) attributes. error: %s", inputClusterId, e.what());
+        }
+    }
+    // out cluster
+    for(uint16_t outputClusterId : outputClusters){
+        
+    }
+}
