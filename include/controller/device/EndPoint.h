@@ -65,6 +65,8 @@ public:
     void readResponse(std::string clusterName, ZCLFrameResponse readReqZclFrame);
     void defaultResponse(std::string clusterName, std::string commandName, zcl::Status status, zcl::frame::Direction direction, uint8_t frameTransactionNumber);
 
+    void readAllAttributes();
+
     // Specific cluster command.
     MTResponse requestCommand(std::string clusterName, std::string commandName, std::vector<uint8_t> payload, bool disableDefaultResponse, std::optional<uint16_t> manufacturerID = std::nullopt);
 
@@ -102,8 +104,8 @@ private:
     std::string getAttributeName(uint16_t clusterId, uint16_t attributeId);
     std::string getAttributeName(std::string clusterName, uint16_t attributeId);
     
-    ZCLFrameResponse readAttribute(std::string attributeName);
-    ZCLFrameResponse readAttribute(uint16_t attributeId);
+    ZCLFrameResponse readAttribute(uint16_t clusterId, uint16_t attributeId);
+    ZCLFrameResponse readAttribute(std::string clusterName, uint16_t attributeId);
     
     
 

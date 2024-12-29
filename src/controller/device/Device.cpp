@@ -88,24 +88,7 @@ void Device::interviewInternal() {
         // Tuya 엔드 디바이스가 페어링할 시간을 줍니다. 그렇지 않으면 즉시 연결이 끊어집니다.
         LOG("Interview - Detected Tuya end device, waiting 10 seconds...");
         sleep(10);
-    }else if (manufacturerID == 0 || manufacturerID == 4098) {
-        // 잠재적인 Tuya 장치로, 일부는 빨리 슬립모드로 들어가므로 modelId와 manufacturerName을 빠르게 읽어야 함
-        // 장치가 응답하는 경우 endpoint와 modelID/manufacturerName가 controller.onZclOrRawData()에서 설정됨
-        LOG("Interview - Detected potential Tuya end device, reading modelID and manufacturerName...");
-        // TODO [interview] : 아래의 herdsman 코드 참고해서 구현 필요.
-        //     try {
-        //         const endpoint = Endpoint.create(1, undefined, undefined, [], [], this.networkAddress, this.ieeeAddr);
-        //         const result = await endpoint.read('genBasic', ['modelId', 'manufacturerName'], {sendPolicy: 'immediate'});
-
-        //         for (const key in result) {
-        //             Device.ReportablePropertiesMapping[key].set(result[key], this);
-        //         }
-        //     } catch (error) {
-        //         /* istanbul ignore next */
-        //         logger.debug(`Interview - Tuya read modelID and manufacturerName failed (${error})`, NS);
-        //     }
     }
-
     /** 2) End point. **/
     LOG("Interview - request active endpoints for device %llx", ieeeAddr);
     // Xiaomi, Aqara, Opple 장치는 첫 번째 active endpoints 요청에 응답하지 않으므로 2번 시도합니다.
@@ -144,6 +127,12 @@ void Device::interviewInternal() {
             LOG("Interview - bind poll control. %llx, endpoint %d", ieeeAddr, ep->endpointID);
             // TODO [PollCtrl] : herdsman code 의 bindPollControl 참고해서 구현 필요.
         }
+    }
+
+    for(std::unique_ptr<EndPoint>& ep : endpoints) {
+        // Device의 database가 없으니 모든 Attribute 를 read 해서 읽어온다.
+        // 불필요한 read 요청이 발생하지만 interview 시점에만 하니까 문제 없을 것 같다.
+        ep->readAllAttributes();
     }
 }
 
