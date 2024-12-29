@@ -66,8 +66,6 @@ private:
 
     std::map<std::string, CallbackType> callbackMap;
 
-    bool isZdoResponse(const std::string& command);
-
 };
 
 #endif // ZIGBEE_ADAPTER_H

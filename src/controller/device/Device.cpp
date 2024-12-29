@@ -17,7 +17,10 @@ void Device::setAdapter(ZigbeeAdapter* adapter) {
 }
 
 void Device::setNetworkAddress(const uint16_t& networkAddress) {
-    this->networkAddress = networkAddress;
+    if(this->networkAddress != networkAddress){
+        LOG("Device %llx network address changed from %d to %d", ieeeAddr, this->networkAddress, networkAddress);
+        this->networkAddress = networkAddress;
+    }
 }
 
 void Device::setLinkQuality(const uint8_t& linkQuality) {
