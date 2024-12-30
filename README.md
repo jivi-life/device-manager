@@ -1,11 +1,21 @@
-DeviceManager 재구성 v0.1
-- 재구성, 재구현하는 이유.
-  - 기존 Zigbee2MQTT를 사용하는 방식에서 TI 칩셋(일단은 CC2652P)에서 제공하는 z-stack, znp(zigbee network protocol)를 사용하여 직접 구현.
-  - Go를 사용하지 않는다. C++을 사용하여 구현한다. Matter SDK가 C++로 기본 제공되고 있기 때문(Python도 있으나 C++을 포기할 이유는 없음)
-  - Zigbee에서 사용하는 Device를 Cluster 단위로 구분하여 제어, 관리하는 개념이 Matter에서도 이어지기 때문에 Zigbee를 직접 구현하여 Cluster를 다루게되면 Matter Device와 Zigbee Device의 통합이 수월 할 것으로 예상됨.
+# DeviceManager v0.1
+### 프로젝트 목적
+DeviceManager는 기존의 Zigbee2MQTT 방식을 대체하여 TI CC2652P 칩셋에서 제공하는 Z-Stack 및 ZNP(Zigbee Network Protocol)를 활용해 Zigbee 네트워크를 직접 구현합니다. 이는 다음과 같은 이유에서 중요한 의미를 가집니다.
 
-- v0.1 의 목표
-  - Zigbee Coordinator 기능 구현.
+- C++ 활용: Matter SDK가 C++을 기본으로 제공하기 때문에, Python 대신 C++로 구현하여 Matter와 Zigbee 통합에 유리한 구조를 마련합니다.
+- 클러스터 기반 관리: Zigbee와 Matter 모두 클러스터 기반으로 디바이스를 제어 및 관리합니다. Zigbee 클러스터의 직접 구현 경험은 Matter 디바이스와의 통합에 핵심적인 역할을 할 것으로 예상됩니다.
+
+### v0.1 목표
+첫 번째 버전(v0.1)은 기본적인 Zigbee 코디네이터 기능을 구현하는 데 초점을 맞춥니다.
+#### 주요 목표
+1. Zigbee 코디네이터 구현
+    - 네트워크 형성 및 디바이스 관리.
+    - 메시지 송수신을 포함한 기본적인 Zigbee 기능.
+2. 참고 소스 활용
+    - [zigbee-herdsman](https://github.com/Koenkk/zigbee-herdsman) 오픈소스를 참고하여 효율적인 구현 방향 설정.
+3. 기본 기능 구현
+    - 모든 기능을 한 번에 구현하기보다, 안정적인 워크플로우를 우선적으로 구축하고 이를 기반으로 확장 및 고도화.
+    - 초기 단계에서는 기본적인 동작과 안정성을 검증하는 데 초점을 맞춤.
 
 ---
 
