@@ -11,6 +11,10 @@ EndPoint::EndPoint(ZigbeeAdapter* adapter, uint8_t id, uint16_t deviceNetworkAdd
     pendingRequests = std::queue<int>();
 }
 
+uint8_t EndPoint::getEndpointID() const {
+    return endpointID;
+}
+
 void EndPoint::updateSimpleDescriptor() {
     //"simpleDescReq" 요청은 "simpleDescRsp" 응답을 받는다.
     MTResponse response = adapter->requestZDO("simpleDescReq", DataBuilder().add(deviceNetworkAddress).add(deviceNetworkAddress).add(endpointID).build());
@@ -477,10 +481,9 @@ std::string EndPoint::getAttributeName(std::string clusterName, uint16_t attribu
 }
 
 // specific cluster command 요청.
-MTResponse EndPoint::requestCommand(std::string clusterName, std::string commandName, std::vector<uint8_t> payload, bool disableDefaultResponse, std::optional<uint16_t> manufacturerID) {
+MTResponse EndPoint::requestCommand(std::string clusterName, std::string commandName, std::vector<uint8_t> payload, bool disableDefaultResponse) {
     zcl::requestZclOption option;
     option.disableDefaultResponse = disableDefaultResponse;
-    if(manufacturerID.has_value()) option.manufacturerID = manufacturerID.value();
     return requestZcl(clusterName, commandName, zcl::frame::Type::SPECIFIC, zcl::frame::Direction::SERVER_TO_CLIENT, payload, option);
 }
 

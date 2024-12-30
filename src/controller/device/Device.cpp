@@ -110,21 +110,21 @@ void Device::interviewInternal() {
     for(std::unique_ptr<EndPoint>& ep : endpoints) {
         ep->updateSimpleDescriptor();
         if(ep->isSupportInputCluster("genBasic")) {
-            LOG("Interview - read genBasic attributes. %llx, endpoint %d", ieeeAddr, ep->endpointID);
+            LOG("Interview - read genBasic attributes. %llx, endpoint %d", ieeeAddr, ep->getEndpointID());
             ep->readGenBasic();
             updateDeviceData(*ep);
         }
 
         // Enroll IAS device : 보안 및 안전 관련 장치를 지원하기 위해 설계된 클러스터
         if(ep->isSupportInputCluster("ssIasZone")) {
-            LOG("Interview - enroll IAS device. %llx, endpoint %d", ieeeAddr, ep->endpointID);
+            LOG("Interview - enroll IAS device. %llx, endpoint %d", ieeeAddr, ep->getEndpointID());
             // TODO [IasZone] : herdsman code 의 enrollIASDevice 참고해서 구현 필요.
         }
     }
     // Bind poll control : 에너지 효율적인 네트워크 동작을 지원하기 위해 설계된 클러스터, 폴링 간격 등을 설정하는 클러스터
     for(std::unique_ptr<EndPoint>& ep : endpoints) {
         if(ep->isSupportInputCluster("genPollCtrl")) {
-            LOG("Interview - bind poll control. %llx, endpoint %d", ieeeAddr, ep->endpointID);
+            LOG("Interview - bind poll control. %llx, endpoint %d", ieeeAddr, ep->getEndpointID());
             // TODO [PollCtrl] : herdsman code 의 bindPollControl 참고해서 구현 필요.
         }
     }
@@ -178,7 +178,7 @@ void Device::requestActiveEndpoints() {
             EndPoint* ep = it->get();
             bool found = false;
             for (const uint8_t& activeEp : activeEndpoints) {
-                if (ep->endpointID == activeEp) {
+                if (ep->getEndpointID() == activeEp) {
                     found = true;
                     break;
                 }
@@ -194,14 +194,14 @@ void Device::requestActiveEndpoints() {
 
 bool Device::hasEndpoint(uint8_t endpointID) {
     for (std::unique_ptr<EndPoint>& ep : endpoints) {
-        if (ep->endpointID == endpointID) return true;
+        if (ep->getEndpointID() == endpointID) return true;
     }
     return false;
 }
 
 EndPoint* Device::getEndpoint(const uint8_t& endpointID) {
     for (std::unique_ptr<EndPoint>& ep : endpoints) {
-        if (ep->endpointID == endpointID) return ep.get();
+        if (ep->getEndpointID() == endpointID) return ep.get();
     }
     return nullptr;
 }
@@ -268,7 +268,7 @@ void Device::onZclData(const MTResponse& response) {
     if(zclFrameResponse.getFrameType() == zcl::frame::Type::SPECIFIC && zclFrameResponse.getCommandName() == "enrollReq"){
         LOG("IAS - %llx responding to enroll response", ieeeAddr);
         std::vector<uint8_t> payload = DataBuilder().add(0).add(23).build();
-        endpoint->requestCommand("ssIasZone", "enrollRsp", payload, true, this->manufacturerID);
+        endpoint->requestCommand("ssIasZone", "enrollRsp", payload);
     }
 
     // Reponse to read requests
@@ -350,7 +350,7 @@ void Device::updateDeviceData(const EndPoint& endpoint) {
 std::vector<uint8_t> Device::getEndpointIds() {
     std::vector<uint8_t> endpointIds;
     for(const std::unique_ptr<EndPoint>& ep : endpoints) {
-        endpointIds.push_back(ep->endpointID);
+        endpointIds.push_back(ep->getEndpointID());
     }
     return endpointIds;
 }

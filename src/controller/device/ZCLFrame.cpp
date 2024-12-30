@@ -18,6 +18,7 @@ ZCLFrame::ZCLFrame(std::string clusterName, std::string commandName, zcl::frame:
 , direction(direction)
 , requestData(data)
 {
+    // Vaild data check.
     if(frameType == zcl::frame::Type::GLOBAL){
         // 모든 Cluster 에 사용하는 command.
         if(zcl::cluster::GLOBALCOMMANDS.find(commandName) == zcl::cluster::GLOBALCOMMANDS.end()) {
@@ -35,25 +36,35 @@ ZCLFrame::ZCLFrame(std::string clusterName, std::string commandName, zcl::frame:
             return;
         }
 
+        // 요청 방향에 따라 commandDefinition 설정.
         if(direction == zcl::frame::Direction::CLIENT_TO_SERVER){
             this->commandDefinition = zcl::cluster::CLUSTERS.at(clusterName).commands.at(commandName);
         }else{
             this->commandDefinition = zcl::cluster::CLUSTERS.at(clusterName).commandsResponse.at(commandName);
         }
+
+        // cluster 제조사 코드 설정. (없으면 nullopt임)
+        this->manufacturerCode = zcl::cluster::CLUSTERS.at(clusterName).manufacturerCode;
     }
 
-    this->disableDefaultResponse = option.disableDefaultResponse;
-    this->manufacturerCode = option.manufacturerID;
-    if(this->manufacturerCode.has_value() && this->manufacturerCode.value() == zcl::cluster::CLUSTERS.at(clusterName).manufacturerCode) {
+    // manufacturerSpecific 설정.
+    if(this->manufacturerCode.has_value()) {
         this->manufacturerSpecific = true;
     }else {
         this->manufacturerSpecific = false;
     }
+
+    // disableDefaultResponse 설정.
+    this->disableDefaultResponse = option.disableDefaultResponse;
+
+    // transactionSequenceNumber 설정.
     if(option.frameTransactionNumber.has_value()){
         this->transactionSequenceNumber = option.frameTransactionNumber.value();
     }else{
         this->transactionSequenceNumber = getNextZclFrameTransactionId();
     }
+
+    // commandIdentifier 설정.
     this->commandIdentifier = commandDefinition.ID;
 
     createRequestHeader();
