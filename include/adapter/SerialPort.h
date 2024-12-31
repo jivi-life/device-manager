@@ -24,7 +24,7 @@
 
 class SerialPort {
 public:
-    SerialPort(const std::string& portName, unsigned int baudRate);
+    SerialPort(const std::string& portName);
     ~SerialPort();
 
     bool open();
@@ -42,7 +42,6 @@ public:
 
 private:
     std::string portName;
-    unsigned int baudRate;
     int fileDescriptor;
 
     // SerialPort로 들어온 데이터를 읽는 쓰레드용 변수들
