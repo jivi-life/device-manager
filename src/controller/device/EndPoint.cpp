@@ -11,6 +11,10 @@ EndPoint::EndPoint(ZigbeeAdapter* adapter, uint8_t id, uint16_t deviceNetworkAdd
     pendingRequests = std::queue<int>();
 }
 
+uint8_t EndPoint::getEndpointID() const {
+    return endpointID;
+}
+
 void EndPoint::updateSimpleDescriptor() {
     //"simpleDescReq" 요청은 "simpleDescRsp" 응답을 받는다.
     MTResponse response = adapter->requestZDO("simpleDescReq", DataBuilder().add(deviceNetworkAddress).add(deviceNetworkAddress).add(endpointID).build());
@@ -48,9 +52,12 @@ ZCLFrameResponse EndPoint::readAttribute(std::string clusterName, uint16_t attri
 // ZCL 프레임 요청 => AF-dataRequest 요청 => AF-incomingMsg 응답
 MTResponse EndPoint::requestZcl(std::string clusterName, std::string commandName, zcl::frame::Type frameType, zcl::frame::Direction direction, std::vector<uint8_t> zclFramePayload, zcl::requestZclOption option) {
     ZCLFrame zclCommand(clusterName, commandName, frameType, direction, zclFramePayload, option);
-    
-    // return MTResponse(AF-incomingMsg 응답)
-    return adapter->sendZclFrameToEndpoint(deviceNetworkAddress, endpointID, 0, zcl::cluster::CLUSTERS.at(clusterName).ID, zclCommand);
+    if(zclCommand.isValid()){
+        return adapter->sendZclFrameToEndpoint(deviceNetworkAddress, endpointID, 0, zcl::cluster::CLUSTERS.at(clusterName).ID, zclCommand);
+    }else{
+        ERROR("Invalid ZCLFrame: %s %s %d %d %s", clusterName.c_str(), commandName.c_str(), static_cast<int>(frameType), static_cast<int>(direction), utils::hexString(zclFramePayload).c_str());
+        throw std::runtime_error("Invalid ZCLFrame");
+    }
 }
 
 void EndPoint::readGenBasic() {
@@ -477,11 +484,10 @@ std::string EndPoint::getAttributeName(std::string clusterName, uint16_t attribu
 }
 
 // specific cluster command 요청.
-MTResponse EndPoint::requestCommand(std::string clusterName, std::string commandName, std::vector<uint8_t> payload, bool disableDefaultResponse, std::optional<uint16_t> manufacturerID) {
+MTResponse EndPoint::requestCommand(std::string clusterName, std::string commandName, std::vector<uint8_t> payload, zcl::frame::Direction direction, bool disableDefaultResponse) {
     zcl::requestZclOption option;
     option.disableDefaultResponse = disableDefaultResponse;
-    if(manufacturerID.has_value()) option.manufacturerID = manufacturerID.value();
-    return requestZcl(clusterName, commandName, zcl::frame::Type::SPECIFIC, zcl::frame::Direction::SERVER_TO_CLIENT, payload, option);
+    return requestZcl(clusterName, commandName, zcl::frame::Type::SPECIFIC, direction, payload, option);
 }
 
 bool EndPoint::hasCluster(std::string clusterName) const {

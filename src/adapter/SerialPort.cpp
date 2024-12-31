@@ -1,9 +1,9 @@
 #include "adapter/SerialPort.h"
 
-SerialPort::SerialPort(const std::string& portName, unsigned int baudRate) 
-    : portName(portName), baudRate(baudRate), fileDescriptor(-1) 
+SerialPort::SerialPort(const std::string& portName) 
+    : portName(portName), fileDescriptor(-1) 
 {
-    LOG("SerialPort Created. Port: %s, Baudrate: %d", portName.c_str(), baudRate);
+    LOG("SerialPort Created. Port: %s", portName.c_str());
 }
 
 SerialPort::~SerialPort() {
@@ -35,9 +35,11 @@ bool SerialPort::open() {
         LOG("Error from tcgetattr: %s", strerror(errno));
         return false;
     }
+    
+    tcflush(fileDescriptor, TCIOFLUSH); // 시작 전 남아있는 데이터 플러시.
 
-    cfsetospeed(&tty, baudRate);
-    cfsetispeed(&tty, baudRate);
+    cfsetospeed(&tty, B115200);
+    cfsetispeed(&tty, B115200);
 
     tty.c_iflag &= ~IGNBRK;
     tty.c_iflag &= ~(IXON | IXOFF | IXANY);
@@ -300,15 +302,15 @@ bool SerialPort::respondToZclSyncRead(const std::vector<uint8_t>& responseData) 
         {"data", ParameterType::BUFFER},
         */
         
-        uint16_t groupId = cbResponse.getDataUint16("groupid");
+        // uint16_t groupId = cbResponse.getDataUint16("groupid");
         uint16_t clusterId = cbResponse.getDataUint16("clusterid");
         // TODO : "incomingMsgExt"의 IEEEADDR 경우에 대한 처리 필요. 현재 "incomingMsgExt"로 들어오면 에러 발생하는 상황.
         uint16_t srcAddr = cbResponse.getDataUint16("srcaddr");
         uint8_t endpoint = cbResponse.getDataUint8("srcendpoint");
-        uint8_t dstEndpoint = cbResponse.getDataUint8("dstendpoint");
-        uint8_t linkQuality = cbResponse.getDataUint8("linkquality");
-        bool wasBroadcast = cbResponse.getDataUint8("wasbroadcast") == 1;
-        uint16_t len = cbResponse.getCommand() == "incomingMsg" ? cbResponse.getDataUint8("len") : cbResponse.getDataUint16("len");
+        // uint8_t dstEndpoint = cbResponse.getDataUint8("dstendpoint");
+        // uint8_t linkQuality = cbResponse.getDataUint8("linkquality");
+        // bool wasBroadcast = cbResponse.getDataUint8("wasbroadcast") == 1;
+        // uint16_t len = cbResponse.getCommand() == "incomingMsg" ? cbResponse.getDataUint8("len") : cbResponse.getDataUint16("len");
         std::vector<uint8_t> zclFrameRawData = cbResponse.getDataBuffer("data");
         ZCLFrameResponse zclFrameData(zclFrameRawData, false);
         zcl::ZclRequestResponseMap zclResponseMap = {

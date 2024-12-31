@@ -23,34 +23,39 @@ Device* DeviceController::addDevice(const controller::DeviceType& type, const ui
     return devices.at(ieeeAddr).get();
 }
 
-bool DeviceController::removeDevice(const uint32_t& deviceId) {
-    Device* rmDevice = getDeviceByID(deviceId);
+bool DeviceController::removeDevice(const uint16_t& networkAddress) {
+    Device* rmDevice = getDevice(networkAddress);
     if(rmDevice == nullptr) {
-        LOG("No device found to remove.(Device ID) %d", deviceId);
+        LOG("No device found to remove.(Network Address) %d", networkAddress);
         return true;
     }
 
-    return removeDevice(rmDevice->getIEEEAddress());
+    return removeDeviceInternal(networkAddress, rmDevice->getIEEEAddress());
 }
 
 bool DeviceController::removeDevice(const uint64_t& ieeeAddr) {
-    Device* rmDevice = getDeviceByIEEEAddr(ieeeAddr);
+    Device* rmDevice = getDevice(ieeeAddr);
     if(rmDevice == nullptr) {
         LOG("No device found to remove.(IEEE Address) %llx", ieeeAddr);
         return true;
     }
+    return removeDeviceInternal(rmDevice->getNetworkAddress(), ieeeAddr);
+}
 
+bool DeviceController::removeDeviceInternal(uint16_t networkAddress, uint64_t ieeeAddr) {
     // "mgmtLeaveReq"는 "mgmtLeaveRsp"응답을 받는다.
-    MTResponse removeResponse = adapter->requestZDO("mgmtLeaveReq", DataBuilder().add(rmDevice->getNetworkAddress()).add(ieeeAddr).add(0x00).build());
+    MTResponse removeResponse = adapter->requestZDO("mgmtLeaveReq", DataBuilder().add(networkAddress).add(ieeeAddr).add(0x00).build());
     
     bool rtn = false;
-    if(removeResponse.getDataInt8("status") == 0) rtn = true;
-    LOG("removeDevice Response: %s", rtn ? "success" : "failed");
-    if(rtn) {
+    if(removeResponse.getDataInt8("status") == zstack::zdo::Status::SUCCESS){
         // TODO [dbus]: 디바이스 삭제 후 다른 프로그램에 알림 필요.(DBus send)
         devices.erase(ieeeAddr);
+        return true;
+    }else{
+        LOG("remove device failed. status: %d", removeResponse.getDataInt8("status"));
+        return false;
     }
-    return rtn;
+
     // TODO [GreenPower] : GreenPower 인 경우. 아래 herdsman code 참고해서 구현 필요.
     // if (this._type === 'GreenPower') {
     //     const payload = {
@@ -79,31 +84,28 @@ Device* DeviceController::getCoordinator() {
     return nullptr;
 }
 
-Device* DeviceController::getDeviceByIEEEAddr(const uint64_t& ieeeAddr) {
-    if(isDeviceExist(ieeeAddr)) return devices.at(ieeeAddr).get();
+Device* DeviceController::getDevice(const uint64_t& ieeeAddr) {
+    if(hasDevice(ieeeAddr)) return devices.at(ieeeAddr).get();
     return nullptr;
 }
 
-Device* DeviceController::getDeviceByNwkAddr(const uint16_t& networkAddress) {
+Device* DeviceController::getDevice(const uint16_t& networkAddress) {
     for(auto& devicePair : devices){
         if(devicePair.second->getNetworkAddress() == networkAddress) return devicePair.second.get();
     }
     return nullptr;
 }
 
-bool DeviceController::isDeviceExist(const uint64_t& ieeeAddr) {
+bool DeviceController::hasDevice(const uint16_t& networkAddress) {
+    for(const auto& [ieeeAddr, device] : devices){
+        if(device->getNetworkAddress() == networkAddress) return true;
+    }
+    return false;
+}
+bool DeviceController::hasDevice(const uint64_t& ieeeAddr) {
     return devices.find(ieeeAddr) != devices.end();
 }
 
-Device* DeviceController::getDeviceByID(const uint32_t& deviceId) {
-    for (auto& devicePair : devices) {
-        if (devicePair.second->getID() == deviceId) {
-            return devicePair.second.get();
-        }
-    }
-    return nullptr;
-}
-
 void DeviceController::updateDeviceNetworkAddress(const uint64_t& ieeeAddr, const uint16_t& networkAddress) {
-    if(isDeviceExist(ieeeAddr)) devices.at(ieeeAddr)->setNetworkAddress(networkAddress);
+    if(hasDevice(ieeeAddr)) devices.at(ieeeAddr)->setNetworkAddress(networkAddress);
 }

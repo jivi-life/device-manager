@@ -45,6 +45,7 @@ public:
         return *this;
     }
 
+    // TODO : int8 ~ int64 용 함수도 추가 필요. 아래의 'int value' 입력 받아 길이 확인 후 잘라서 넣는 함수는 따로 빼야 됨. addSmart(int value)? 같이?(사용하기 불편해질듯)
     DataBuilder& add(int value) {
         if(value < 0) {
             throw std::runtime_error("Negative value is not allowed.");

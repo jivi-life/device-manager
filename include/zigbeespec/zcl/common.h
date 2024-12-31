@@ -8,7 +8,6 @@
 #include "zigbeespec/zcl/frame.h"
 namespace zcl{
     struct requestZclOption {
-        std::optional<uint16_t> manufacturerID = std::nullopt;
         std::optional<uint8_t> frameTransactionNumber = std::nullopt;
         bool disableDefaultResponse = true;
     };

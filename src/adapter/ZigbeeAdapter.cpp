@@ -5,7 +5,7 @@ std::mutex ZigbeeAdapter::transIdMutex;
 
 ZigbeeAdapter::ZigbeeAdapter() {
     // Constructor implementation
-    serialPort = new SerialPort("/dev/ttyACM0", 115200);
+    serialPort = new SerialPort("/dev/ttyACM0");
     znp = new ZigbeeNetworkProcessor(serialPort);
     nvAdapter = new ZigbeeAdapterNV(znp);
 }
@@ -154,7 +154,8 @@ void ZigbeeAdapter::beginStartup() {
         if(responseDeviceInfo.getDataUint8("devicestate") != zstack::DeviceStates::ZB_COORD){
             LOG("starting adapter as coordinator");
             std::future<MTResponse> futureRes = znp->beginSyncRead(zstack::Subsystem::ZDO, "stateChangeInd", 60);
-            znp->requestNoReply(zstack::Subsystem::ZDO, "startupFromApp", {100});
+            uint16_t startDelay = 100;
+            znp->requestNoReply(zstack::Subsystem::ZDO, "startupFromApp", DataBuilder().add(startDelay).build());
             MTResponse responseStartup = futureRes.get();
             LOG("adapter successfully started in coordinator mode. (%d)", responseStartup.getDataUint8("state"));
         }else{
