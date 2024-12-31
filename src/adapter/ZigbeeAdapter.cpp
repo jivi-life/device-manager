@@ -5,7 +5,7 @@ std::mutex ZigbeeAdapter::transIdMutex;
 
 ZigbeeAdapter::ZigbeeAdapter() {
     // Constructor implementation
-    serialPort = new SerialPort("/dev/ttyACM0", 115200);
+    serialPort = new SerialPort("/dev/ttyACM0");
     znp = new ZigbeeNetworkProcessor(serialPort);
     nvAdapter = new ZigbeeAdapterNV(znp);
 }
@@ -52,7 +52,7 @@ bool ZigbeeAdapter::start() {
         beginStartup();
     }else{
         LOG("Not BeingStartUp"); // 처음 시작이거나 backup 적용이 필요??
-        // TODO : 처음 시작 인지 Restore 시작(backup 불러오기) 인지 판단 로직 추가.
+        // TODO [backup] : 처음 시작 인지 Restore 시작(backup 불러오기) 인지 판단 로직 추가.
         StartCommissioning();
     }
 
@@ -114,7 +114,7 @@ void ZigbeeAdapter::StartCommissioning() {
     /* validate provisioned PAN ID */
     MTResponse responseNwkInfo = znp->requestWithReply(zstack::Subsystem::ZDO, "extNwkInfo", {});
     if(responseNwkInfo.isValid()){
-        // TODO : 설정된 panid(아래의 panid)와 설정했던 panid(backup 파일의 panid 또는 새로 설정한 panid) 체크 로직 추가
+        // TODO [backup] : 설정된 panid(아래의 panid)와 설정했던 panid(backup 파일의 panid 또는 새로 설정한 panid) 체크 로직 추가
         LOG("panid: %d", responseNwkInfo.getDataUint16("panid"));
         LOG("extendedpanid: %d", responseNwkInfo.getDataIEEEAddr("extendedpanid"));
         LOG("channel: %d", responseNwkInfo.getDataUint8("channel"));
@@ -138,6 +138,14 @@ void ZigbeeAdapter::ResetAdapter() {
     LOG("adapter reset successful");
 }
 
+uint64_t ZigbeeAdapter::getCoordinatorIEEE() {
+    MTResponse responseIEEE = znp->requestWithReply(zstack::Subsystem::UTIL, "getDeviceInfo", {});
+    if(responseIEEE.isValid()){
+        return responseIEEE.getDataIEEEAddr("ieeeaddr");
+    }
+    return 0;
+}
+
 void ZigbeeAdapter::beginStartup() {
     LOG("beginStartup");
     MTResponse responseDeviceInfo = znp->requestWithReply(zstack::Subsystem::UTIL, "getDeviceInfo", {});
@@ -146,7 +154,8 @@ void ZigbeeAdapter::beginStartup() {
         if(responseDeviceInfo.getDataUint8("devicestate") != zstack::DeviceStates::ZB_COORD){
             LOG("starting adapter as coordinator");
             std::future<MTResponse> futureRes = znp->beginSyncRead(zstack::Subsystem::ZDO, "stateChangeInd", 60);
-            znp->requestNoReply(zstack::Subsystem::ZDO, "startupFromApp", {100});
+            uint16_t startDelay = 100;
+            znp->requestNoReply(zstack::Subsystem::ZDO, "startupFromApp", DataBuilder().add(startDelay).build());
             MTResponse responseStartup = futureRes.get();
             LOG("adapter successfully started in coordinator mode. (%d)", responseStartup.getDataUint8("state"));
         }else{
@@ -160,9 +169,9 @@ void ZigbeeAdapter::registerEndpoints() {
     // "activeEpReq" 는 "activeEpRsp" 응답을 받는다.
     if(response.isValid()){
         std::vector<uint8_t> activeEndpoints = response.getDataListUint8("activeeplist");
-        for(const auto& endpoint : zstack::COORD_REGISTER_ENDPOINTS){
+        for(const std::vector<uint8_t>& endpoint : zstack::COORD_REGISTER_ENDPOINTS){
             bool found = false;
-            for(const auto& activeEp : activeEndpoints){
+            for(const uint8_t& activeEp : activeEndpoints){
                 if(activeEp == endpoint[0]){
                     found = true;
                     break;
@@ -170,7 +179,7 @@ void ZigbeeAdapter::registerEndpoints() {
             }
             if(!found){
                 MTResponse responseReg = znp->requestWithReply(zstack::Subsystem::AF, "register", endpoint);
-                if(responseReg.getDataUint8("status") != 0x00){
+                if(responseReg.getDataUint8("status") != zstack::ZnpCommandStatus::SUCCESS){
                     LOG("register endpoint failed: %d, endpoint data: %s", responseReg.getDataUint8("status"), utils::hexString(endpoint).c_str());
                 }
             }
@@ -189,6 +198,7 @@ void ZigbeeAdapter::addToGroup(const uint8_t& endpoint, const uint16_t& groupId)
 }
 
 void ZigbeeAdapter::receivedDataHandler(const MTResponse& response) {
+    // 데이터 유효성 검사
     if(callbackMap.empty()){
         LOG("No callback registered");
         return;
@@ -201,9 +211,7 @@ void ZigbeeAdapter::receivedDataHandler(const MTResponse& response) {
     }
 
     if(response.getSubsystem() == zstack::Subsystem::ZDO){
-        if(isZdoResponse(response.getCommand())){
-            callbackMap["zdoResponse"](response);
-        }
+        callbackMap["zdoResponse"](response);
 
         if(response.getCommand() == "tcDeviceInd"){
             callbackMap["deviceJoined"](response);
@@ -238,13 +246,6 @@ void ZigbeeAdapter::receivedDataHandler(const MTResponse& response) {
             //         debouncer();
             //     }
             // }
-        }else if(response.getCommand() == "concentratorIndCb"){
-            // 일부 라우터들은 단축 주소가 변경될 수 있으며 이 변경 알림이 코디네이터에서 
-            // 누락될 수 있습니다. 이는 정전이나 기타 서비스 중단이 있을 때 발생할 수 있습니다.
-            // 추가 알림을 보내지 않아 장치가 오프라인 상태가 될 수 있습니다. 하지만 이러한
-            // 장치들은 대신 단축 주소와 긴 주소를 모두 포함하는 Concentrator Indicator 
-            // Callback 명령을 보낼 수 있어 우리가 매핑을 업데이트할 수 있게 합니다.
-            callbackMap["zdoResponse"](response);
         }else if(response.getCommand() == "leaveInd"){
             if(response.getDataUint8("rejoin") == 0){
                 callbackMap["deviceLeave"](response);
@@ -263,16 +264,6 @@ void ZigbeeAdapter::setCallback(std::string command, CallbackType callback) {
     }else{
         LOG("Callback for command already exists: %s", command.c_str());
     }
-}
-
-bool ZigbeeAdapter::isZdoResponse(const std::string& command) {
-    // ZDO_CALLBACK의 value들 중에서 command와 일치하는 것이 있는지 확인
-    for(const auto& pair : zstack::ZDO_CALLBACK) {
-        if(pair.second == command) {
-            return true;
-        }
-    }
-    return false;
 }
 
 MTResponse ZigbeeAdapter::requestZDO(std::string command, const std::vector<uint8_t>& data) {
@@ -347,7 +338,7 @@ MTResponse ZigbeeAdapter::sendZclFrameToEndpoint(uint16_t deviceNwkAddr, uint8_t
             if(recoverableErrors.contains(dataConfirmError) == false && retryCount > 3){
                 /* 5-1-1. dataConfirm 응답 오류. retry 안함 */
                 LOG("Unrecoverable error or retry count exceeded(%d). device=%d, endpoint=%d, clusterId=%d, error=%d", retryCount, deviceNwkAddr, destEndpoint, clusterId, dataConfirmError);
-                // throw std::runtime_error("dataConfirm error: Unrecoverable error"); // TODO : throw할지 말지..
+                // throw std::runtime_error("dataConfirm error: Unrecoverable error"); // TODO [검토] : throw할지 말지..
                 return dataConfirmResponse;
             }else{
                 /* 5-1-2. dataConfirm 응답 오류. retry 함 */

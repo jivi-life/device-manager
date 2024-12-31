@@ -40,6 +40,47 @@ public:
     EndPoint(ZigbeeAdapter* adapter, uint8_t id, uint16_t deviceNetworkAddress, uint64_t deviceIeeeAddress, std::optional<uint16_t> manufacturerID);
     ~EndPoint() = default;
 
+    uint8_t getEndpointID() const;
+
+    void updateSimpleDescriptor();
+    bool isSupportInputCluster(std::string clusterName);
+
+    // Global cluster command.
+    void readGenBasic();
+    void readResponse(std::string clusterName, ZCLFrameResponse readReqZclFrame);
+    void defaultResponse(std::string clusterName, std::string commandName, zcl::Status status, zcl::frame::Direction direction, uint8_t frameTransactionNumber);
+
+    void readAllAttributes();
+
+    // Specific cluster command.
+    MTResponse requestCommand(std::string clusterName, std::string commandName, std::vector<uint8_t> payload, zcl::frame::Direction direction = zcl::frame::Direction::CLIENT_TO_SERVER, bool disableDefaultResponse = true);
+
+    // clusters 변수 업데이트 용
+    void updateClusterAttribute(uint16_t clusterId, uint16_t attributeId, std::vector<uint8_t> attributeData);
+    void updateClusterAttribute(uint16_t clusterId, std::string attributeName, std::vector<uint8_t> attributeData);
+    void updateClusterAttribute(std::string clusterName, uint16_t attributeId, std::vector<uint8_t> attributeData);
+    void updateClusterAttribute(std::string clusterName, std::string attributeName, std::vector<uint8_t> attributeData);
+    
+    bool hasCluster(std::string clusterName) const;
+    bool hasAttribute(std::string clusterName, std::string attributeName) const;
+    
+    // clusters 변수를 json으로 변환하는 메소드.
+    json getClusterDataToJson() const;
+    // json을 clusters 변수로 변환하는 메소드.
+    void setJsonToClusterData(json clusterJson);
+
+    std::vector<uint8_t> getAttributeRawData(std::string clusterName, std::string attributeName) const;
+    uint8_t getAttrDataUint8(std::string clusterName, std::string attributeName) const;
+    uint16_t getAttrDataUint16(std::string clusterName, std::string attributeName) const;
+    uint32_t getAttrDataUint32(std::string clusterName, std::string attributeName) const;
+    uint64_t getAttrDataUint64(std::string clusterName, std::string attributeName) const;
+    std::string getAttrDataString(std::string clusterName, std::string attributeName) const;
+    
+    std::map<std::string, std::map<std::string, zcl::cluster::SavedAttribute>> getClusters() const;
+
+private:
+    ZigbeeAdapter* adapter;
+    
     uint8_t deviceID;
     uint16_t deviceNetworkAddress;
     uint64_t deviceIeeeAddress;
@@ -57,38 +98,6 @@ public:
     json meta;
     std::queue<int> pendingRequests;
 
-    void updateSimpleDescriptor();
-    bool isSupportInputCluster(std::string clusterName);
-
-    // Global cluster command.
-    void readGenBasic();
-    void readResponse(std::string clusterName, ZCLFrameResponse readReqZclFrame);
-    void defaultResponse(std::string clusterName, std::string commandName, zcl::Status status, zcl::frame::Direction direction, uint8_t frameTransactionNumber);
-
-    // Specific cluster command.
-    MTResponse requestCommand(std::string clusterName, std::string commandName, std::vector<uint8_t> payload, bool disableDefaultResponse, std::optional<uint16_t> manufacturerID = std::nullopt);
-
-    void updateClusterAttribute(uint16_t clusterId, uint16_t attributeId, std::vector<uint8_t> attributeData);
-    void updateClusterAttribute(uint16_t clusterId, std::string attributeName, std::vector<uint8_t> attributeData);
-    void updateClusterAttribute(std::string clusterName, uint16_t attributeId, std::vector<uint8_t> attributeData);
-    void updateClusterAttribute(std::string clusterName, std::string attributeName, std::vector<uint8_t> attributeData);
-    
-    bool hasCluster(std::string clusterName) const;
-    bool hasAttribute(std::string clusterName, std::string attributeName) const;
-    json getClusterDataJson() const;
-
-    std::vector<uint8_t> getAttributeRawData(std::string clusterName, std::string attributeName) const;
-    uint8_t getAttrDataUint8(std::string clusterName, std::string attributeName) const;
-    uint16_t getAttrDataUint16(std::string clusterName, std::string attributeName) const;
-    uint32_t getAttrDataUint32(std::string clusterName, std::string attributeName) const;
-    uint64_t getAttrDataUint64(std::string clusterName, std::string attributeName) const;
-    std::string getAttrDataString(std::string clusterName, std::string attributeName) const;
-    
-    std::map<std::string, std::map<std::string, zcl::cluster::SavedAttribute>> getClusters() const;
-
-private:
-    ZigbeeAdapter* adapter;
-
     // ZCL data request.
     MTResponse requestZcl(std::string clusterName
                         , std::string commandName
@@ -101,12 +110,13 @@ private:
     std::string getAttributeName(uint16_t clusterId, uint16_t attributeId);
     std::string getAttributeName(std::string clusterName, uint16_t attributeId);
     
-    ZCLFrameResponse readAttribute(std::string attributeName);
-    ZCLFrameResponse readAttribute(uint16_t attributeId);
+    ZCLFrameResponse readAttribute(uint16_t clusterId, uint16_t attributeId);
+    ZCLFrameResponse readAttribute(std::string clusterName, uint16_t attributeId);
     
     
 
     json getAttributeDataJson(std::string clusterName, std::string attributeName) const;
+    std::vector<uint8_t> getJsonToAttributeData(std::string clusterName, std::string attributeName, json attributeJsonData) const;
 
 };
 #endif // ENDPOINT_H

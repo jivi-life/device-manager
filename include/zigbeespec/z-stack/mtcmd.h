@@ -2879,7 +2879,6 @@ namespace zstack {
         {"mgmtLeaveReq", "mgmtLeaveRsp"}, // 52, 180
         {"mgmtPermitJoinReq", "mgmtPermitJoinRsp"}, // 54, 182
         {"mgmtNwkUpdateReq", "mgmtNwkUpdateNotify"}, // 55, 184
-        {"x1", "endDeviceAnnceInd"}, // x, 193 : 코디네이터가 하는 요청은 없고 디바이스로부터 오는 신호는 있음.
     };
 
 }

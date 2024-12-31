@@ -35,6 +35,8 @@ public:
      */
     void receivedDataHandler(const MTResponse& response);
 
+    uint64_t getCoordinatorIEEE();
+
     // SerialPort에 데이터 수신 시 호출되는 callback 등록 함수
     void registerDataHandler();
 
@@ -63,8 +65,6 @@ private:
     void addToGroup(const uint8_t& endpoint, const uint16_t& groupId);
 
     std::map<std::string, CallbackType> callbackMap;
-
-    bool isZdoResponse(const std::string& command);
 
 };
 

@@ -11,15 +11,19 @@ public:
     ~DeviceController();
 
     void setAdapter(ZigbeeAdapter* adapter);
-    Device* addDevice(const controller::DeviceType& type, const uint64_t& ieeeAddr, const uint16_t& networkAddress, const bool& interviewCompleted);
-    bool removeDevice(const uint32_t& deviceId);
+    Device* addDevice(const controller::DeviceType& type, const uint64_t& ieeeAddr, const uint16_t& networkAddress, const bool& interviewCompleted = false);
+    void updateDeviceNetworkAddress(const uint64_t& ieeeAddr, const uint16_t& networkAddress);
+    bool removeDevice(const uint16_t& networkAddress);
     bool removeDevice(const uint64_t& ieeeAddr);
-    Device* getDeviceByIEEEAddr(const uint64_t& ieeeAddr);
-    Device* getDeviceByNwkAddr(const uint16_t& networkAddress);
-    Device* getDeviceByID(const uint32_t& deviceId);
-    bool isDeviceExist(const uint64_t& ieeeAddr);
+    Device* getCoordinator();
+    Device* getDevice(const uint16_t& networkAddress);
+    Device* getDevice(const uint64_t& ieeeAddr);
+    bool hasDevice(const uint16_t& networkAddress);
+    bool hasDevice(const uint64_t& ieeeAddr);
 private:
     std::map<uint64_t, std::unique_ptr<Device>> devices;
     ZigbeeAdapter* adapter;
+
+    bool removeDeviceInternal(uint16_t networkAddress, uint64_t ieeeAddr);
 };
 #endif // DEVICE_CONTROLLER_H

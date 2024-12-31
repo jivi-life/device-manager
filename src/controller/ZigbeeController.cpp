@@ -16,9 +16,8 @@ void ZigbeeController::start() {
     LOG("Starting Zigbee Controller");
     try{
         if(adapter->start()) {
-            // TODO : (1) 채널을 설정한다면 설정한 채널과 세팅된 채널을 비교하는 로직 추가.
-            // TODO : (2) adapter를 다른 클래스에서 사용 할 수 있도록 inject 하는 코드 추가.
-            // TODO : (3) green power 'deviceJoined' 이벤트 처리 추가.
+            // TODO [backup]: 채널을 설정한다면 설정한 채널과 세팅된 채널을 비교하는 로직 추가.
+            // TODO [GreenPower] : green power 'deviceJoined' 이벤트 처리 추가.
             
             // adapter start 완료 후 adapter 사용 가능.
             deviceController.setAdapter(adapter);
@@ -35,7 +34,7 @@ void ZigbeeController::start() {
                 onZdoResponse(response);
             });
             adapter->setCallback("disconnected", [&](const MTResponse& response){
-                // TODO : "disconnected" callback은 herdsman의 emit 'close' 에서 사용되는데 검토 후 구현.
+                // TODO [검토] : "disconnected" callback은 herdsman의 emit 'close' 에서 사용되는데 검토 후 구현.
                 onAdapterDisconnected(response);
             });
             adapter->setCallback("deviceLeave", [&](const MTResponse& response){
@@ -43,6 +42,29 @@ void ZigbeeController::start() {
             });
             // adapter의 callback 등록 : SerialPort에서 adapter의 메서드를 호출하는 callback.
             adapter->registerDataHandler();
+
+            // TODO #23 : herdsman controller.ts 170 line 참고해서 구현 필요.
+
+            // coordinator 디바이스 생성.
+            Device* coordinator = deviceController.getCoordinator();
+            if(coordinator == nullptr){
+                LOG("No coordinator in database.");
+                uint64_t coordinatorIEEE = adapter->getCoordinatorIEEE();
+                if(coordinatorIEEE == 0) ERROR("Failed to get coordinator IEEE address."); // 불가능한 상황인것같은데 일단 ERROR 로그 처리.
+                // zigbee 네트워크에서 코디네이터의 network address는 0임.
+                coordinator = deviceController.addDevice(controller::DeviceType::COORDINATOR, coordinatorIEEE, 0, true);
+                coordinator->requestActiveEndpoints();
+
+                for(const uint8_t& endpointId : coordinator->getEndpointIds()){
+                    coordinator->getEndpoint(endpointId)->updateSimpleDescriptor();
+                }
+                
+                // TODO #23 : 백업에 쓰는건가?
+                // coordinator.save();
+            }
+
+            // TODO #23 : herdsman controller.ts 215 line 참고해서 구현 필요.
+
             LOG("Zigbee Controller start success");
         }else{
             LOG("Failed to start Zigbee Adapter");
@@ -57,13 +79,20 @@ void ZigbeeController::StartPermitJoin() {
     LOG("Permit Join Response: %d", response.getDataInt8("status"));
 }
 
-bool ZigbeeController::removeDevice(const uint32_t& deviceId) {
-    return deviceController.removeDevice(deviceId);
-}
-
 // FOR TEST
 void ZigbeeController::TestRequest(const int32_t& subsystem, const std::string& command, const std::vector<int32_t>& request) {
     adapter->TestRequest(static_cast<zstack::Subsystem>(subsystem), command, request);
+}
+// FOR TEST
+void ZigbeeController::TestRequestZcl(const int32_t& deviceNwkAddr, const int32_t& endpointId, const std::string& clusterName, const std::string& commandName, const std::vector<int32_t>& payload) {
+    
+    Device* testDevice = deviceController.getDevice(static_cast<uint16_t>(deviceNwkAddr));
+    if(testDevice == nullptr){
+        LOG("Device not found. %d", deviceNwkAddr);
+        return;
+    }else{
+        testDevice->TestRequestZcl(static_cast<uint8_t>(endpointId), clusterName, commandName, payload);
+    }   
 }
 
 void ZigbeeController::onDeviceJoined(const MTResponse& response) {
@@ -83,12 +112,12 @@ void ZigbeeController::onDeviceJoined(const MTResponse& response) {
 
     Device* joinedDevice;
     // 디바이스가 이미 존재하는지 확인 후 업데이트 혹은 생성.
-    if(!deviceController.isDeviceExist(IEEEAddr)){
+    if(!deviceController.hasDevice(IEEEAddr)){
         LOG("New Device Joined. %llx", IEEEAddr);
         joinedDevice = deviceController.addDevice(controller::DeviceType::UNKNOWN, IEEEAddr, networkAddr, false);
     }else{
         LOG("Device Already Exists. %llx", IEEEAddr);
-        joinedDevice = deviceController.getDeviceByIEEEAddr(IEEEAddr);
+        joinedDevice = deviceController.getDevice(IEEEAddr);
         if(joinedDevice->getNetworkAddress() != networkAddr){
             LOG("Network Address Changed. %d -> %d", joinedDevice->getNetworkAddress(), networkAddr);
             joinedDevice->setNetworkAddress(networkAddr);
@@ -96,7 +125,7 @@ void ZigbeeController::onDeviceJoined(const MTResponse& response) {
     }
     
     joinedDevice->updateLastSeen();
-    // TODO : joinedDevice의 모든 Endpoint에 처리중인 요청이 있으면 강제 완료하는 코드 추가. (endpoint-zcl request 의 queue를 사용하는 방식을 활용할 듯?)
+    // TODO [PollCtrl] : joinedDevice의 모든 Endpoint에 처리중인 요청이 있으면 강제 완료하는 코드 추가. (endpoint-zcl request 의 queue를 사용하는 방식을 활용할 듯?)
     // joinedDevice->implicitCheckin();
 
     if(joinedDevice->getInterviewCompleted() == false){
@@ -150,7 +179,7 @@ void ZigbeeController::onZclPayload(const MTResponse& response) {
         // This is handled by touchlink // TODO : touchlink 관련 로직 찾아서 구현.
         return;
     }else if (clusterId == zcl::cluster::CLUSTERS.at("greenPower").ID){
-        // TODO : 아래 herdsman 코드 참고해서 구현.(greenPower)
+        // TODO [GreenPower] : 아래 herdsman 코드 참고해서 구현.(greenPower)
         // try {
         //     // Custom clusters are not supported for Green Power since we need to parse the frame to get the device.
         //     frame = Zcl.Frame.fromBuffer(payload.clusterID, payload.header, payload.data, {});
@@ -164,7 +193,7 @@ void ZigbeeController::onZclPayload(const MTResponse& response) {
         // // lookup encapsulated gpDevice for further processing
         // device = Device.byNetworkAddress(frame.payload.srcID & 0xffff);
     }else{
-        if(response.getCommand() == "incomingMsg") device = deviceController.getDeviceByNwkAddr(deviceNwkAddr);
+        if(response.getCommand() == "incomingMsg") device = deviceController.getDevice(deviceNwkAddr);
         /**
          * 재전송된 Xiaomi 메시지의 처리.
          * 일부 Xiaomi 라우터 Device는 Xiaomi EndDevice 메시지를 재전송합니다.
@@ -206,32 +235,21 @@ void ZigbeeController::onZclPayload(const MTResponse& response) {
 
 void ZigbeeController::onZdoResponse(const MTResponse& response) {
     LOG("ZDO response: %s", utils::hexString(response.getData()).c_str());
-    // TODO : 아래 herdsman 코드 참고해서 구현.
-    // switch (clusterId) {
-    //     case Zdo.ClusterId.NETWORK_ADDRESS_RESPONSE: {
-    //         /* istanbul ignore else */
-    //         if (Zdo.Buffalo.checkStatus<typeof clusterId>(response)) {
-    //             this.onNetworkAddress(response[1]);
-    //         }
-    //         break;
-    //     }
-
-    //     case Zdo.ClusterId.IEEE_ADDRESS_RESPONSE: {
-    //         /* istanbul ignore else */
-    //         if (Zdo.Buffalo.checkStatus<typeof clusterId>(response)) {
-    //             this.onIEEEAddress(response[1]);
-    //         }
-    //         break;
-    //     }
-
-    //     case Zdo.ClusterId.END_DEVICE_ANNOUNCE: {
-    //         /* istanbul ignore else */
-    //         if (Zdo.Buffalo.checkStatus<typeof clusterId>(response)) {
-    //             this.onDeviceAnnounce(response[1]);
-    //         }
-    //         break;
-    //     }
-    // }
+    if(response.getCommand() == "nwkAddrRsp"
+    || response.getCommand() == "ieeeAddrRsp"){
+        if(response.getDataUint8("status") == zstack::zdo::Status::SUCCESS){
+            deviceController.updateDeviceNetworkAddress(response.getDataIEEEAddr("ieeeaddr"), response.getDataUint16("nwkaddr"));
+        }
+    }else if(response.getCommand() == "concentratorIndCb"){
+        // 일부 라우터들은 단축 주소가 변경될 수 있으며 이 변경 알림이 코디네이터에서 누락될 수 있습니다.
+        // 이는 정전이나 기타 서비스 중단이 있을 때 발생할 수 있습니다.
+        // 추가 알림을 보내지 않아 장치가 오프라인 상태가 될 수 있습니다.
+        // 하지만 이러한 장치들은 대신 단축 주소와 긴 주소를 모두 포함하는 Concentrator Indicator Callback 명령을 보낼 수 있어 우리가 매핑을 업데이트할 수 있게 합니다.
+        deviceController.updateDeviceNetworkAddress(response.getDataIEEEAddr("extaddr"), response.getDataUint16("srcaddr"));
+    }else if(response.getCommand() == "endDeviceAnnceInd"){
+        // device.implicitCheckin(); // TODO [PollCtrl]
+        deviceController.updateDeviceNetworkAddress(response.getDataIEEEAddr("ieeeaddr"), response.getDataUint16("nwkaddr"));
+    }
 }
 
 void ZigbeeController::onAdapterDisconnected(const MTResponse& response) {    
@@ -256,7 +274,7 @@ void ZigbeeController::onDeviceLeave(const MTResponse& response) {
 }
 
 bool ZigbeeController::isDeviceBlocked(const uint64_t& extaddr) const {
-    // TODO : block된 디바이스인지 판단하는 로직 추가.
+    // TODO [backup] : block된 디바이스인지 판단하는 로직 추가. blocked device list 를 파일로 저장해두었다가 불러와야 함. 그래서 backup으로 분류.
     return false;
 }
 
@@ -280,7 +298,7 @@ Device* ZigbeeController::identifyUnknownDevice(const uint16_t& nwkAddr) {
 
         if(addrReqResponse.getDataInt8("status") == zstack::zdo::Status::SUCCESS){
             uint64_t ieeeAddr = addrReqResponse.getDataIEEEAddr("ieeeaddr");
-            Device* device = deviceController.getDeviceByIEEEAddr(ieeeAddr);
+            Device* device = deviceController.getDevice(ieeeAddr);
             if(device != nullptr){
                 device->setNetworkAddress(nwkAddr);
                 unknownDevices.erase(nwkAddr);

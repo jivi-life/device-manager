@@ -8,7 +8,7 @@ Device::Device(controller::DeviceType type, uint64_t ieeeAddr, uint16_t networkA
 }
 
 Device::~Device() {
-    // TODO : device 백업 데이터 저장 : backup 저장 메소드 작성해서 호출 하도록.
+    // TODO [backup] : device 백업 데이터 저장을 여기서?
 }
 
 // Setters
@@ -17,7 +17,10 @@ void Device::setAdapter(ZigbeeAdapter* adapter) {
 }
 
 void Device::setNetworkAddress(const uint16_t& networkAddress) {
-    this->networkAddress = networkAddress;
+    if(this->networkAddress != networkAddress){
+        LOG("Device %llx network address changed from %d to %d", ieeeAddr, this->networkAddress, networkAddress);
+        this->networkAddress = networkAddress;
+    }
 }
 
 void Device::setLinkQuality(const uint8_t& linkQuality) {
@@ -29,9 +32,6 @@ void Device::updateLastSeen() {
 }
 
 // Getters
-uint32_t Device::getID() const {
-    return ID;
-}
 
 uint64_t Device::getIEEEAddress() const {
     return ieeeAddr;
@@ -41,48 +41,12 @@ uint16_t Device::getNetworkAddress() const {
     return networkAddress;
 }
 
-std::string Device::getPowerSource() const {
-    return powerSource;
-}
-
-uint32_t Device::getStackVersion() const {
-    return stackVersion;
-}
-
-uint32_t Device::getZclVersion() const {
-    return zclVersion;
-}
-
-uint32_t Device::getHardwareVersion() const {
-    return hwVersion;
-}
-
-std::string Device::getDateCode() const {
-    return dateCode;
-}
-
-std::string Device::getSoftwareBuildID() const {
-    return swBuildId;
+controller::DeviceType Device::getType() const {
+    return type;
 }
 
 bool Device::getInterviewCompleted() const {
     return interviewCompleted;
-}
-
-std::map<std::string, std::string> Device::getMeta() const {
-    return meta;
-}
-
-uint32_t Device::getLastSeen() const {
-    return lastSeen;
-}
-
-uint32_t Device::getCheckinInterval() const {
-    return checkinInterval;
-}
-
-uint32_t Device::getPendingRequestTimeout() const {
-    return pendingRequestTimeout;
 }
 
 // 장치 인터뷰 진행.
@@ -105,7 +69,7 @@ void Device::startInterview() {
     }
     interviewing = false;
 
-    // TODO : 상위 코드에서 예외 처리 필요.
+    // TODO [exception] : 상위 코드에서 예외 처리 필요.
     // if(err) {
     //     std::rethrow_exception(err);
     // }
@@ -121,24 +85,7 @@ void Device::interviewInternal() {
         // Tuya 엔드 디바이스가 페어링할 시간을 줍니다. 그렇지 않으면 즉시 연결이 끊어집니다.
         LOG("Interview - Detected Tuya end device, waiting 10 seconds...");
         sleep(10);
-    }else if (manufacturerID == 0 || manufacturerID == 4098) {
-        // 잠재적인 Tuya 장치로, 일부는 빨리 슬립모드로 들어가므로 modelId와 manufacturerName을 빠르게 읽어야 함
-        // 장치가 응답하는 경우 endpoint와 modelID/manufacturerName가 controller.onZclOrRawData()에서 설정됨
-        LOG("Interview - Detected potential Tuya end device, reading modelID and manufacturerName...");
-        // TODO : 아래의 herdsman 코드 참고해서 구현 필요.
-        //     try {
-        //         const endpoint = Endpoint.create(1, undefined, undefined, [], [], this.networkAddress, this.ieeeAddr);
-        //         const result = await endpoint.read('genBasic', ['modelId', 'manufacturerName'], {sendPolicy: 'immediate'});
-
-        //         for (const key in result) {
-        //             Device.ReportablePropertiesMapping[key].set(result[key], this);
-        //         }
-        //     } catch (error) {
-        //         /* istanbul ignore next */
-        //         logger.debug(`Interview - Tuya read modelID and manufacturerName failed (${error})`, NS);
-        //     }
     }
-
     /** 2) End point. **/
     LOG("Interview - request active endpoints for device %llx", ieeeAddr);
     // Xiaomi, Aqara, Opple 장치는 첫 번째 active endpoints 요청에 응답하지 않으므로 2번 시도합니다.
@@ -160,23 +107,29 @@ void Device::interviewInternal() {
     for(std::unique_ptr<EndPoint>& ep : endpoints) {
         ep->updateSimpleDescriptor();
         if(ep->isSupportInputCluster("genBasic")) {
-            LOG("Interview - read genBasic attributes. %llx, endpoint %d", ieeeAddr, ep->endpointID);
+            LOG("Interview - read genBasic attributes. %llx, endpoint %d", ieeeAddr, ep->getEndpointID());
             ep->readGenBasic();
             updateDeviceData(*ep);
         }
 
         // Enroll IAS device : 보안 및 안전 관련 장치를 지원하기 위해 설계된 클러스터
         if(ep->isSupportInputCluster("ssIasZone")) {
-            LOG("Interview - enroll IAS device. %llx, endpoint %d", ieeeAddr, ep->endpointID);
-            // TODO : herdsman code 의 enrollIASDevice 참고해서 구현 필요.
+            LOG("Interview - enroll IAS device. %llx, endpoint %d", ieeeAddr, ep->getEndpointID());
+            // TODO [IasZone] : herdsman code 의 enrollIASDevice 참고해서 구현 필요.
         }
     }
     // Bind poll control : 에너지 효율적인 네트워크 동작을 지원하기 위해 설계된 클러스터, 폴링 간격 등을 설정하는 클러스터
     for(std::unique_ptr<EndPoint>& ep : endpoints) {
         if(ep->isSupportInputCluster("genPollCtrl")) {
-            LOG("Interview - bind poll control. %llx, endpoint %d", ieeeAddr, ep->endpointID);
+            LOG("Interview - bind poll control. %llx, endpoint %d", ieeeAddr, ep->getEndpointID());
             // TODO [PollCtrl] : herdsman code 의 bindPollControl 참고해서 구현 필요.
         }
+    }
+
+    for(std::unique_ptr<EndPoint>& ep : endpoints) {
+        // Device의 database가 없으니 모든 Attribute 를 read 해서 읽어온다.
+        // 불필요한 read 요청이 발생하지만 interview 시점에만 하니까 문제 없을 것 같다.
+        ep->readAllAttributes();
     }
 }
 
@@ -222,7 +175,7 @@ void Device::requestActiveEndpoints() {
             EndPoint* ep = it->get();
             bool found = false;
             for (const uint8_t& activeEp : activeEndpoints) {
-                if (ep->endpointID == activeEp) {
+                if (ep->getEndpointID() == activeEp) {
                     found = true;
                     break;
                 }
@@ -238,14 +191,14 @@ void Device::requestActiveEndpoints() {
 
 bool Device::hasEndpoint(uint8_t endpointID) {
     for (std::unique_ptr<EndPoint>& ep : endpoints) {
-        if (ep->endpointID == endpointID) return true;
+        if (ep->getEndpointID() == endpointID) return true;
     }
     return false;
 }
 
 EndPoint* Device::getEndpoint(const uint8_t& endpointID) {
     for (std::unique_ptr<EndPoint>& ep : endpoints) {
-        if (ep->endpointID == endpointID) return ep.get();
+        if (ep->getEndpointID() == endpointID) return ep.get();
     }
     return nullptr;
 }
@@ -300,7 +253,7 @@ void Device::onZclData(const MTResponse& response) {
                 // EndPoint cluster attribute 업데이트.
                 endpoint->updateClusterAttribute(clusterName, attrId, attrData);
             }
-            LOG("FOR TEST : endpoint(%d) clusterJson=%s", endpointId, endpoint->getClusterDataJson().dump().c_str());
+            LOG("FOR TEST : endpoint(%d) clusterJson=%s", endpointId, endpoint->getClusterDataToJson().dump().c_str());
             if(clusterName == "genBasic"){
                 // Device 의 속성 값도 업데이트.
                 updateDeviceData(*endpoint);
@@ -312,7 +265,7 @@ void Device::onZclData(const MTResponse& response) {
     if(zclFrameResponse.getFrameType() == zcl::frame::Type::SPECIFIC && zclFrameResponse.getCommandName() == "enrollReq"){
         LOG("IAS - %llx responding to enroll response", ieeeAddr);
         std::vector<uint8_t> payload = DataBuilder().add(0).add(23).build();
-        endpoint->requestCommand("ssIasZone", "enrollRsp", payload, true, this->manufacturerID);
+        endpoint->requestCommand("ssIasZone", "enrollRsp", payload, zcl::frame::Direction::SERVER_TO_CLIENT);
     }
 
     // Reponse to read requests
@@ -389,4 +342,26 @@ void Device::updateDeviceData(const EndPoint& endpoint) {
         this->hwVersion = endpoint.getAttrDataUint8("genBasic", "hwVersion");
     }
     LOG("FOR TEST : DeviceData(%d/%04x) modelId=%s, manufacturerName=%s, appVersion=%d, zclVersion=%d, powerSource=%s, stackVersion=%d, dateCode=%s, swBuildId=%s, hwVersion=%d", this->networkAddress, this->networkAddress, this->modelId.c_str(), this->manufacturerName.c_str(), this->appVersion, this->zclVersion, this->powerSource.c_str(), this->stackVersion, this->dateCode.c_str(), this->swBuildId.c_str(), this->hwVersion);
+}
+
+std::vector<uint8_t> Device::getEndpointIds() {
+    std::vector<uint8_t> endpointIds;
+    for(const std::unique_ptr<EndPoint>& ep : endpoints) {
+        endpointIds.push_back(ep->getEndpointID());
+    }
+    return endpointIds;
+}
+
+void Device::TestRequestZcl(const uint8_t& endpointID, const std::string& clusterName, const std::string& commandName, const std::vector<int32_t>& payload) {
+    EndPoint* testEndpoint = getEndpoint(endpointID);
+    if(testEndpoint == nullptr){
+        LOG("Endpoint not found. %d", endpointID);
+        return;
+    }
+    std::vector<uint8_t> payloadBytes;
+    for(int32_t value : payload){
+        payloadBytes.push_back(static_cast<uint8_t>(value));
+    }
+    LOG("FOR TEST : endpoint(%d) cluster=%s, command=%s, payload=%s", endpointID, clusterName.c_str(), commandName.c_str(), utils::hexString(payloadBytes).c_str());
+    testEndpoint->requestCommand(clusterName, commandName, payloadBytes);
 }

@@ -1,9 +1,9 @@
 #include "adapter/SerialPort.h"
 
-SerialPort::SerialPort(const std::string& portName, unsigned int baudRate) 
-    : portName(portName), baudRate(baudRate), fileDescriptor(-1) 
+SerialPort::SerialPort(const std::string& portName) 
+    : portName(portName), fileDescriptor(-1) 
 {
-    LOG("SerialPort Created. Port: %s, Baudrate: %d", portName.c_str(), baudRate);
+    LOG("SerialPort Created. Port: %s", portName.c_str());
 }
 
 SerialPort::~SerialPort() {
@@ -35,9 +35,11 @@ bool SerialPort::open() {
         LOG("Error from tcgetattr: %s", strerror(errno));
         return false;
     }
+    
+    tcflush(fileDescriptor, TCIOFLUSH); // 시작 전 남아있는 데이터 플러시.
 
-    cfsetospeed(&tty, baudRate);
-    cfsetispeed(&tty, baudRate);
+    cfsetospeed(&tty, B115200);
+    cfsetispeed(&tty, B115200);
 
     tty.c_iflag &= ~IGNBRK;
     tty.c_iflag &= ~(IXON | IXOFF | IXANY);
@@ -150,7 +152,7 @@ void SerialPort::backgroundRead() {
                 
                 // Adapter callback 처리를 위해 queue에 추가.
                 if(isResponseToSyncRead == false) {
-                    // TODO : SyncRead 응답을 준 요청이어도 Callback을 호출해야 하는지 검토는 필요.
+                    // TODO [검토] : SyncRead 응답을 준 요청이어도 Callback을 호출해야 하는지 검토는 필요.
                     std::lock_guard<std::mutex> lock(callbackDataMutex);
                     callbackDataQueue.push(responseData);
                     callbackDataCondition.notify_one();
@@ -300,17 +302,17 @@ bool SerialPort::respondToZclSyncRead(const std::vector<uint8_t>& responseData) 
         {"data", ParameterType::BUFFER},
         */
         
-        uint16_t groupId = cbResponse.getDataUint16("groupid");
+        // uint16_t groupId = cbResponse.getDataUint16("groupid");
         uint16_t clusterId = cbResponse.getDataUint16("clusterid");
         // TODO : "incomingMsgExt"의 IEEEADDR 경우에 대한 처리 필요. 현재 "incomingMsgExt"로 들어오면 에러 발생하는 상황.
         uint16_t srcAddr = cbResponse.getDataUint16("srcaddr");
         uint8_t endpoint = cbResponse.getDataUint8("srcendpoint");
-        uint8_t dstEndpoint = cbResponse.getDataUint8("dstendpoint");
-        uint8_t linkQuality = cbResponse.getDataUint8("linkquality");
-        bool wasBroadcast = cbResponse.getDataUint8("wasbroadcast") == 1;
-        uint16_t len = cbResponse.getCommand() == "incomingMsg" ? cbResponse.getDataUint8("len") : cbResponse.getDataUint16("len");
+        // uint8_t dstEndpoint = cbResponse.getDataUint8("dstendpoint");
+        // uint8_t linkQuality = cbResponse.getDataUint8("linkquality");
+        // bool wasBroadcast = cbResponse.getDataUint8("wasbroadcast") == 1;
+        // uint16_t len = cbResponse.getCommand() == "incomingMsg" ? cbResponse.getDataUint8("len") : cbResponse.getDataUint16("len");
         std::vector<uint8_t> zclFrameRawData = cbResponse.getDataBuffer("data");
-        ZCLFrameResponse zclFrameData(zclFrameRawData);
+        ZCLFrameResponse zclFrameData(zclFrameRawData, false);
         zcl::ZclRequestResponseMap zclResponseMap = {
             .address = srcAddr,
             .endpoint = endpoint,

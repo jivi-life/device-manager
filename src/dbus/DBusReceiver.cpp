@@ -36,3 +36,8 @@ void DBusReceiver::TestRequest(const int32_t& subsystem, const std::string& comm
     // FOR TEST: 테스트 요청 로직
     zigbeeController.TestRequest(subsystem, command, request);
 }
+
+void DBusReceiver::TestRequestZcl(const int32_t& deviceNwkAddr, const int32_t& endpointId, const std::string& clusterName, const std::string& commandName, const std::vector<int32_t>& payload) {
+    // FOR TEST: 테스트 요청 로직
+    zigbeeController.TestRequestZcl(deviceNwkAddr, endpointId, clusterName, commandName, payload);
+}

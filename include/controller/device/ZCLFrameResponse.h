@@ -11,7 +11,7 @@
 class ZCLFrameResponse : public ZCLFrame {
 
     public:
-        ZCLFrameResponse(std::vector<uint8_t> data);
+        ZCLFrameResponse(std::vector<uint8_t> data, bool needParse = true);
 
         std::vector<std::map<std::string, std::vector<uint8_t>>> getParsedPayload_global() const;
         std::map<std::string, std::vector<uint8_t>> getParsedPayload_specific() const;

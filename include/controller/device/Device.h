@@ -24,37 +24,29 @@ public:
     void updateLastSeen();
 
     // getter
-    // TODO : 사용하지 않는 getter 제거.
     uint32_t getID() const;
     uint64_t getIEEEAddress() const;
     uint16_t getNetworkAddress() const;
-    std::string getManufacturerName() const;
-    std::string getPowerSource() const;
-    std::string getModelID() const;
-    uint32_t getApplicationVersion() const;
-    uint32_t getStackVersion() const;
-    uint32_t getZclVersion() const;
-    uint32_t getHardwareVersion() const;
-    std::string getDateCode() const;
-    std::string getSoftwareBuildID() const;
+    controller::DeviceType getType() const;
     bool getInterviewCompleted() const;
-    std::map<std::string, std::string> getMeta() const;
-    uint32_t getLastSeen() const;
-    uint32_t getCheckinInterval() const;
-    uint32_t getPendingRequestTimeout() const;
 
     // 장치 인터뷰 진행.
     void startInterview();
+    // 장치 노드 디스크립터 요청.
+    void requestNodeDescriptor();
+    // 장치 활성 엔드포인트 요청.
+    void requestActiveEndpoints();
     void onZclData(const MTResponse& response);
 
+    std::vector<uint8_t> getEndpointIds();
     EndPoint* getEndpoint(const uint8_t& endpointID);
     EndPoint* createEndpoint(const uint8_t& endpointID);
 
+    void TestRequestZcl(const uint8_t& endpointID, const std::string& clusterName, const std::string& commandName, const std::vector<int32_t>& payload);
+
 private:
-    // TODO : 사용하지 않는 변수 제거.
+    // TODO [검토] : 사용하지 않는 변수 제거.
     ZigbeeAdapter* adapter;
-    // 내부 관리용 ID
-    uint32_t ID = 0;
     // 장치 유형
     controller::DeviceType type;
     // 장치 IEEE 주소
@@ -100,10 +92,6 @@ private:
     uint8_t lastDefaultResponseSequenceNumber = 0;
 
     void interviewInternal();
-    // 장치 노드 디스크립터 요청.
-    void requestNodeDescriptor();
-    // 장치 활성 엔드포인트 요청.
-    void requestActiveEndpoints();
 
     bool hasEndpoint(uint8_t endpointID);
 

@@ -1,6 +1,6 @@
 #include "controller/device/ZCLFrameResponse.h"
 
-ZCLFrameResponse::ZCLFrameResponse(std::vector<uint8_t> data) : ZCLFrame() {
+ZCLFrameResponse::ZCLFrameResponse(std::vector<uint8_t> data, bool needParse) : ZCLFrame() {
     if(data.size() < 4) {
         isValidData = false;
         return;
@@ -39,14 +39,21 @@ ZCLFrameResponse::ZCLFrameResponse(std::vector<uint8_t> data) : ZCLFrame() {
             break;
         }
     }
-    parseParameterData();
+
+    // Header 데이터만 필요한 경우가 있어서 옵션으로 처리.
+    if(needParse) parseParameterData();
 }
 
 void ZCLFrameResponse::parseParameterData() {
     if(frameType == zcl::frame::Type::GLOBAL) {
         // global command
         uint16_t offset = 0;
-        LOG("FOR TEST : zclFramePayload:%s(%d)", utils::hexString(zclFramePayload).c_str(), zclFramePayload.size());
+        if(commandDefinition.parseStrategy == zcl::cluster::ParseStrategy::ONEOF) {
+            // ONEOF 이면 반복되는 parameter 앞에 반복되지 않는 데이터 'Discovery complete'(1byte) 값이 있음.
+            // 'Discovery complete' : 0이면 뒤에 조회 할 것이 더 있는것이고 1이면 전부 조회 된 것.
+            offset = 1;
+        }
+
         while(offset < zclFramePayload.size()) {
             std::map<std::string, std::vector<uint8_t>> insertKeyValue; // parameter 단위로 만들어진 key-value.
             for(zcl::cluster::Parameter param : commandDefinition.parameters) {
@@ -78,18 +85,22 @@ void ZCLFrameResponse::parseParameterData() {
                 if(isNeedLE(dataType)) insertKeyValue[param.name] = utils::convertToLittleEndian(parsedValue);
                 else insertKeyValue[param.name] = parsedValue;
                 offset += currentParamLength;
+                if(offset >= zclFramePayload.size()) break;
             }
             parsedPayload_global.push_back(insertKeyValue);
         }
 
         // FOR TEST : parsedPayload_global 출력.
+        std::string forTestLog = commandName + " : ";
         for(std::map<std::string, std::vector<uint8_t>> plMap : parsedPayload_global) {
             for(auto [key, value] : plMap) {
-                LOG("FOR TEST : key:%s, value:%s", key.c_str(), utils::hexString(value).c_str());
+                forTestLog += "{" + key + ":" + utils::hexString(value) + "} ";
             }
         }
+        LOG("FOR TEST : zclFramePayload(len=%d):%s, parsedPayload_global:%s", zclFramePayload.size(), utils::hexString(zclFramePayload).c_str(), forTestLog.c_str());
     }else{
         // specific command
+        LOG("FOR TEST : parsedPayload_specific:%s", utils::hexString(zclFramePayload).c_str());
     }
 }
 
