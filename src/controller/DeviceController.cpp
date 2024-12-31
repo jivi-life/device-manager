@@ -3,13 +3,11 @@
 #include "controller/DeviceController.h"
 
 DeviceController::DeviceController() {
-    Database::open("device.db");
-    Database::getEntries()
+    Database::open(".prompt/example_database.db");
 }
 
 DeviceController::~DeviceController() {
     // TODO : device 백업 데이터 저장
-    Database::open("device.db")->insert(DataBuilder().add(devices).build());
 }
 
 void DeviceController::setAdapter(ZigbeeAdapter* adapter) {
