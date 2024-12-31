@@ -53,7 +53,7 @@ public:
     void readAllAttributes();
 
     // Specific cluster command.
-    MTResponse requestCommand(std::string clusterName, std::string commandName, std::vector<uint8_t> payload, bool disableDefaultResponse = true);
+    MTResponse requestCommand(std::string clusterName, std::string commandName, std::vector<uint8_t> payload, zcl::frame::Direction direction = zcl::frame::Direction::CLIENT_TO_SERVER, bool disableDefaultResponse = true);
 
     // clusters 변수 업데이트 용
     void updateClusterAttribute(uint16_t clusterId, uint16_t attributeId, std::vector<uint8_t> attributeData);

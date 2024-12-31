@@ -42,6 +42,8 @@ public:
     EndPoint* getEndpoint(const uint8_t& endpointID);
     EndPoint* createEndpoint(const uint8_t& endpointID);
 
+    void TestRequestZcl(const uint8_t& endpointID, const std::string& clusterName, const std::string& commandName, const std::vector<int32_t>& payload);
+
 private:
     // TODO [검토] : 사용하지 않는 변수 제거.
     ZigbeeAdapter* adapter;

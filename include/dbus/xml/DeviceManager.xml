@@ -23,5 +23,12 @@
             <arg name="command" type="s" direction="in"/>
             <arg name="request" type="ai" direction="in"/>
         </method>
+        <method name="TestRequestZcl">
+            <arg name="deviceId" type="i" direction="in"/>
+            <arg name="endpointId" type="i" direction="in"/>
+            <arg name="clusterName" type="s" direction="in"/>
+            <arg name="commandName" type="s" direction="in"/>
+            <arg name="payload" type="ai" direction="in"/>
+        </method>
     </interface>
 </node>

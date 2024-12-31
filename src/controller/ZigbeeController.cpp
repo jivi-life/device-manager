@@ -83,6 +83,17 @@ void ZigbeeController::StartPermitJoin() {
 void ZigbeeController::TestRequest(const int32_t& subsystem, const std::string& command, const std::vector<int32_t>& request) {
     adapter->TestRequest(static_cast<zstack::Subsystem>(subsystem), command, request);
 }
+// FOR TEST
+void ZigbeeController::TestRequestZcl(const int32_t& deviceNwkAddr, const int32_t& endpointId, const std::string& clusterName, const std::string& commandName, const std::vector<int32_t>& payload) {
+    
+    Device* testDevice = deviceController.getDevice(static_cast<uint16_t>(deviceNwkAddr));
+    if(testDevice == nullptr){
+        LOG("Device not found. %d", deviceNwkAddr);
+        return;
+    }else{
+        testDevice->TestRequestZcl(static_cast<uint8_t>(endpointId), clusterName, commandName, payload);
+    }   
+}
 
 void ZigbeeController::onDeviceJoined(const MTResponse& response) {
     // DeviceJoined 는 "tcDeviceInd"로 발생하는 이벤트.

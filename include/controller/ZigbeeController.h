@@ -18,6 +18,7 @@ public:
     void start();
     void StartPermitJoin();
     void TestRequest(const int32_t& subsystem, const std::string& command, const std::vector<int32_t>& request);
+    void TestRequestZcl(const int32_t& deviceNwkAddr, const int32_t& endpointId, const std::string& clusterName, const std::string& commandName, const std::vector<int32_t>& payload);
 
 private:
     ZigbeeAdapter* adapter;

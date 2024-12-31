@@ -265,7 +265,7 @@ void Device::onZclData(const MTResponse& response) {
     if(zclFrameResponse.getFrameType() == zcl::frame::Type::SPECIFIC && zclFrameResponse.getCommandName() == "enrollReq"){
         LOG("IAS - %llx responding to enroll response", ieeeAddr);
         std::vector<uint8_t> payload = DataBuilder().add(0).add(23).build();
-        endpoint->requestCommand("ssIasZone", "enrollRsp", payload);
+        endpoint->requestCommand("ssIasZone", "enrollRsp", payload, zcl::frame::Direction::SERVER_TO_CLIENT);
     }
 
     // Reponse to read requests
@@ -350,4 +350,18 @@ std::vector<uint8_t> Device::getEndpointIds() {
         endpointIds.push_back(ep->getEndpointID());
     }
     return endpointIds;
+}
+
+void Device::TestRequestZcl(const uint8_t& endpointID, const std::string& clusterName, const std::string& commandName, const std::vector<int32_t>& payload) {
+    EndPoint* testEndpoint = getEndpoint(endpointID);
+    if(testEndpoint == nullptr){
+        LOG("Endpoint not found. %d", endpointID);
+        return;
+    }
+    std::vector<uint8_t> payloadBytes;
+    for(int32_t value : payload){
+        payloadBytes.push_back(static_cast<uint8_t>(value));
+    }
+    LOG("FOR TEST : endpoint(%d) cluster=%s, command=%s, payload=%s", endpointID, clusterName.c_str(), commandName.c_str(), utils::hexString(payloadBytes).c_str());
+    testEndpoint->requestCommand(clusterName, commandName, payloadBytes);
 }

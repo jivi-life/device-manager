@@ -27,23 +27,30 @@ ZCLFrame::ZCLFrame(std::string clusterName, std::string commandName, zcl::frame:
             return;
         }
 
+        // commandDefinition 설정.
         this->commandDefinition = zcl::cluster::GLOBALCOMMANDS.at(commandName);
     }else if(frameType == zcl::frame::Type::SPECIFIC){
         // 특정 Cluster 에 사용하는 command.
         if(zcl::cluster::CLUSTERS.find(clusterName) == zcl::cluster::CLUSTERS.end()) {
             isValidData = false;
-            LOG("Invalid command name");
+            LOG("Invalid cluster name");
             return;
         }
 
-        // 요청 방향에 따라 commandDefinition 설정.
-        if(direction == zcl::frame::Direction::CLIENT_TO_SERVER){
-            this->commandDefinition = zcl::cluster::CLUSTERS.at(clusterName).commands.at(commandName);
-        }else{
-            this->commandDefinition = zcl::cluster::CLUSTERS.at(clusterName).commandsResponse.at(commandName);
+        try{
+            // 요청 방향에 따라 commandDefinition 설정.
+            if(direction == zcl::frame::Direction::CLIENT_TO_SERVER){
+                this->commandDefinition = zcl::cluster::CLUSTERS.at(clusterName).commands.at(commandName);
+            }else{
+                this->commandDefinition = zcl::cluster::CLUSTERS.at(clusterName).commandsResponse.at(commandName);
+            }
+        }catch(const std::exception& e){
+            LOG("Invalid command name");
+            isValidData = false;
+            return;
         }
 
-        // cluster 제조사 코드 설정. (없으면 nullopt임)
+        // cluster 제조사 코드 설정. (optional이라 없으면 nullopt임)
         this->manufacturerCode = zcl::cluster::CLUSTERS.at(clusterName).manufacturerCode;
     }
 
