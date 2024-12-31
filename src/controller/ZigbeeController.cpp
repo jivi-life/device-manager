@@ -79,10 +79,6 @@ void ZigbeeController::StartPermitJoin() {
     LOG("Permit Join Response: %d", response.getDataInt8("status"));
 }
 
-bool ZigbeeController::removeDevice(const uint32_t& deviceId) {
-    return deviceController.removeDevice(deviceId);
-}
-
 // FOR TEST
 void ZigbeeController::TestRequest(const int32_t& subsystem, const std::string& command, const std::vector<int32_t>& request) {
     adapter->TestRequest(static_cast<zstack::Subsystem>(subsystem), command, request);
@@ -105,12 +101,12 @@ void ZigbeeController::onDeviceJoined(const MTResponse& response) {
 
     Device* joinedDevice;
     // 디바이스가 이미 존재하는지 확인 후 업데이트 혹은 생성.
-    if(!deviceController.isDeviceExist(IEEEAddr)){
+    if(!deviceController.hasDevice(IEEEAddr)){
         LOG("New Device Joined. %llx", IEEEAddr);
         joinedDevice = deviceController.addDevice(controller::DeviceType::UNKNOWN, IEEEAddr, networkAddr, false);
     }else{
         LOG("Device Already Exists. %llx", IEEEAddr);
-        joinedDevice = deviceController.getDeviceByIEEEAddr(IEEEAddr);
+        joinedDevice = deviceController.getDevice(IEEEAddr);
         if(joinedDevice->getNetworkAddress() != networkAddr){
             LOG("Network Address Changed. %d -> %d", joinedDevice->getNetworkAddress(), networkAddr);
             joinedDevice->setNetworkAddress(networkAddr);
@@ -186,7 +182,7 @@ void ZigbeeController::onZclPayload(const MTResponse& response) {
         // // lookup encapsulated gpDevice for further processing
         // device = Device.byNetworkAddress(frame.payload.srcID & 0xffff);
     }else{
-        if(response.getCommand() == "incomingMsg") device = deviceController.getDeviceByNwkAddr(deviceNwkAddr);
+        if(response.getCommand() == "incomingMsg") device = deviceController.getDevice(deviceNwkAddr);
         /**
          * 재전송된 Xiaomi 메시지의 처리.
          * 일부 Xiaomi 라우터 Device는 Xiaomi EndDevice 메시지를 재전송합니다.
@@ -291,7 +287,7 @@ Device* ZigbeeController::identifyUnknownDevice(const uint16_t& nwkAddr) {
 
         if(addrReqResponse.getDataInt8("status") == zstack::zdo::Status::SUCCESS){
             uint64_t ieeeAddr = addrReqResponse.getDataIEEEAddr("ieeeaddr");
-            Device* device = deviceController.getDeviceByIEEEAddr(ieeeAddr);
+            Device* device = deviceController.getDevice(ieeeAddr);
             if(device != nullptr){
                 device->setNetworkAddress(nwkAddr);
                 unknownDevices.erase(nwkAddr);
