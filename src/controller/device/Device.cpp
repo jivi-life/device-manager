@@ -32,9 +32,6 @@ void Device::updateLastSeen() {
 }
 
 // Getters
-uint32_t Device::getID() const {
-    return ID;
-}
 
 uint64_t Device::getIEEEAddress() const {
     return ieeeAddr;

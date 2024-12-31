@@ -45,8 +45,6 @@ public:
 private:
     // TODO [검토] : 사용하지 않는 변수 제거.
     ZigbeeAdapter* adapter;
-    // 내부 관리용 ID
-    uint32_t ID = 0;
     // 장치 유형
     controller::DeviceType type;
     // 장치 IEEE 주소
