@@ -55,7 +55,7 @@ std::vector<uint8_t> ZigbeeNetworkProcessor::createRequest(zstack::Subsystem sub
 
     // 입력 data와 생성 data의 크기가 다르면 오류 로그 출력.
     if(data.size() != offset){
-        LOG("(Caution) Invalid data size. input data size: %d, created data size: %d", data.size(), offset);
+        WARN("Invalid data size. input data size: %d, created data size: %d", data.size(), offset);
     }
 
     // XOR all values except the first one
