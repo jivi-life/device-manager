@@ -71,6 +71,7 @@
         "fstream": "cpp",
         "ranges": "cpp",
         "valarray": "cpp",
-        "set": "cpp"
+        "set": "cpp",
+        "unordered_set": "cpp"
     }
 }

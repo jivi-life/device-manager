@@ -10,6 +10,7 @@
 - libsystemd-dev
 - sdbus-cpp from https://github.com/Kistler-Group/sdbus-cpp.git
 - sqlite3
+- libsqlite3-dev
 
 ## 부가 패키지 설치
 
