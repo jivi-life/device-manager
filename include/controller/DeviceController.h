@@ -23,8 +23,6 @@ public:
 private:
     std::map<uint64_t, std::unique_ptr<Device>> devices;
     ZigbeeAdapter* adapter;
-    Backup* backup;
-
     bool removeDeviceInternal(uint16_t networkAddress, uint64_t ieeeAddr);
 };
 #endif // DEVICE_CONTROLLER_H
