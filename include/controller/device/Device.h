@@ -11,7 +11,9 @@
 #include "util/utils.h"
 #include "adapter/ZigbeeAdapter.h"
 #include "controller/device/EndPoint.h"
+#include "controller/database/Database.h"
 #include "util/json.h"
+
 class Device {
 public:
     Device(controller::DeviceType type, uint64_t ieeeAddr, uint16_t networkAddress, bool interviewCompleted);

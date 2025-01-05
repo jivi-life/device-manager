@@ -9,6 +9,25 @@ Device::Device(controller::DeviceType type, uint64_t ieeeAddr, uint16_t networkA
 
 Device::~Device() {
     // TODO [backup] : device 백업 데이터 저장을 여기서?
+    std::string sql = "INSERT INTO device"
+                    " (type, network_address, ieee_address, manufacturer_id)"
+                    " VALUES"
+                    " (?, ?, ?, NULL)";
+                     
+    Database::query(sql,
+                    this->getID(),
+                    this->getType(),
+                    this->getNetworkAddress(), 
+                    this->getIEEEAddress()
+                    );
+    
+    for(std::unique_ptr<EndPoint>& ep : endpoints) {
+        sql = "INSERT INTO endpoint (device_id, endpoint_id, group_id) VALUES (?, ?, NULL)";
+        Database::query(sql,
+                        this->getID(),
+                        ep->getEndpointID()
+                        );
+    }
 }
 
 // Setters

@@ -19,16 +19,16 @@
 #include "util/file.h"
 #include "controller/types.h"
 
-
 class Database {
    public:
         Database();
         ~Database();
         static void open();
-        static void query(const std::string& sql);
-        static void multiQuery(const std::string& sql);
+        static void query(const std::string& sql, ...);
+        static void multiQuery(const std::string& sql, ...);
     private:
         static sqlite3* db;
+        static void setParamsIntoSql(std::string& sql, ...);
 };
 
 #endif // DATABASE_H

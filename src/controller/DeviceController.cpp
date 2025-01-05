@@ -8,19 +8,6 @@ DeviceController::DeviceController() {
 
 DeviceController::~DeviceController() {
     // TODO [backup] : device 백업 데이터 저장
-    for(const auto& devicePair : devices){
-        LOG("Device type: %d", devicePair.second->getType());
-        for(const uint8_t& endpointId : devicePair.second->getEndpointIds()){
-            LOG("Endpoint ID: %d", endpointId);
-
-            EndPoint* endpoint = devicePair.second->getEndpoint(endpointId);
-            for(const auto& [clusterName, attributes] : endpoint->getClusters()){
-                for(const auto& [attributeName, attribute] : attributes){
-                    LOG("Cluster: %s, Attribute: %s, Data: %s", clusterName.c_str(), attributeName.c_str(), endpoint->getAttrDataString(clusterName, attributeName).c_str());
-                }
-            }
-        }
-    }
 }
 
 void DeviceController::setAdapter(ZigbeeAdapter* adapter) {
