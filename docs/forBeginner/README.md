@@ -11,6 +11,10 @@
 - sdbus-cpp from https://github.com/Kistler-Group/sdbus-cpp.git
 - sqlite3
 - libsqlite3-dev
+- sqlitecpp from https://github.com/SRombauts/SQLiteCpp.git
+  - `git clone https://github.com/SRombauts/SQLiteCpp.git`
+  - `mkdir build && cd build && cmake .. && make`
+  - `sudo make install`
 
 ## 부가 패키지 설치
 
@@ -25,5 +29,5 @@
 - DeviceManager 실행 시 시리얼포트 연결 권한이 없다고 할 때 
   - `sudo usermod -a -G dialout $USER`
   - 시스템을 재시작 후 `id -Gn` 명령으로 현재 사용자가 속한 그룹을 확인
-- DeviceManager 실행 시 ping 에 실패할 때 
+- ~~DeviceManager 실행 시 ping 에 실패할 때~~
   

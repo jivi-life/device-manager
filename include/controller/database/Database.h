@@ -18,17 +18,17 @@
 #include "util/time.h"
 #include "util/file.h"
 #include "controller/types.h"
+#include <SQLiteCpp/SQLiteCpp.h>
 
 class Database {
    public:
         Database();
         ~Database();
         static void open();
-        static void query(const std::string& sql, ...);
-        static void multiQuery(const std::string& sql, ...);
+        static int exec_cud(const std::string& sql, ...);
+        static int exec_read(const std::string& sql, ...);
     private:
-        static sqlite3* db;
-        static void setParamsIntoSql(std::string& sql, ...);
+        static SQLite::Database db;
 };
 
 #endif // DATABASE_H

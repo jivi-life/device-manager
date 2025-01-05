@@ -1,81 +1,78 @@
 #include "controller/database/Database.h"
 
-sqlite3* Database::db = nullptr;
+// 정적 멤버 변수 정의
+SQLite::Database Database::db("jibi.db3", SQLite::OPEN_READWRITE|SQLite::OPEN_CREATE);
 
 Database::Database() {
 }
 
 Database::~Database() {
-    sqlite3_close(db);
-
-    LOG("Database closed");
 }
 
-void Database::open() {
-    sqlite3_open("jibi.db", &db);
-
-    std::string sql = utils::getFileContentAsString("../include/query/initialize.sql");
-    Database::multiQuery(sql);
-
-    LOG("Database opened");
-}
-
-void Database::query(const std::string& _sql, ...) {
-    std::string sql = _sql;
-
-    va_list args;
-    va_start(args, _sql);
-    setParamsIntoSql(sql, args);
-    va_end(args);
-
-    char* errMsg = nullptr;
-    int rc = sqlite3_exec(db, sql.c_str(), nullptr, nullptr, &errMsg);
-    if (rc != SQLITE_OK) {
-        ERROR("SQL error: %s", errMsg);
-        sqlite3_free(errMsg);
-    }else {
-        LOG("SQL executed: %s", sql.c_str());
-    }
-}
-
-void Database::multiQuery(const std::string& _sql, ...) {
-    std::string delimiter = ";";
-    std::string sql = _sql;
-    size_t pos = 0;
-    std::string token;
-
-    va_list args;
-    va_start(args, _sql);
-    setParamsIntoSql(sql, args);
-    va_end(args);
-
-    while ((pos = sql.find(delimiter)) != std::string::npos) {
-        token = sql.substr(0, pos);
-        if (!token.empty()) {
-            Database::query(token);
-        }
-        sql.erase(0, pos + delimiter.length());
-    }
-}
-
-void Database::setParamsIntoSql(std::string& sql, ...) {
-    va_list args;
-    va_start(args, sql);
-
-    size_t pos = 0;
-
-    while ((pos = sql.find('?', pos)) != std::string::npos) {
-        std::string replacement;
+int Database::exec_cud(const std::string& sql, ...) {
+    int nb = -1;
+    try 
+    { 
+        SQLite::Transaction transaction(db);
+        SQLite::Statement query {db, sql};
         
-        // va_arg()로 다음 인자를 가져와서 문자열로 변환
-        const char* arg = va_arg(args, const char*);
-        if (arg) {
-            replacement = arg;
+        va_list args;
+        va_start(args, sql);
+        
+        int paramIndex = 1;
+        int paramCount = std::count(sql.begin(), sql.end(), '?');
+        const char* arg;
+        
+        while ((arg = va_arg(args, const char*)) != nullptr && paramIndex <= paramCount) {
+            query.bind(paramIndex++, arg);
         }
         
-        sql.replace(pos, 1, replacement);
-        pos += replacement.length();
+        va_end(args);
+
+        LOG("Executing SQL: %s", sql.c_str());
+
+        nb = query.exec();
+        query.reset();
+        
+        transaction.commit();
+
+        LOG("Execute SQL end with %d rows affected", nb);
+    } catch (std::exception& e) {
+        ERROR("Execute SQL end with error: %s", e.what());
     }
 
-    va_end(args);
+    return nb;
+}
+
+int Database::exec_read(const std::string& sql, ...) {
+    int nb = -1;
+    try {
+        SQLite::Transaction transaction(db);
+        SQLite::Statement query {db, sql};
+
+        va_list args;
+        va_start(args, sql);
+        int paramIndex = 1;
+        while (true) {
+            const char* arg = va_arg(args, const char*);
+            if (!arg) break;
+            query.bind(paramIndex++, arg);
+        }
+        va_end(args);
+
+        LOG("Executing SQL: %s", sql.c_str());
+
+        while (query.executeStep())
+        {
+            LOG("row (%d, %s)", query.getColumn(0), query.getColumn(1));
+        }
+
+        query.reset();
+        transaction.commit();
+
+        LOG("Execute SQL end with %d rows affected", nb);
+    } catch (std::exception& e) {
+        ERROR("Execute SQL end with error: %s", e.what());
+    }
+    return nb;
 }
