@@ -15,7 +15,6 @@ Device::~Device() {
                     " (?, ?, ?, NULL)";
                      
     Database::query(sql,
-                    this->getID(),
                     this->getType(),
                     this->getNetworkAddress(), 
                     this->getIEEEAddress()
@@ -23,6 +22,7 @@ Device::~Device() {
     
     for(std::unique_ptr<EndPoint>& ep : endpoints) {
         sql = "INSERT INTO endpoint (device_id, endpoint_id, group_id) VALUES (?, ?, NULL)";
+        
         Database::query(sql,
                         this->getID(),
                         ep->getEndpointID()
