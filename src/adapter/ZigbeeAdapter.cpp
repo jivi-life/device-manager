@@ -86,7 +86,10 @@ void ZigbeeAdapter::StartCommissioning() {
     znp->requestWithReply(zstack::Subsystem::APP_CNF, "bdbStartCommissioning", {0x04});
     try {
          MTResponse response = futureRes.get();
-         if(response.getDataInt8("status") == 0x00){
+         if(response.isValid() && response.getDataInt8("state") == 0x09){
+            // "stateChangeInd"-"state" 값이 2번 0x08, 0x09가 수신 됩니다.
+            // 0x08: ZigBee 코디네이터로 시작 중
+            // 0x09: ZigBee 코디네이터로 시작 완료
             LOG("network commissioning success");
          }else{
             throw std::runtime_error("network commissioning failed");
@@ -157,10 +160,16 @@ void ZigbeeAdapter::beginStartup() {
             uint16_t startDelay = 100;
             znp->requestNoReply(zstack::Subsystem::ZDO, "startupFromApp", DataBuilder().add(startDelay).build());
             MTResponse responseStartup = futureRes.get();
-            LOG("adapter successfully started in coordinator mode. (%d)", responseStartup.getDataUint8("state"));
+if(responseStartup.isValid() && responseStartup.getDataInt8("state") == 0x09){
+            LOG("adapter successfully started in coordinator mode.");
+            }else{
+                throw std::runtime_error("Failed to stateChangeInd");
+            }
         }else{
             LOG("adapter is already running in coordinator mode");
         }
+    }else{
+        throw std::runtime_error("Failed to getDeviceInfo");
     }
 }
 
