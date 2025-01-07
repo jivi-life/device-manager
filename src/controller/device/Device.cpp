@@ -134,7 +134,8 @@ void Device::interviewInternal() {
     for(std::unique_ptr<EndPoint>& ep : endpoints) {
         // Device의 database가 없으니 모든 Attribute 를 read 해서 읽어온다.
         // 불필요한 read 요청이 발생하지만 interview 시점에만 하니까 문제 없을 것 같다.
-        ep->readAllAttributes();
+        // TODO [검토] : 모든 attribute를 읽는 것이 맞을까... herdsman db 를 가져오게되면 필요없을것같고, 만약 db에 없는 디바이스라면 그때 실행하거나 해당 클러스터의 필수세팅에 대해서만 가져오도록 하는것이 좋을듯 하다.
+        // ep->readAllAttributes();
     }
 }
 
