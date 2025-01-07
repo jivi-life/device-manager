@@ -33,7 +33,7 @@ public:
     // 장치 인터뷰 진행.
     void startInterview();
     // 장치 노드 디스크립터 요청.
-    void requestNodeDescriptor();
+    bool requestNodeDescriptor();
     // 장치 활성 엔드포인트 요청.
     void requestActiveEndpoints();
     void onZclData(const MTResponse& response);

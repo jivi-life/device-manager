@@ -67,10 +67,10 @@ void ZigbeeController::start() {
 
             LOG("Zigbee Controller start success");
         }else{
-            LOG("Failed to start Zigbee Adapter");
+            ERROR("Failed to start Zigbee Adapter");
         }
     }catch(const std::exception& e){
-        LOG("Exception in Zigbee Controller start: %s", e.what());
+        ERROR("Exception in Zigbee Controller start: %s", e.what());
     }
 }
 
@@ -308,7 +308,7 @@ Device* ZigbeeController::identifyUnknownDevice(const uint16_t& nwkAddr) {
             throw std::runtime_error("ieeeAddrRsp error: " + std::to_string(addrReqResponse.getDataInt8("status")));
         }
     }catch(const std::exception& e){
-        LOG("Failed to identify unknown device with address '0x%04X': %s", nwkAddr, e.what());
+        WARN("Failed to identify unknown device with address '0x%04X': %s", nwkAddr, e.what());
         return nullptr;
     }
 }
