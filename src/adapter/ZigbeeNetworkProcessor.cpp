@@ -6,7 +6,7 @@ ZigbeeNetworkProcessor::~ZigbeeNetworkProcessor() {}
 bool ZigbeeNetworkProcessor::init() {
     
     if(serialPort->open() == false) {
-        LOG("Failed to open serial port");
+        ERROR("Failed to open serial port");
         return false;
     }
 
@@ -104,8 +104,12 @@ void ZigbeeNetworkProcessor::cancelSyncReadZcl(const zcl::ZclRequestResponseMap&
 
 // 비동기로 요청
 void ZigbeeNetworkProcessor::request(zstack::Subsystem subsystem, std::string command, const std::vector<uint8_t>& data) {
-    std::vector<uint8_t> requestData = createRequest(subsystem,command,data);
-    serialPort->write(requestData);
+    try{
+        std::vector<uint8_t> requestData = createRequest(subsystem,command,data);
+        serialPort->write(requestData);
+    }catch(const std::exception& e){
+        ERROR("Error writing request: %s", e.what());
+    }
 }
 
 // 동기로 요청
@@ -119,35 +123,29 @@ MTResponse ZigbeeNetworkProcessor::requestWithReply(zstack::Subsystem subsystem,
         int to = (command == "bdbStartCommissioning" || command == "startupFromApp") ? 40 : timeout;
         std::future<MTResponse> futureRes = beginSyncRead(subsystem, command, to);
         request(subsystem, command, data);
-        try {
-            return futureRes.get();
-        } catch (const std::exception& e) {
-            LOG("Error getting response: %s", e.what());
-            throw e;
-        }
+        return futureRes.get();
     }else if(it.type == zstack::Type::AREQ){
         if(isResetCommand(subsystem, command)){
             // Reset command는 "resetInd" 응답을 받도록 동기로 처리.
             std::future<MTResponse> futureRes = beginSyncRead(zstack::Subsystem::SYS, "resetInd", 30);
             request(subsystem, command, data);
-            try {
-                return futureRes.get();
-            } catch (const std::exception& e) {
-                LOG("Error getting response: %s", e.what());
-                throw e;
-            }
+            return futureRes.get();
         }else{
             // AREQ는 응답이 없으므로 비동기로 처리.
             request(subsystem, command, data);
+            return MTResponse();
         }
+    }else{
+        ERROR("Invalid command type");
+        return MTResponse();
     }
-    throw std::runtime_error("Invalid command type");
 }
 
 // 3회 재시도 요청
 MTResponse ZigbeeNetworkProcessor::requestRetryWithReply(zstack::Subsystem subsystem, std::string command, const std::vector<uint8_t>& data, int timeout, int retry) {
     if(retry <= 0) {
-        throw std::runtime_error("Retry count must be greater than 0");
+        ERROR("Retry count must be greater than 0");
+        return MTResponse();
     }
     int i = 0;
     while(retry > i) {
@@ -157,7 +155,8 @@ MTResponse ZigbeeNetworkProcessor::requestRetryWithReply(zstack::Subsystem subsy
         }
         i++;
     }
-    throw std::runtime_error("Failed to get response");
+    ERROR("Failed to get response");
+    return MTResponse();
 }
 
 bool ZigbeeNetworkProcessor::isResetCommand(zstack::Subsystem subsystem, std::string command) {

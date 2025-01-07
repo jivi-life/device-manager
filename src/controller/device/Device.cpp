@@ -52,8 +52,8 @@ bool Device::getInterviewCompleted() const {
 // 장치 인터뷰 진행.
 void Device::startInterview() {
     if(interviewing) {
-        LOG("Interview already in progress for %llx", ieeeAddr);
-        throw std::runtime_error("Interview already in progress for " + std::to_string(ieeeAddr));
+        WARN("Interview already in progress for %llx", ieeeAddr);
+        return;
     }
 
     std::exception_ptr err;
@@ -78,8 +78,12 @@ void Device::startInterview() {
 void Device::interviewInternal() {
     /** 1) Node Descriptor **/
     LOG("Interview - request node descriptor for device %llx", ieeeAddr);
-    if(manufacturerID.has_value() == false || type == controller::DeviceType::UNKNOWN) requestNodeDescriptor();
-    if(manufacturerID.has_value() == false || type == controller::DeviceType::UNKNOWN) throw std::runtime_error("Interview failed because cannot get Node Descriptor for device " + std::to_string(ieeeAddr));
+    if(manufacturerID.has_value() == false || type == controller::DeviceType::UNKNOWN) {
+        if(requestNodeDescriptor() == false) {
+            ERROR("Interview failed because cannot get Node Descriptor for device %llx", ieeeAddr);
+            return;
+        }
+    }
     
     if(manufacturerID == 4619 && type == controller::DeviceType::ENDDEVICE) {
         // Tuya 엔드 디바이스가 페어링할 시간을 줍니다. 그렇지 않으면 즉시 연결이 끊어집니다.
@@ -96,11 +100,12 @@ void Device::interviewInternal() {
             isRequestActiveEndpointsSuccess = true;
             break;
         }catch(const std::exception& e) {
-            throw std::runtime_error("Interview - Failed to request active endpoints for device " + std::to_string(ieeeAddr) + ", error: " + e.what());
+            WARN("Interview - Failed to request active endpoints for device %llx, error: %s", ieeeAddr, e.what());
         }
     }
     if(!isRequestActiveEndpointsSuccess) {
-        throw std::runtime_error("Interview - Failed can not get active endpoints " + std::to_string(ieeeAddr));
+        ERROR("Interview - Failed can not get active endpoints %llx", ieeeAddr);
+        return;
     }
     LOG("Interview - adding active endpoints for device %llx, next step: update endpoints info", ieeeAddr);
 
@@ -129,13 +134,14 @@ void Device::interviewInternal() {
     for(std::unique_ptr<EndPoint>& ep : endpoints) {
         // Device의 database가 없으니 모든 Attribute 를 read 해서 읽어온다.
         // 불필요한 read 요청이 발생하지만 interview 시점에만 하니까 문제 없을 것 같다.
-        ep->readAllAttributes();
+        // TODO [검토] : 모든 attribute를 읽는 것이 맞을까... herdsman db 를 가져오게되면 필요없을것같고, 만약 db에 없는 디바이스라면 그때 실행하거나 해당 클러스터의 필수세팅에 대해서만 가져오도록 하는것이 좋을듯 하다.
+        // ep->readAllAttributes();
     }
 }
 
 // 장치 노드 디스크립터 요청.
 // 장치 제조사, 타입 정보를 읽어온다.
-void Device::requestNodeDescriptor() {
+bool Device::requestNodeDescriptor() {
     MTResponse response = adapter->requestZDO("nodeDescReq", DataBuilder().add(networkAddress).add(networkAddress).build());
     // "nodeDescReq" 요청은 "nodeDescRsp" 응답을 받는다.
     
@@ -155,6 +161,9 @@ void Device::requestNodeDescriptor() {
                 break;
         }
     }
+
+    if(this->manufacturerID.has_value() && this->type != controller::DeviceType::UNKNOWN) return true;
+    return false;
 }
 
 void Device::requestActiveEndpoints() {

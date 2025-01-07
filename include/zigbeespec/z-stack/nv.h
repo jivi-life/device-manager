@@ -185,51 +185,51 @@ namespace zstack {
             {"PassiveAckTimeout", zstack::ParameterType::UINT8},
             {"MaxBroadcastRetries", zstack::ParameterType::UINT8},
             {"MaxChildren", zstack::ParameterType::UINT8},
-            {"MaxDepth", zstack::ParameterType::UINT8},
+            {"MaxDepth", zstack::ParameterType::UINT8}, // 5
             {"MaxRouters", zstack::ParameterType::UINT8},
             {"dummyNeighborTable", zstack::ParameterType::UINT8},
             {"BroadcastDeliveryTime", zstack::ParameterType::UINT8},
             {"ReportConstantCost", zstack::ParameterType::UINT8},
-            {"RouteDiscRetries", zstack::ParameterType::UINT8},
+            {"RouteDiscRetries", zstack::ParameterType::UINT8}, // 10
             {"dummyRoutingTable", zstack::ParameterType::UINT8},
             {"SecureAllFrames", zstack::ParameterType::UINT8},
             {"SecurityLevel", zstack::ParameterType::UINT8},
             {"SymLink", zstack::ParameterType::UINT8},
-            {"CapabilityFlags", zstack::ParameterType::UINT8},
-            {"TransactionPersistenceTime", zstack::ParameterType::UINT16},
-            {"nwkProtocolVersion", zstack::ParameterType::UINT8},
-            {"RouteDiscoveryTime", zstack::ParameterType::UINT8},
-            {"RouteExpiryTime", zstack::ParameterType::UINT8},
-            {"nwkDevAddress", zstack::ParameterType::UINT16},
-            {"nwkLogicalChannel", zstack::ParameterType::UINT8},
-            {"nwkCoordAddress", zstack::ParameterType::UINT16},
-            {"nwkCoordExtAddress", zstack::ParameterType::IEEEADDR},
-            {"nwkPanId", zstack::ParameterType::UINT16},
-            {"nwkState", zstack::ParameterType::UINT8},
-            {"channelList", zstack::ParameterType::UINT32},
-            {"beaconOrder", zstack::ParameterType::UINT8},
-            {"superFrameOrder", zstack::ParameterType::UINT8},
-            {"scanDuration", zstack::ParameterType::UINT8},
-            {"battLifeExt", zstack::ParameterType::UINT8},
-            {"allocatedRouterAddresses", zstack::ParameterType::UINT32},
-            {"allocatedEndDeviceAddresses", zstack::ParameterType::UINT32},
-            {"nodeDepth", zstack::ParameterType::UINT8},
-            {"extendedPANID", zstack::ParameterType::IEEEADDR},
-            {"nwkKeyLoaded", zstack::ParameterType::UINT8},
-            {"spare1", zstack::ParameterType::BUFFER17},
-            {"spare2", zstack::ParameterType::BUFFER17},
-            {"spare3", zstack::ParameterType::UINT8},
-            {"spare4", zstack::ParameterType::UINT8},
-            {"nwkLinkStatusPeriod", zstack::ParameterType::UINT8},
-            {"nwkRouterAgeLimit", zstack::ParameterType::UINT8},
-            {"nwkUseMultiCast", zstack::ParameterType::UINT8},
-            {"nwkIsConcentrator", zstack::ParameterType::UINT8},
-            {"nwkConcentratorDiscoveryTime", zstack::ParameterType::UINT8},
-            {"nwkConcentratorRadius", zstack::ParameterType::UINT8},
-            {"nwkAllFresh", zstack::ParameterType::UINT8},
-            {"nwkManagerAddr", zstack::ParameterType::UINT16},
-            {"nwkTotalTransmissions", zstack::ParameterType::UINT16},
-            {"nwkUpdateId", zstack::ParameterType::UINT8},
+            {"CapabilityFlags", zstack::ParameterType::UINT8}, // 15
+            {"TransactionPersistenceTime", zstack::ParameterType::UINT16}, // 17 18
+            {"nwkProtocolVersion", zstack::ParameterType::UINT8}, // 19
+            {"RouteDiscoveryTime", zstack::ParameterType::UINT8}, // 20
+            {"RouteExpiryTime", zstack::ParameterType::UINT8}, // 21
+            {"nwkDevAddress", zstack::ParameterType::UINT16}, // 23 24
+            {"nwkLogicalChannel", zstack::ParameterType::UINT8}, // 25
+            {"nwkCoordAddress", zstack::ParameterType::UINT16}, // 27 28
+            {"nwkCoordExtAddress", zstack::ParameterType::IEEEADDR}, // 29 30 31 32 33 34 35 36
+            {"nwkPanId", zstack::ParameterType::UINT16}, // 37 38
+            {"nwkState", zstack::ParameterType::UINT8}, // 39
+            {"channelList", zstack::ParameterType::UINT32}, // 41 42 43 44
+            {"beaconOrder", zstack::ParameterType::UINT8}, // 45
+            {"superFrameOrder", zstack::ParameterType::UINT8}, // 46
+            {"scanDuration", zstack::ParameterType::UINT8}, // 47
+            {"battLifeExt", zstack::ParameterType::UINT8}, // 48
+            {"allocatedRouterAddresses", zstack::ParameterType::UINT32}, // 49 50 51 52
+            {"allocatedEndDeviceAddresses", zstack::ParameterType::UINT32}, // 53 54 55 56
+            {"nodeDepth", zstack::ParameterType::UINT8}, // 57
+            {"extendedPANID", zstack::ParameterType::IEEEADDR}, // 58 59 60 61 62 63 64 65
+            {"nwkKeyLoaded", zstack::ParameterType::UINT8}, // 66
+            {"spare1", zstack::ParameterType::BUFFER17}, // 67 68 69 70 71 72 73 74 75 76 77 78 79 80 81 82 83
+            {"spare2", zstack::ParameterType::BUFFER17}, // 84 85 86 87 88 89 90 91 92 93 94 95 96 97 98 99 100
+            {"spare3", zstack::ParameterType::UINT8}, // 101
+            {"spare4", zstack::ParameterType::UINT8}, // 102
+            {"nwkLinkStatusPeriod", zstack::ParameterType::UINT8}, // 103
+            {"nwkRouterAgeLimit", zstack::ParameterType::UINT8}, // 104
+            {"nwkUseMultiCast", zstack::ParameterType::UINT8}, // 105
+            {"nwkIsConcentrator", zstack::ParameterType::UINT8}, // 106
+            {"nwkConcentratorDiscoveryTime", zstack::ParameterType::UINT8}, // 107
+            {"nwkConcentratorRadius", zstack::ParameterType::UINT8}, // 108
+            {"nwkAllFresh", zstack::ParameterType::UINT8}, // 109
+            {"nwkManagerAddr", zstack::ParameterType::UINT16}, // 111 112
+            {"nwkTotalTransmissions", zstack::ParameterType::UINT16}, // 113 114
+            {"nwkUpdateId", zstack::ParameterType::UINT8}, // 115
         };
     }
 }

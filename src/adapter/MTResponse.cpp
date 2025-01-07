@@ -1,5 +1,7 @@
 #include "adapter/MTResponse.h"
 
+MTResponse::MTResponse() : m_isValid(false) {}
+
 MTResponse::MTResponse(const std::vector<uint8_t>& data) : m_rawData(data) {
     if(m_rawData.empty() || m_rawData.size() < 5 || !isFcsValid(m_rawData)) {
         m_isValid = false;
@@ -26,6 +28,11 @@ MTResponse::MTResponse(const std::vector<uint8_t>& data) : m_rawData(data) {
             }
         }
     }
+}
+
+MTResponse::MTResponse(mtresponse::ErrorCode errorCode) {
+    m_isValid = false;
+    m_errorCode = errorCode;
 }
 
 bool MTResponse::isFcsValid(std::vector<uint8_t>& data) const {
@@ -115,7 +122,8 @@ std::vector<uint8_t> MTResponse::getDataByName(std::string dataName) const {
             break;
         }
         default:
-            throw std::invalid_argument("ERROR: getDataByName() - Invalid type: " + std::to_string(static_cast<int>(m_type)));
+            ERROR("Invalid type: %d", static_cast<int>(m_type));
+            return {};
     }
 
     std::vector<uint8_t> result;
@@ -139,7 +147,7 @@ std::vector<uint8_t> MTResponse::getDataByName(std::string dataName) const {
             prevName = mtData.name;
         }
     }catch(const std::exception& e){
-        LOG("ERROR: getDataByName(%s) - %s", dataName.c_str(), e.what());
+        ERROR("%s : %s", dataName.c_str(), e.what());
     }
     return result;
 }

@@ -40,23 +40,53 @@ std::vector<uint8_t> MTResponseNV::getNVData() const {
 
 std::vector<uint8_t> MTResponseNV::getNIBData(std::string nibKey) const {
     if(isValid()) {
-        uint16_t offset = 0;
-        auto it = std::find_if(zstack::nv::NIB_ATTRIBUTES.begin(), 
-                              zstack::nv::NIB_ATTRIBUTES.end(),
-                              [&offset, &nibKey](const auto& attr) {
-                                  if (attr.name == nibKey) {
-                                      return true;
-                                  }
-                                  offset += attr.size();
-                                  return false;
-                              });
-                              
-        if (it != zstack::nv::NIB_ATTRIBUTES.end()) {
-            std::vector<uint8_t> nvData = getNVData();
-            if (offset + it->size() <= nvData.size()) {
-                return utils::convertToLittleEndian(std::vector<uint8_t>(nvData.begin() + offset, nvData.begin() + offset + it->size()), it->type);
+        std::vector<uint8_t> nvData = getNVData();
+        
+        uint16_t unalignedNibSize = 0;
+        for(zstack::mtData attr : zstack::nv::NIB_ATTRIBUTES) {
+            unalignedNibSize += attr.size();
+        }
+        if(nvData.size() == unalignedNibSize) {
+            // unaligned NIB 일 경우
+            uint16_t offset = 0;
+            auto it = std::find_if(zstack::nv::NIB_ATTRIBUTES.begin(), 
+                                zstack::nv::NIB_ATTRIBUTES.end(),
+                                [&offset, &nibKey](const auto& attr) {
+                                    if (attr.name == nibKey) {
+                                        return true;
+                                    }
+                                    offset += attr.size();
+                                    return false;
+                                });
+                                
+            if (it != zstack::nv::NIB_ATTRIBUTES.end()) {
+                if (offset + it->size() <= nvData.size()) {
+                    return utils::convertToLittleEndian(std::vector<uint8_t>(nvData.begin() + offset, nvData.begin() + offset + it->size()), it->type);
+                }
+            }
+        }else{
+            // Aligned NIB 일 경우 : 메모리 정렬
+            // 데이터가 uint16, uint32 인 경우 앞의 offset을 2의 배수로 만들어야 함.
+            uint16_t offset = 0;
+            auto it = std::find_if(zstack::nv::NIB_ATTRIBUTES.begin(), 
+                                zstack::nv::NIB_ATTRIBUTES.end(),
+                                [&offset, &nibKey](const auto& attr) {
+                                    if(attr.size() == 2 || attr.size() == 4) {
+                                        offset = (offset + 1) & ~1;
+                                    }
+                                    if (attr.name == nibKey) {
+                                        return true;
+                                    }
+                                    offset += attr.size();
+                                    return false;
+                                });
+            if (it != zstack::nv::NIB_ATTRIBUTES.end()) {
+                if (offset + it->size() <= nvData.size()) {
+                    return utils::convertToLittleEndian(std::vector<uint8_t>(nvData.begin() + offset, nvData.begin() + offset + it->size()), it->type);
+                }
             }
         }
+
     }
     return {};
 }
@@ -65,9 +95,9 @@ uint16_t MTResponseNV::getNIBDataInt(std::string nibKey) const {
     if(isValid()) {
         std::vector<uint8_t> nibData = getNIBData(nibKey);
         if(nibData.size() == 1) {
-            return nibData[0];
+            return utils::toUint8(nibData);
         }else if(nibData.size() == 2) {
-            return nibData[0] << 8 | nibData[1];
+            return utils::toUint16LE(nibData);
         }else{
             LOG("ERROR: getNIBDataInt(%s) - invalid data size:%d", nibKey.c_str(), nibData.size());
         }
