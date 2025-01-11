@@ -15,7 +15,7 @@ namespace zstack {
             PERSONAL_HOME_AND_HOSPITAL_CARE = 0x0108, // 개인 홈 및 병원 케어 (Personal Home and Hospital Care)
             ADVANCED_METERING_INITIATIVE = 0x0109, // 고급 계량 이니셔티브 (Advanced Metering Initiative)
         };
-        enum DeviceId : uint16_t {
+        enum DeviceDescriptionId : uint16_t {
             // Generic
             ON_OFF_SWITCH = 0x0000,
             LEVEL_CONTROL_SWITCH = 0x0001,
@@ -76,52 +76,52 @@ namespace zstack {
     // {"appoutclusterlist", ParameterType::LIST_UINT16},
     const std::vector<std::vector<uint8_t>> COORD_REGISTER_ENDPOINTS = {
         DataBuilder().add(1).add(endpoint::ProfId::HOME_AUTOMATION)
-                     .add(endpoint::DeviceId::CONFIGURATION_TOOL)
+                     .add(endpoint::DeviceDescriptionId::CONFIGURATION_TOOL)
                      .add(0).add(0).add(0).add(0).build(),
         DataBuilder().add(2).add(endpoint::ProfId::INDUSTRIAL_PLANT_MONITORING)
-                     .add(endpoint::DeviceId::CONFIGURATION_TOOL)
+                     .add(endpoint::DeviceDescriptionId::CONFIGURATION_TOOL)
                      .add(0).add(0).add(0).add(0).build(),
         // Required for https://github.com/Koenkk/zigbee-herdsman-converters/commit/d0fb06c2429171f327950484ea3dec80864637cc
         DataBuilder().add(3).add(endpoint::ProfId::HOME_AUTOMATION)
-                     .add(endpoint::DeviceId::CONFIGURATION_TOOL)
+                     .add(endpoint::DeviceDescriptionId::CONFIGURATION_TOOL)
                      .add(0).add(0).add(0).add(0).build(),
         DataBuilder().add(4).add(endpoint::ProfId::TELECOM_APPLICATIONS)
-                     .add(endpoint::DeviceId::CONFIGURATION_TOOL)
+                     .add(endpoint::DeviceDescriptionId::CONFIGURATION_TOOL)
                      .add(0).add(0).add(0).add(0).build(),
         DataBuilder().add(5).add(endpoint::ProfId::PERSONAL_HOME_AND_HOSPITAL_CARE)
-                     .add(endpoint::DeviceId::CONFIGURATION_TOOL)
+                     .add(endpoint::DeviceDescriptionId::CONFIGURATION_TOOL)
                      .add(0).add(0).add(0).add(0).build(),
         DataBuilder().add(6).add(endpoint::ProfId::ADVANCED_METERING_INITIATIVE)
-                     .add(endpoint::DeviceId::CONFIGURATION_TOOL)
+                     .add(endpoint::DeviceDescriptionId::CONFIGURATION_TOOL)
                      .add(0).add(0).add(0).add(0).build(),
         DataBuilder().add(8).add(endpoint::ProfId::HOME_AUTOMATION)
-                     .add(endpoint::DeviceId::CONFIGURATION_TOOL)
+                     .add(endpoint::DeviceDescriptionId::CONFIGURATION_TOOL)
                      .add(0).add(0).add(0).add(0).build(),
         DataBuilder().add(10).add(endpoint::ProfId::HOME_AUTOMATION)
-                     .add(endpoint::DeviceId::CONFIGURATION_TOOL)
+                     .add(endpoint::DeviceDescriptionId::CONFIGURATION_TOOL)
                      .add(0).add(0).add(0).add(0).build(),
         // genTime required for https://github.com/Koenkk/zigbee2mqtt/issues/10816
         DataBuilder().add(11).add(endpoint::ProfId::HOME_AUTOMATION)
-                     .add(endpoint::DeviceId::CONFIGURATION_TOOL)
+                     .add(endpoint::DeviceDescriptionId::CONFIGURATION_TOOL)
                      .add(0).add(0).add(2).add(zcl::cluster::CLUSTERS.at("ssIasAce").ID).add(zcl::cluster::CLUSTERS.at("genTime").ID)
                      .add(2).add(zcl::cluster::CLUSTERS.at("ssIasZone").ID).add(zcl::cluster::CLUSTERS.at("ssIasWd").ID).build(),
         // TERNCY: https://github.com/Koenkk/zigbee-herdsman/issues/82
         DataBuilder().add(0x6e).add(endpoint::ProfId::HOME_AUTOMATION)
-                     .add(endpoint::DeviceId::CONFIGURATION_TOOL)
+                     .add(endpoint::DeviceDescriptionId::CONFIGURATION_TOOL)
                      .add(0).add(0).add(0).add(0).build(),
         DataBuilder().add(12).add(0xc05e)
-                     .add(endpoint::DeviceId::CONFIGURATION_TOOL)
+                     .add(endpoint::DeviceDescriptionId::CONFIGURATION_TOOL)
                      .add(0).add(0).add(0).add(0).build(),
         DataBuilder().add(13).add(endpoint::ProfId::HOME_AUTOMATION)
-                     .add(endpoint::DeviceId::CONFIGURATION_TOOL)
+                     .add(endpoint::DeviceDescriptionId::CONFIGURATION_TOOL)
                      .add(0).add(0).add(1).add(zcl::cluster::CLUSTERS.at("genOta").ID).add(0).build(),
         // Insta/Jung/Gira: OTA fallback EP (since it's buggy in firmware 10023202 when it tries to find a matching EP for
         // OTA - it queries for ZLL profile, but then contacts with HA profile)
         DataBuilder().add(47).add(endpoint::ProfId::HOME_AUTOMATION)
-                     .add(endpoint::DeviceId::CONFIGURATION_TOOL)
+                     .add(endpoint::DeviceDescriptionId::CONFIGURATION_TOOL)
                      .add(0).add(0).add(0).add(0).build(),
         DataBuilder().add(242).add(0xa1e0)
-                     .add(endpoint::DeviceId::CONFIGURATION_TOOL)
+                     .add(endpoint::DeviceDescriptionId::CONFIGURATION_TOOL)
                      .add(0).add(0).add(0).add(0).build(),
     };
 } // namespace zstack
