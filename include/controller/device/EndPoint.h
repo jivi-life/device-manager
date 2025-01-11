@@ -17,12 +17,15 @@
 #include "util/json.h"
 
 namespace ep{
-    struct BindInternal{
-        uint16_t cluster;
-        std::string type;
-        std::string deviceIeeeAddress;
-        uint16_t endpointID;
-        uint16_t groupID;
+    struct BindData{
+        uint16_t clusterId;
+        uint16_t targetDeviceNetworkAddress;
+        uint8_t targetEndpointId;
+        bool operator==(const BindData& other) const {
+            return clusterId == other.clusterId &&
+                   targetDeviceNetworkAddress == other.targetDeviceNetworkAddress &&
+                   targetEndpointId == other.targetEndpointId;
+        }
     };
     
     struct ConfiguredReportingInternal {
@@ -51,6 +54,9 @@ public:
     void defaultResponse(std::string clusterName, std::string commandName, zcl::Status status, zcl::frame::Direction direction, uint8_t frameTransactionNumber);
 
     void readAllAttributes();
+    
+    ZCLFrameResponse readAttribute(std::string clusterName, std::string attributeName);
+    ZCLFrameResponse readAttribute(std::string clusterName, uint16_t attributeId);
 
     // Specific cluster command.
     MTResponse requestCommand(std::string clusterName, std::string commandName, std::vector<uint8_t> payload, zcl::frame::Direction direction = zcl::frame::Direction::CLIENT_TO_SERVER, bool disableDefaultResponse = true);
@@ -78,10 +84,14 @@ public:
     
     std::map<std::string, std::map<std::string, zcl::cluster::SavedAttribute>> getClusters() const;
 
+    void bindEndPoint(std::string clusterName, uint16_t targetDeviceNetworkAddress, uint8_t targetEndpointId);
+    void unbindEndPoint(std::string clusterName, uint16_t targetDeviceNetworkAddress, uint8_t targetEndpointId);
+
 private:
     ZigbeeAdapter* adapter;
     
-    uint8_t deviceID;
+    // Device Description Id. 참고enum-zstack::endpoint::DeviceDescriptionId.
+    uint8_t deviceDescriptionID;
     uint16_t deviceNetworkAddress;
     uint64_t deviceIeeeAddress;
     std::optional<uint16_t> manufacturerID;
@@ -93,10 +103,12 @@ private:
     // EndPoint의 모든 cluster 데이터를 저장하는 변수.
     // 형식 : {clusterName: {attributeName: {attrId, data}}}
     std::map<std::string, std::map<std::string, zcl::cluster::SavedAttribute>> clusters;
-    std::vector<ep::BindInternal> binds;
+    std::vector<ep::BindData> binds;
     std::vector<ep::ConfiguredReportingInternal> configuredReportings;
     json meta;
     std::queue<int> pendingRequests;
+
+    // 바인딩 데이터 저장 변수.
 
     // ZCL data request.
     MTResponse requestZcl(std::string clusterName
@@ -110,13 +122,10 @@ private:
     std::string getAttributeName(uint16_t clusterId, uint16_t attributeId);
     std::string getAttributeName(std::string clusterName, uint16_t attributeId);
     
-    ZCLFrameResponse readAttribute(uint16_t clusterId, uint16_t attributeId);
-    ZCLFrameResponse readAttribute(std::string clusterName, uint16_t attributeId);
-    
-    
-
     json getAttributeDataJson(std::string clusterName, std::string attributeName) const;
     std::vector<uint8_t> getJsonToAttributeData(std::string clusterName, std::string attributeName, json attributeJsonData) const;
 
+    void addBindData(std::string clusterName, uint16_t targetDeviceNetworkAddress, uint8_t targetEndpointId);
+    void removeBindData(std::string clusterName, uint16_t targetDeviceNetworkAddress, uint8_t targetEndpointId);
 };
 #endif // ENDPOINT_H

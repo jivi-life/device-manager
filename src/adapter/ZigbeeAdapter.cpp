@@ -20,7 +20,7 @@ ZigbeeAdapter::~ZigbeeAdapter() {
 bool ZigbeeAdapter::start() {
     LOG("Starting Zigbee Adapter");
     if(znp->init() == false) {
-        LOG("Failed to init Zigbee Network Processor");
+        ERROR("Failed to init Zigbee Network Processor");
         return false;
     }
 
@@ -28,32 +28,36 @@ bool ZigbeeAdapter::start() {
     try{
         MTResponse responsePing = znp->requestRetryWithReply(zstack::Subsystem::SYS, "ping", {});
     }catch(const std::exception& e){
-        LOG("Error sending ping: %s", e.what());
+        ERROR("Error sending ping: %s", e.what());
         return false;
     }
     
-    // version
-    LOG("Request version");
-    MTResponse responseVer = znp->requestWithReply(zstack::Subsystem::SYS,"version",{});
-    if(responseVer.isValid()) {
-        LOG("transportrev: %d", responseVer.getDataUint8("transportrev"));
-        LOG("product: %d", responseVer.getDataUint8("product"));
-        LOG("majorrel: %d", responseVer.getDataUint8("majorrel"));
-        LOG("minorrel: %d", responseVer.getDataUint8("minorrel"));
-        LOG("maintrel: %d", responseVer.getDataUint8("maintrel"));
-        LOG("revision: %d", responseVer.getDataUint32("revision"));
-    }
+    try{
+        // version
+        LOG("Request version");
+        MTResponse responseVer = znp->requestWithReply(zstack::Subsystem::SYS,"version",{});
+        if(responseVer.isValid()) {
+            LOG("transportrev: %d", responseVer.getDataUint8("transportrev"));
+            LOG("product: %d", responseVer.getDataUint8("product"));
+            LOG("majorrel: %d", responseVer.getDataUint8("majorrel"));
+            LOG("minorrel: %d", responseVer.getDataUint8("minorrel"));
+            LOG("maintrel: %d", responseVer.getDataUint8("maintrel"));
+            LOG("revision: %d", responseVer.getDataUint32("revision"));
+        }
 
-    nvAdapter->init();
+        nvAdapter->init();
 
-    if(nvAdapter->checkConfigured()){
-        // BeingStartUp : 이전에 config 되어 있음.
-        LOG("BeingStartUp");
-        beginStartup();
-    }else{
-        LOG("Not BeingStartUp"); // 처음 시작이거나 backup 적용이 필요??
-        // TODO [backup] : 처음 시작 인지 Restore 시작(backup 불러오기) 인지 판단 로직 추가.
-        StartCommissioning();
+        if(nvAdapter->checkConfigured()){
+            // BeingStartUp : 이전에 config 되어 있음.
+            beginStartup();
+        }else{
+            LOG("Not BeingStartUp"); // 처음 시작이거나 backup 적용이 필요??
+            // TODO [backup] : 처음 시작 인지 Restore 시작(backup 불러오기) 인지 판단 로직 추가.
+            StartCommissioning();
+        }
+    }catch(const std::exception& e){
+        ERROR("Failed to start Zigbee Adapter: %s", e.what());
+        return false;
     }
 
     /* register 코디네이터 endpoints */
@@ -86,7 +90,10 @@ void ZigbeeAdapter::StartCommissioning() {
     znp->requestWithReply(zstack::Subsystem::APP_CNF, "bdbStartCommissioning", {0x04});
     try {
          MTResponse response = futureRes.get();
-         if(response.getDataInt8("status") == 0x00){
+         if(response.isValid() && response.getDataInt8("state") == 0x09){
+            // "stateChangeInd"-"state" 값이 2번 0x08, 0x09가 수신 됩니다. 둘 중 하나라도 0x09가 수신 되면 성공으로 판단.
+            // 0x08: ZigBee 코디네이터로 시작 중
+            // 0x09: ZigBee 코디네이터로 시작 완료
             LOG("network commissioning success");
          }else{
             throw std::runtime_error("network commissioning failed");
@@ -157,10 +164,16 @@ void ZigbeeAdapter::beginStartup() {
             uint16_t startDelay = 100;
             znp->requestNoReply(zstack::Subsystem::ZDO, "startupFromApp", DataBuilder().add(startDelay).build());
             MTResponse responseStartup = futureRes.get();
-            LOG("adapter successfully started in coordinator mode. (%d)", responseStartup.getDataUint8("state"));
+            if(responseStartup.isValid() && responseStartup.getDataInt8("state") == 0x09){
+                LOG("adapter successfully started in coordinator mode.");
+            }else{
+                throw std::runtime_error("Failed to stateChangeInd");
+            }
         }else{
             LOG("adapter is already running in coordinator mode");
         }
+    }else{
+        throw std::runtime_error("Failed to getDeviceInfo");
     }
 }
 
@@ -179,8 +192,8 @@ void ZigbeeAdapter::registerEndpoints() {
             }
             if(!found){
                 MTResponse responseReg = znp->requestWithReply(zstack::Subsystem::AF, "register", endpoint);
-                if(responseReg.getDataUint8("status") != zstack::ZnpCommandStatus::SUCCESS){
-                    LOG("register endpoint failed: %d, endpoint data: %s", responseReg.getDataUint8("status"), utils::hexString(endpoint).c_str());
+                if(responseReg.isValid() == false || responseReg.getDataUint8("status") != zstack::ZnpCommandStatus::SUCCESS){
+                    WARN("register endpoint failed: %d, endpoint data: %s", responseReg.getDataUint8("status"), utils::hexString(endpoint).c_str());
                 }
             }
         }
@@ -189,10 +202,10 @@ void ZigbeeAdapter::registerEndpoints() {
 
 void ZigbeeAdapter::addToGroup(const uint8_t& endpoint, const uint16_t& groupId) { 
     MTResponse response = znp->requestWithReply(zstack::Subsystem::ZDO, "extFindGroup", DataBuilder().add(endpoint).add(groupId).build());
-    if(response.getDataUint8("status") == 1){
+    if(response.isValid() && response.getDataUint8("status") == 1){
         MTResponse responseAdd = znp->requestWithReply(zstack::Subsystem::ZDO, "extAddGroup", DataBuilder().add(endpoint).add(groupId).add(0).build());
-        if(responseAdd.getDataUint8("status") != 0x00){
-            LOG("extAddGroup failed: %d, endpoint: %d, groupId: %d", responseAdd.getDataUint8("status"), endpoint, groupId);
+        if(responseAdd.isValid() == false || responseAdd.getDataUint8("status") != 0x00){
+            ERROR("extAddGroup failed: %d, endpoint: %d, groupId: %d", responseAdd.getDataUint8("status"), endpoint, groupId);
         }
     }
 }
@@ -279,7 +292,7 @@ MTResponse ZigbeeAdapter::requestZDO(std::string command, const std::vector<uint
             return futureRes.get();
         }else{
             LOG("Failed to request ZDO command : %s", command.c_str());
-            return MTResponse({});
+            return MTResponse(mtresponse::ErrorCode::REQUEST_FAILED);
         }
     }else{
         // Callback 없으면 requestWithReply 호출.
@@ -293,7 +306,7 @@ MTResponse ZigbeeAdapter::sendZclFrameToEndpoint(uint16_t deviceNwkAddr, uint8_t
     // 2) incomingMsg: Response가 있으면 요청에 대한 결과 데이터를 이 응답으로 받음. (Response가 있는 경우)
     //    incomingMsg 의 'data' 필드를 ZCLFrameResponse로 변환하여 사용.
     
-    // checkInterpanLock(); // TODO [PollCtrl] : 왜 필요한지 분석 필요.(herdsman 참고)
+    // checkInterpanLock(); // TODO [touchlink]
 
     uint8_t transId = getNextTransId();
     std::vector<uint8_t> requestData = DataBuilder().add(deviceNwkAddr).add(destEndpoint).add(srcEndpoint==0?1:srcEndpoint).add(clusterId).add(transId).add(0).add(30).add(zclFrameData.getFrameLength()).add(zclFrameData.getFrameData()).build();
@@ -317,13 +330,22 @@ MTResponse ZigbeeAdapter::sendZclFrameToEndpoint(uint16_t deviceNwkAddr, uint8_t
     /* 3. dataRequest 요청. */
     MTResponse reqResponse = znp->requestWithReply(zstack::Subsystem::AF, "dataRequest", requestData);
     /* 4. dataRequest 의 response 확인. */
-    if(reqResponse.isValid() && reqResponse.getDataInt8("status") == 0){
+    if(reqResponse.isValid() && reqResponse.getDataInt8("status") == zstack::ZnpCommandStatus::SUCCESS){
         /* 5. dataConfirm 응답 확인. */
         MTResponse dataConfirmResponse = futureResDataConfirm.get();
-        zstack::ZnpCommandStatus dataConfirmError = static_cast<zstack::ZnpCommandStatus>(dataConfirmResponse.getDataInt8("status"));
-        if(dataConfirmError != zstack::ZnpCommandStatus::SUCCESS){
-            /* 5-1. dataConfirm 응답 오류 = dataRequest 가 실패함. */
-            LOG("dataConfirm error. device=%d, endpoint=%d, clusterId=%d, error=%d", deviceNwkAddr, destEndpoint, clusterId, dataConfirmError);
+        
+        if(dataConfirmResponse.isValid() == false){
+            /* 5-1. dataConfirm 응답이 invalid 한 경우 */
+            ERROR("dataConfirmResponse is invalid. retry: %d", retryCount+1);
+            if(retryCount > 3){
+                return dataConfirmResponse;
+            }else{
+                return sendZclFrameToEndpoint(deviceNwkAddr, destEndpoint, srcEndpoint, clusterId, zclFrameData, retryCount + 1);
+            }
+        }else if(zstack::ZnpCommandStatus dataConfirmError = static_cast<zstack::ZnpCommandStatus>(dataConfirmResponse.getDataInt8("status")); 
+                dataConfirmError != zstack::ZnpCommandStatus::SUCCESS){
+            /* 5-2. dataConfirm 응답 오류 = dataRequest 가 실패함. */
+            WARN("dataConfirm error. device=%d, endpoint=%d, clusterId=%d, error=%d", deviceNwkAddr, destEndpoint, clusterId, dataConfirmError);
             if(futureResIncomingMsg.valid()) znp->cancelSyncReadZcl(zclResMap);
 
             const std::set<zstack::ZnpCommandStatus> recoverableErrors = {
@@ -336,12 +358,11 @@ MTResponse ZigbeeAdapter::sendZclFrameToEndpoint(uint16_t deviceNwkAddr, uint8_t
             };
 
             if(recoverableErrors.contains(dataConfirmError) == false && retryCount > 3){
-                /* 5-1-1. dataConfirm 응답 오류. retry 안함 */
-                LOG("Unrecoverable error or retry count exceeded(%d). device=%d, endpoint=%d, clusterId=%d, error=%d", retryCount, deviceNwkAddr, destEndpoint, clusterId, dataConfirmError);
-                // throw std::runtime_error("dataConfirm error: Unrecoverable error"); // TODO [검토] : throw할지 말지..
-                return dataConfirmResponse;
+                /* 5-2-1. dataConfirm 응답 오류. retry 안함 */
+                ERROR("Unrecoverable error or retry count exceeded(%d). device=%d, endpoint=%d, clusterId=%d, error=%d", retryCount, deviceNwkAddr, destEndpoint, clusterId, dataConfirmError);
+                return MTResponse();
             }else{
-                /* 5-1-2. dataConfirm 응답 오류. retry 함 */
+                /* 5-2-2. dataConfirm 응답 오류. retry 함 */
                 if (dataConfirmError == zstack::ZnpCommandStatus::MAC_CHANNEL_ACCESS_FAILURE
                     || dataConfirmError == zstack::ZnpCommandStatus::BUFFER_FULL
                     || dataConfirmError == zstack::ZnpCommandStatus::MAC_NO_RESOURCES

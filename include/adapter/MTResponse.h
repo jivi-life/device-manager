@@ -11,9 +11,18 @@
 #include "util/log.h"
 #include "util/utils.h"
 
+namespace mtresponse {
+    enum ErrorCode : uint8_t {
+        TIMEOUT = 1,
+        REQUEST_FAILED = 2,
+    };
+}
+
 class MTResponse {
 public:
+    MTResponse();
     MTResponse(const std::vector<uint8_t>& data);
+    MTResponse(mtresponse::ErrorCode errorCode);
     ~MTResponse() = default;
 
     bool isValid() const;
@@ -42,6 +51,7 @@ protected:
     zstack::Type m_type;
     zstack::mtCmd m_mtCmd;
     std::vector<uint8_t> m_data;
+    mtresponse::ErrorCode m_errorCode;
 
     std::vector<uint8_t> getDataByName(std::string dataName) const;
     bool isFcsValid(std::vector<uint8_t>& data) const;

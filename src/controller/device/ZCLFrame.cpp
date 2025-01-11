@@ -77,7 +77,7 @@ ZCLFrame::ZCLFrame(std::string clusterName, std::string commandName, zcl::frame:
     createRequestHeader();
     createRequestPayload();
 
-    LOG("FOR TEST : command=%s(%d), frameType:%d, direction:%d, disableDefaultResponse:%d, manufacturerSpecific:%d, transactionSequenceNumber:%d, zclFramePayload:%s",commandName.c_str(), commandIdentifier, frameType, direction, disableDefaultResponse, manufacturerSpecific, transactionSequenceNumber, utils::hexString(zclFramePayload).c_str());
+    TEST("command=%s(%d), frameType:%d, direction:%d, disableDefaultResponse:%d, manufacturerSpecific:%d, transactionSequenceNumber:%d, zclFramePayload:%s",commandName.c_str(), commandIdentifier, frameType, direction, disableDefaultResponse, manufacturerSpecific, transactionSequenceNumber, utils::hexString(zclFramePayload).c_str());
 }
 
 bool ZCLFrame::isValid() const {

@@ -25,14 +25,14 @@ bool SerialPort::open() {
     // LOG("Trying to open serial port: %s", portName.c_str());
     fileDescriptor = ::open(portName.c_str(), O_RDWR | O_NOCTTY | O_SYNC);
     if (fileDescriptor == -1) {
-        LOG("Error opening serial port: %s", strerror(errno));
+        ERROR("Error opening serial port: %s", strerror(errno));
         return false;
     }
 
     struct termios tty;
     memset(&tty, 0, sizeof tty);
     if (tcgetattr(fileDescriptor, &tty) != 0) {
-        LOG("Error from tcgetattr: %s", strerror(errno));
+        ERROR("Error from tcgetattr: %s", strerror(errno));
         return false;
     }
     
@@ -54,7 +54,7 @@ bool SerialPort::open() {
     tty.c_cflag &= ~CRTSCTS;                        // Enable Flow Control (RTS/CTS)
 
     if (tcsetattr(fileDescriptor, TCSANOW, &tty) != 0) {
-        LOG("Error from tcsetattr: %s", strerror(errno));
+        ERROR("Error from tcsetattr: %s", strerror(errno));
         return false;
     }
 
@@ -66,10 +66,6 @@ bool SerialPort::open() {
 }
 
 std::vector<uint8_t> SerialPort::read() {
-    if (fileDescriptor == -1) {
-        throw std::runtime_error("Serial port not open");
-    }
-
     uint8_t byte;
     std::vector<uint8_t> frame;
     
@@ -106,25 +102,17 @@ std::vector<uint8_t> SerialPort::read() {
 
 int SerialPort::write(const std::vector<uint8_t> buffer) {
     // FOR TEST : 모든 송신 메세지 출력.
-    printData("S", buffer);
-
-    if (fileDescriptor == -1) {
-        throw std::runtime_error("Serial port not open");
-    }
+    printData("S", MTResponse(buffer));
 
     int bytesWritten = ::write(fileDescriptor, buffer.data(), buffer.size());
     if (bytesWritten < 0) {
-        LOG("Error writing to serial port: %s", strerror(errno));
+        ERROR("Error writing to serial port: %s", strerror(errno));
     }
 
-    // LOG("Wrote %d bytes to serial port", bytesWritten);
     return bytesWritten;
 }
 
 void SerialPort::backgroundRead() {
-    if (fileDescriptor == -1) {
-        throw std::runtime_error("Serial port not open");
-    }
     LOG("Start backgroundRead");
     fd_set readfds;
     struct timeval timeout;
@@ -142,13 +130,14 @@ void SerialPort::backgroundRead() {
         if (result > 0 && FD_ISSET(fileDescriptor, &readfds)) {
             std::vector<uint8_t> responseData = this->read();
             if (responseData.size() > 0) {
+                MTResponse mtResponseData(responseData);
                 // FOR TEST : 모든 수신 메세지 출력.
-                printData("R", responseData);
+                printData("R", mtResponseData);
                 
                 // startSyncRead 에서 등록된 응답 처리.
-                bool isResponseToSyncRead = respondToSyncRead(responseData);
+                bool isResponseToSyncRead = respondToSyncRead(mtResponseData);
                 // startSyncReadZcl 에서 등록된 응답 처리.
-                isResponseToSyncRead = respondToZclSyncRead(responseData) || isResponseToSyncRead;
+                isResponseToSyncRead = respondToZclSyncRead(mtResponseData) || isResponseToSyncRead;
                 
                 // Adapter callback 처리를 위해 queue에 추가.
                 if(isResponseToSyncRead == false) {
@@ -184,9 +173,6 @@ void SerialPort::stopBackgroundThread() {
 }
 
 std::future<MTResponse> SerialPort::startSyncRead(uint8_t expectedType, uint8_t expectedId, int timeout) {
-    if (fileDescriptor == -1) {
-        throw std::runtime_error("Serial port not open");
-    }
     std::promise<MTResponse> promise;
     std::future<MTResponse> future = promise.get_future();
 
@@ -205,9 +191,9 @@ std::future<MTResponse> SerialPort::startSyncRead(uint8_t expectedType, uint8_t 
             std::lock_guard<std::mutex> lock(syncReadMutex);
             auto it = syncReadQueue.find(requestKey);
             if (it != syncReadQueue.end()) {
-                // 타임아웃 발생 시 예외 설정 및 요청 삭제
-                LOG("Timeout exceeded for request %d, %d", requestKey.first, requestKey.second);
-                it->second.set_exception(std::make_exception_ptr(std::runtime_error("Timeout exceeded")));
+                // 타임아웃 발생 시 ErrorCode MTResponse 및 요청 삭제
+                WARN("Timeout exceeded for request %d, %d", requestKey.first, requestKey.second);
+                it->second.set_value(MTResponse(mtresponse::ErrorCode::TIMEOUT));
                 syncReadQueue.erase(it);
             }
         }
@@ -216,18 +202,19 @@ std::future<MTResponse> SerialPort::startSyncRead(uint8_t expectedType, uint8_t 
     return future;
 }
 
-bool SerialPort::respondToSyncRead(const std::vector<uint8_t>& responseData) {
-    MTResponse response(responseData);
-    uint8_t subsystem = response.getSubsystem();
-    uint8_t receivedId = response.getId();
+bool SerialPort::respondToSyncRead(const MTResponse& responseData) {
+    uint8_t subsystem = responseData.getSubsystem();
+    uint8_t receivedId = responseData.getId();
     
-    // startSyncRead 등록된 동기 응답 처리.
     auto requestKey = std::make_pair(subsystem, receivedId);
     {
         std::lock_guard<std::mutex> lock(syncReadMutex);
         auto it = syncReadQueue.find(requestKey);
         if (it != syncReadQueue.end()) {
-            it->second.set_value(response);
+            // 특수 case "stateChangeInd" 0x09 일때만 처리. (코디네이터로 시작하는 상태 정보 값임)
+            if(responseData.getCommand() == "stateChangeInd" && responseData.getDataInt8("state") != 0x09) return false;
+            
+            it->second.set_value(responseData);
             syncReadQueue.erase(it);
             return true;
         }
@@ -252,8 +239,8 @@ std::future<MTResponse> SerialPort::startSyncReadZcl(const zcl::ZclRequestRespon
             std::lock_guard<std::mutex> lock(zclSyncReadMutex);
             for(auto it = zclSyncReadQueue.begin(); it != zclSyncReadQueue.end(); ++it) {
                 if(it->first == zclReqResMap) {
-                    LOG("Timeout exceeded for request %d", it->first.transactionSequenceNumber.value_or(0));
-                    it->second.set_exception(std::make_exception_ptr(std::runtime_error("Timeout exceeded")));
+                    WARN("Timeout exceeded for request %d", it->first.transactionSequenceNumber.value_or(0));
+                    it->second.set_value(MTResponse(mtresponse::ErrorCode::TIMEOUT));
                     zclSyncReadQueue.erase(it);
                     break;
                 }
@@ -264,11 +251,10 @@ std::future<MTResponse> SerialPort::startSyncReadZcl(const zcl::ZclRequestRespon
     return future;
 }
 
-bool SerialPort::respondToZclSyncRead(const std::vector<uint8_t>& responseData) {
-    MTResponse cbResponse(responseData);
-    if(cbResponse.isValid() 
-    && cbResponse.getSubsystem() == zstack::Subsystem::AF 
-    && (cbResponse.getCommand() == "incomingMsg" || cbResponse.getCommand() == "incomingMsgExt")
+bool SerialPort::respondToZclSyncRead(const MTResponse& responseData) {
+    if(responseData.isValid() 
+    && responseData.getSubsystem() == zstack::Subsystem::AF 
+    && (responseData.getCommand() == "incomingMsg" || responseData.getCommand() == "incomingMsgExt")
     && zclSyncReadQueue.size() > 0)
     {
         /* incomingMsg
@@ -302,16 +288,16 @@ bool SerialPort::respondToZclSyncRead(const std::vector<uint8_t>& responseData) 
         {"data", ParameterType::BUFFER},
         */
         
-        // uint16_t groupId = cbResponse.getDataUint16("groupid");
-        uint16_t clusterId = cbResponse.getDataUint16("clusterid");
+        // uint16_t groupId = responseData.getDataUint16("groupid");
+        uint16_t clusterId = responseData.getDataUint16("clusterid");
         // TODO : "incomingMsgExt"의 IEEEADDR 경우에 대한 처리 필요. 현재 "incomingMsgExt"로 들어오면 에러 발생하는 상황.
-        uint16_t srcAddr = cbResponse.getDataUint16("srcaddr");
-        uint8_t endpoint = cbResponse.getDataUint8("srcendpoint");
-        // uint8_t dstEndpoint = cbResponse.getDataUint8("dstendpoint");
-        // uint8_t linkQuality = cbResponse.getDataUint8("linkquality");
-        // bool wasBroadcast = cbResponse.getDataUint8("wasbroadcast") == 1;
-        // uint16_t len = cbResponse.getCommand() == "incomingMsg" ? cbResponse.getDataUint8("len") : cbResponse.getDataUint16("len");
-        std::vector<uint8_t> zclFrameRawData = cbResponse.getDataBuffer("data");
+        uint16_t srcAddr = responseData.getDataUint16("srcaddr");
+        uint8_t endpoint = responseData.getDataUint8("srcendpoint");
+        // uint8_t dstEndpoint = responseData.getDataUint8("dstendpoint");
+        // uint8_t linkQuality = responseData.getDataUint8("linkquality");
+        // bool wasBroadcast = responseData.getDataUint8("wasbroadcast") == 1;
+        // uint16_t len = responseData.getCommand() == "incomingMsg" ? responseData.getDataUint8("len") : responseData.getDataUint16("len");
+        std::vector<uint8_t> zclFrameRawData = responseData.getDataBuffer("data");
         ZCLFrameResponse zclFrameData(zclFrameRawData, false);
         zcl::ZclRequestResponseMap zclResponseMap = {
             .address = srcAddr,
@@ -327,7 +313,7 @@ bool SerialPort::respondToZclSyncRead(const std::vector<uint8_t>& responseData) 
             for(auto it = zclSyncReadQueue.begin(); it != zclSyncReadQueue.end(); ++it) {
                 if(it->first == zclResponseMap) {
                     LOG("This request is in queue. transseqnumber: %d", it->first.transactionSequenceNumber.value_or(0));
-                    it->second.set_value(cbResponse);
+                    it->second.set_value(responseData);
                     zclSyncReadQueue.erase(it);
                     return true;
                 }
@@ -338,18 +324,16 @@ bool SerialPort::respondToZclSyncRead(const std::vector<uint8_t>& responseData) 
 }
 
 // FOR TEST
-void SerialPort::printData(const std::string& RSType, const std::vector<uint8_t>& data) {
+void SerialPort::printData(const std::string& RSType, const MTResponse& data) {
     // 전체 Raw data.
     std::string commandStr;
-    for(auto byte : data) {
+    for(auto byte : data.getData()) {
         commandStr += std::to_string(byte) + " ";
     }
     
     // type, subsystem 명 찾기.
-    uint8_t type = (data[2] & 0xE0);      // 5-7 bits
-    uint8_t subsystem = data[2] & 0x1F;        // 0-4 bits
     std::string typeName;
-    switch(type) {
+    switch(data.getType()) {
         case zstack::Type::POLL: typeName = "POLL"; break;
         case zstack::Type::SREQ: typeName = "SREQ"; break;
         case zstack::Type::AREQ: typeName = "AREQ"; break;
@@ -358,7 +342,7 @@ void SerialPort::printData(const std::string& RSType, const std::vector<uint8_t>
     }
 
     std::string subsystemName;
-    switch(subsystem) {
+    switch(data.getSubsystem()) {
         case zstack::Subsystem::SYS: subsystemName = "SYS"; break;
         case zstack::Subsystem::MAC: subsystemName = "MAC"; break;
         case zstack::Subsystem::NWK: subsystemName = "NWK"; break;
@@ -373,25 +357,13 @@ void SerialPort::printData(const std::string& RSType, const std::vector<uint8_t>
         default: subsystemName = "UNKNOWN"; break;
     }
 
-    // id로 command 찾기.
-    uint8_t id = data[3];
-    const auto& cmdList = zstack::MT_CMD.at(zstack::Subsystem(subsystem));
-    auto it = std::find_if(cmdList.begin(), cmdList.end(), [&](const zstack::mtCmd& cmd) {
-        return cmd.id == id;
-    });
-    std::string commandName = "UNKNOWN";
-    if( it != cmdList.end()) {
-        commandName = it->name;
-    }
-
     // 실제 data 부분(payload) 로 찾기.
     std::stringstream payloadSS;
-    uint8_t payloadLength = data[1];
-    for(int i = 4; i < 4 + payloadLength; i++) {
-        payloadSS << std::hex << std::setw(2) << std::setfill('0') << static_cast<int>(data[i]) << " ";
+    for(uint8_t byte : data.getData()) {
+        payloadSS << std::hex << std::setw(2) << std::setfill('0') << static_cast<int>(byte) << " ";
     }
     std::string payloadStr = payloadSS.str();
-    LOG("%s:[%s] %s,%s(%d,%d) {%s} | Raw data: %s", RSType.c_str(), typeName.c_str(), subsystemName.c_str(), commandName.c_str(),subsystem, id, payloadStr.c_str(), commandStr.c_str());
+    LOG("%s:[%s] %s,%s(%d,%d) {%s} | Raw data: %s", RSType.c_str(), typeName.c_str(), subsystemName.c_str(), data.getCommand().c_str(),data.getSubsystem(), data.getId(), payloadStr.c_str(), commandStr.c_str());
 } 
 
 void SerialPort::setAdapterCallback(CallbackType callback) {
