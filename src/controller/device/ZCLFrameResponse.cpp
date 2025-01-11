@@ -97,10 +97,10 @@ void ZCLFrameResponse::parseParameterData() {
                 forTestLog += "{" + key + ":" + utils::hexString(value) + "} ";
             }
         }
-        LOG("FOR TEST : zclFramePayload(len=%d):%s, parsedPayload_global:%s", zclFramePayload.size(), utils::hexString(zclFramePayload).c_str(), forTestLog.c_str());
+        TEST("zclFramePayload(len=%d):%s, parsedPayload_global:%s", zclFramePayload.size(), utils::hexString(zclFramePayload).c_str(), forTestLog.c_str());
     }else{
         // specific command
-        LOG("FOR TEST : parsedPayload_specific:%s", utils::hexString(zclFramePayload).c_str());
+        TEST("parsedPayload_specific:%s", utils::hexString(zclFramePayload).c_str());
     }
 }
 

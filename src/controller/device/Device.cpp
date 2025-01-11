@@ -272,7 +272,7 @@ void Device::onZclData(const MTResponse& response) {
                 // EndPoint cluster attribute 업데이트.
                 endpoint->updateClusterAttribute(clusterName, attrId, attrData);
             }
-            LOG("FOR TEST : endpoint(%d) clusterJson=%s", endpointId, endpoint->getClusterDataToJson().dump().c_str());
+            TEST("endpoint(%d) clusterJson=%s", endpointId, endpoint->getClusterDataToJson().dump().c_str());
             if(clusterName == "genBasic"){
                 // Device 의 속성 값도 업데이트.
                 updateDeviceData(*endpoint);
@@ -383,7 +383,7 @@ void Device::updateDeviceData(const EndPoint& endpoint) {
     if(endpoint.hasAttribute("genBasic", "hwVersion")) {
         this->hwVersion = endpoint.getAttrDataUint8("genBasic", "hwVersion");
     }
-    LOG("FOR TEST : DeviceData(%d/%04x) modelId=%s, manufacturerName=%s, appVersion=%d, zclVersion=%d, powerSource=%s, stackVersion=%d, dateCode=%s, swBuildId=%s, hwVersion=%d", this->networkAddress, this->networkAddress, this->modelId.c_str(), this->manufacturerName.c_str(), this->appVersion, this->zclVersion, this->powerSource.c_str(), this->stackVersion, this->dateCode.c_str(), this->swBuildId.c_str(), this->hwVersion);
+    TEST("DeviceData(%d/%04x) modelId=%s, manufacturerName=%s, appVersion=%d, zclVersion=%d, powerSource=%s, stackVersion=%d, dateCode=%s, swBuildId=%s, hwVersion=%d", this->networkAddress, this->networkAddress, this->modelId.c_str(), this->manufacturerName.c_str(), this->appVersion, this->zclVersion, this->powerSource.c_str(), this->stackVersion, this->dateCode.c_str(), this->swBuildId.c_str(), this->hwVersion);
 }
 
 std::vector<uint8_t> Device::getEndpointIds() {
@@ -397,14 +397,14 @@ std::vector<uint8_t> Device::getEndpointIds() {
 void Device::TestRequestZcl(const uint8_t& endpointID, const std::string& clusterName, const std::string& commandName, const std::vector<int32_t>& payload) {
     EndPoint* testEndpoint = getEndpoint(endpointID);
     if(testEndpoint == nullptr){
-        LOG("Endpoint not found. %d", endpointID);
+        TEST("Endpoint not found. %d", endpointID);
         return;
     }
     std::vector<uint8_t> payloadBytes;
     for(int32_t value : payload){
         payloadBytes.push_back(static_cast<uint8_t>(value));
     }
-    LOG("FOR TEST : endpoint(%d) cluster=%s, command=%s, payload=%s", endpointID, clusterName.c_str(), commandName.c_str(), utils::hexString(payloadBytes).c_str());
+    TEST("endpoint(%d) cluster=%s, command=%s, payload=%s", endpointID, clusterName.c_str(), commandName.c_str(), utils::hexString(payloadBytes).c_str());
     testEndpoint->requestCommand(clusterName, commandName, payloadBytes);
 }
 

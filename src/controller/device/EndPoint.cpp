@@ -627,7 +627,7 @@ void EndPoint::readAllAttributes() {
                         uint8_t dataType = paramMap.at("dataType")[0];
                         std::vector<uint8_t> attrData = paramMap.at("attrData");
                         updateClusterAttribute(inputClusterName, attrId, attrData);
-                        LOG("FOR TEST : clusterName: %s, attribute: %s(%d), status: %d, dataType: %d, attrData: %s", inputClusterName.c_str(), attrName.c_str(), attrId, status, paramMap.at("dataType")[0], utils::hexString(paramMap.at("attrData")).c_str());
+                        TEST("clusterName: %s, attribute: %s(%d), status: %d, dataType: %d, attrData: %s", inputClusterName.c_str(), attrName.c_str(), attrId, status, paramMap.at("dataType")[0], utils::hexString(paramMap.at("attrData")).c_str());
                     }
                 }
             }
