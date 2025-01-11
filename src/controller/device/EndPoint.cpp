@@ -2,10 +2,10 @@
 
 EndPoint::EndPoint(ZigbeeAdapter* adapter, uint8_t id, uint16_t deviceNetworkAddress, uint64_t deviceIeeeAddress, std::optional<uint16_t> manufacturerID)
     : adapter(adapter), endpointID(id), deviceNetworkAddress(deviceNetworkAddress), deviceIeeeAddress(deviceIeeeAddress), manufacturerID(manufacturerID) {
-    deviceID = 0;
+    deviceDescriptionID = 0;
     inputClusters = std::vector<uint16_t>();
     outputClusters = std::vector<uint16_t>();
-    binds = std::vector<ep::BindInternal>();
+    binds = std::vector<ep::BindData>();
     configuredReportings = std::vector<ep::ConfiguredReportingInternal>();
     meta = json::object();
     pendingRequests = std::queue<int>();
@@ -20,10 +20,10 @@ void EndPoint::updateSimpleDescriptor() {
     MTResponse response = adapter->requestZDO("simpleDescReq", DataBuilder().add(deviceNetworkAddress).add(deviceNetworkAddress).add(endpointID).build());
     if(response.isValid() && response.getDataUint8("status") == 0) {
         this->profileID = response.getDataUint16("profileid");
-        this->deviceID = response.getDataUint16("deviceid");
+        this->deviceDescriptionID = response.getDataUint16("deviceid");
         this->inputClusters = response.getDataListUint16("inclusterlist");
         this->outputClusters = response.getDataListUint16("outclusterlist");
-        LOG("profileID: %d, deviceID: %d, inputClusters: %s, outputClusters: %s", profileID, deviceID, utils::hex16String(inputClusters).c_str(), utils::hex16String(outputClusters).c_str());
+        LOG("profileID: %d, deviceDescriptionID: %d, inputClusters: %s, outputClusters: %s", profileID, deviceDescriptionID, utils::hex16String(inputClusters).c_str(), utils::hex16String(outputClusters).c_str());
     }else{
         WARN("EndPoint::updateSimpleDescriptor - Failed to request simple descriptor");
     }
@@ -33,8 +33,8 @@ bool EndPoint::isSupportInputCluster(std::string clusterName) {
     return std::find(inputClusters.begin(), inputClusters.end(), zcl::cluster::CLUSTERS.at(clusterName).ID) != inputClusters.end();
 }
 
-ZCLFrameResponse EndPoint::readAttribute(uint16_t clusterId, uint16_t attributeId) {
-    return readAttribute(getClusterName(clusterId), attributeId);
+ZCLFrameResponse EndPoint::readAttribute(std::string clusterName, std::string attributeName) {
+    return readAttribute(clusterName, zcl::cluster::CLUSTERS.at(clusterName).attributes.at(attributeName).ID);
 }
 // Cluster attribute read 는 여러개의 attribute를 하나의 요청으로 읽어올 수도 있으나 수신데이터의 처리가 어렵기에 하나씩 읽는 방식을 사용한다.
 ZCLFrameResponse EndPoint::readAttribute(std::string clusterName, uint16_t attributeId) {
@@ -638,5 +638,81 @@ void EndPoint::readAllAttributes() {
     // out cluster
     for(uint16_t outputClusterId : outputClusters){
         
+    }
+}
+
+void EndPoint::bindEndPoint(std::string clusterName, uint16_t targetDeviceNetworkAddress, uint8_t targetEndpointId){
+    // {"dstaddr", ParameterType::UINT16}, // 디바이스 nwk address
+    // {"srcaddr", ParameterType::IEEEADDR}, // 디바이스 ieee address
+    // {"srcendpoint", ParameterType::UINT8}, // endpoint id
+    // {"clusterid", ParameterType::UINT16}, // 클러스터 id
+    // {"dstaddrmode", ParameterType::UINT8},
+    // {"dstaddress", ParameterType::IEEEADDR}, // 타겟 디바이스 ieee address
+    // {"dstendpoint", ParameterType::UINT8}, // 타겟 endpointId
+    
+    /* dstAddrMode : 일단 0x03으로 고정. 나중에 필요해지면 입력변수로 받아서 처리하도록 구현하면 됨.
+    // 0x00:ADDRESS_NOT_PRESENT, Address Not Present
+    // 0x01:GROUP_ADDRESS, Group address
+    // 0x02:ADDRESS_16_BIT, Address 16 bit
+    // 0x03:ADDRESS_64_BIT, Address 64 bit
+    // 0xFF:BROADCAST, Broadcast
+    */
+    std::vector<uint8_t> bindPayload = DataBuilder()
+                                        .add(deviceNetworkAddress)
+                                        .add(deviceIeeeAddress)
+                                        .add(endpointID)
+                                        .add(zcl::cluster::CLUSTERS.at(clusterName).ID)
+                                        .add(0x03)
+                                        .add(targetDeviceNetworkAddress)
+                                        .add(targetEndpointId)
+                                        .build();
+    MTResponse response = adapter->requestZDO("bindReq", bindPayload);
+    if(response.isValid() && response.getDataInt8("status") == zstack::zdo::Status::SUCCESS){
+        addBindData(clusterName, targetDeviceNetworkAddress, targetEndpointId);
+        LOG("Bind success. clusterName: %s, targetDeviceNetworkAddress: %d, targetEndpointId: %d", clusterName.c_str(), targetDeviceNetworkAddress, targetEndpointId);
+    }else{
+        WARN("Bind failed. clusterName: %s, targetDeviceNetworkAddress: %d, targetEndpointId: %d", clusterName.c_str(), targetDeviceNetworkAddress, targetEndpointId);
+    }
+}
+
+void EndPoint::unbindEndPoint(std::string clusterName, uint16_t targetDeviceNetworkAddress, uint8_t targetEndpointId){
+    std::vector<uint8_t> unbindPayload = DataBuilder()
+                                        .add(deviceNetworkAddress)
+                                        .add(deviceIeeeAddress)
+                                        .add(endpointID)
+                                        .add(zcl::cluster::CLUSTERS.at(clusterName).ID)
+                                        .add(0x03)
+                                        .add(targetDeviceNetworkAddress)
+                                        .add(targetEndpointId)
+                                        .build();
+    MTResponse response = adapter->requestZDO("unbindReq", unbindPayload);
+    if(response.isValid() && response.getDataInt8("status") == zstack::zdo::Status::SUCCESS){
+        removeBindData(clusterName, targetDeviceNetworkAddress, targetEndpointId);
+        LOG("Unbind success. clusterName: %s, targetDeviceNetworkAddress: %d, targetEndpointId: %d", clusterName.c_str(), targetDeviceNetworkAddress, targetEndpointId);
+    }else{
+        WARN("Unbind failed. clusterName: %s, targetDeviceNetworkAddress: %d, targetEndpointId: %d", clusterName.c_str(), targetDeviceNetworkAddress, targetEndpointId);
+    }
+}
+
+void EndPoint::addBindData(std::string clusterName, uint16_t targetDeviceNetworkAddress, uint8_t targetEndpointId){
+    ep::BindData bindData;
+    bindData.clusterId = zcl::cluster::CLUSTERS.at(clusterName).ID;
+    bindData.targetDeviceNetworkAddress = targetDeviceNetworkAddress;
+    bindData.targetEndpointId = targetEndpointId;
+    auto it = std::find(binds.begin(), binds.end(), bindData);
+    if(it == binds.end()){
+        binds.push_back(bindData);
+        // TODO [backup]
+    }
+}
+
+void EndPoint::removeBindData(std::string clusterName, uint16_t targetDeviceNetworkAddress, uint8_t targetEndpointId){
+    ep::BindData bindData;
+    bindData.clusterId = zcl::cluster::CLUSTERS.at(clusterName).ID;
+    bindData.targetDeviceNetworkAddress = targetDeviceNetworkAddress;
+    bindData.targetEndpointId = targetEndpointId;
+    auto it = std::find(binds.begin(), binds.end(), bindData);
+    if(it != binds.end()){
+        binds.erase(it);
     }
 }

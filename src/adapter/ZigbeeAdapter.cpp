@@ -306,7 +306,7 @@ MTResponse ZigbeeAdapter::sendZclFrameToEndpoint(uint16_t deviceNwkAddr, uint8_t
     // 2) incomingMsg: Response가 있으면 요청에 대한 결과 데이터를 이 응답으로 받음. (Response가 있는 경우)
     //    incomingMsg 의 'data' 필드를 ZCLFrameResponse로 변환하여 사용.
     
-    // checkInterpanLock(); // TODO [PollCtrl] : 왜 필요한지 분석 필요.(herdsman 참고)
+    // checkInterpanLock(); // TODO [touchlink]
 
     uint8_t transId = getNextTransId();
     std::vector<uint8_t> requestData = DataBuilder().add(deviceNwkAddr).add(destEndpoint).add(srcEndpoint==0?1:srcEndpoint).add(clusterId).add(transId).add(0).add(30).add(zclFrameData.getFrameLength()).add(zclFrameData.getFrameData()).build();

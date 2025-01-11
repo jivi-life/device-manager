@@ -125,7 +125,10 @@ void ZigbeeController::onDeviceJoined(const MTResponse& response) {
     }
     
     joinedDevice->updateLastSeen();
-    // TODO [PollCtrl] : joinedDevice의 모든 Endpoint에 처리중인 요청이 있으면 강제 완료하는 코드 추가. (endpoint-zcl request 의 queue를 사용하는 방식을 활용할 듯?)
+    // TODO [batteryDevice-sendQueue] : battery를 사용하는 Device의 경우 sleep 상태에 들어가면 요청을 처리하지 못하기 때문에 응답이 가능한 경우가 되었을때 implicitCheckin을 통해 처리하지 못한 요청이 쌓여있는 queue를 다 처리한다.
+    /* 구현 내용 설명
+    * 배터리로 동작하는 디바이스의 경우 슬립모드가 가능하고 슬립모드일때는 zigbee network의 데이터를 수신하지 못한다.
+    * */
     // joinedDevice->implicitCheckin();
 
     if(joinedDevice->getInterviewCompleted() == false){
@@ -247,7 +250,7 @@ void ZigbeeController::onZdoResponse(const MTResponse& response) {
         // 하지만 이러한 장치들은 대신 단축 주소와 긴 주소를 모두 포함하는 Concentrator Indicator Callback 명령을 보낼 수 있어 우리가 매핑을 업데이트할 수 있게 합니다.
         deviceController.updateDeviceNetworkAddress(response.getDataIEEEAddr("extaddr"), response.getDataUint16("srcaddr"));
     }else if(response.getCommand() == "endDeviceAnnceInd"){
-        // device.implicitCheckin(); // TODO [PollCtrl]
+        // device.implicitCheckin(); // TODO [batteryDevice-sendQueue]
         deviceController.updateDeviceNetworkAddress(response.getDataIEEEAddr("ieeeaddr"), response.getDataUint16("nwkaddr"));
     }
 }

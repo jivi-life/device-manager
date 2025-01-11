@@ -14,6 +14,10 @@ public:
     DataBuilder() = default;
     
     // 체이닝을 위해 참조 반환
+    DataBuilder& add(bool value) {
+        data.push_back(value ? 1 : 0);
+        return *this;
+    }
     DataBuilder& add(uint8_t value) {
         data.push_back(value);
         return *this;

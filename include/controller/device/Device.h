@@ -19,12 +19,12 @@ public:
 
     // setter
     void setAdapter(ZigbeeAdapter* adapter);
+    void setCoordinator(Device* coordinatorDevice);
     void setNetworkAddress(const uint16_t& networkAddress);
     void setLinkQuality(const uint8_t& linkQuality);
     void updateLastSeen();
 
     // getter
-    uint32_t getID() const;
     uint64_t getIEEEAddress() const;
     uint16_t getNetworkAddress() const;
     controller::DeviceType getType() const;
@@ -47,6 +47,7 @@ public:
 private:
     // TODO [검토] : 사용하지 않는 변수 제거.
     ZigbeeAdapter* adapter;
+    Device* coordinator;
     // 장치 유형
     controller::DeviceType type;
     // 장치 IEEE 주소
@@ -82,7 +83,7 @@ private:
     // 장치 마지막 업데이트 시간
     uint32_t lastSeen = 0;
     // 장치 체크인 간격
-    uint32_t checkinInterval = 0;
+    int checkinInterval = -1;
     // 장치 대기 요청 제한 시간
     uint32_t pendingRequestTimeout = 0;
     // 장치 링크 품질
@@ -97,5 +98,7 @@ private:
 
     // EndPoint 에서 읽은 데이터를 Device 데이터에 업데이트.
     void updateDeviceData(const EndPoint& endpoint);
+
+    bool hasPendingRequests();
 };
 #endif // DEVICE_H
