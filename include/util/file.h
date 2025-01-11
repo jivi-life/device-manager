@@ -4,8 +4,8 @@
 #include <fstream>
 #include <sstream>
 #include <string>
-#include "util/log.h"
-namespace utils {
+
+namespace Util {
 
     inline std::string getFileContentAsString(const std::string& filename) {
         std::ifstream file(filename);
@@ -19,6 +19,6 @@ namespace utils {
         
         return buffer.str();
     }
-} // namespace utils
+} // namespace Util
 
 #endif // FILE_H

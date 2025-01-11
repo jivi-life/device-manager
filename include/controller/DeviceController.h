@@ -5,6 +5,7 @@
 #include <map>
 #include "adapter/ZigbeeAdapter.h"
 #include "controller/database/Database.h"
+#include "util/sql_mapper.h"
 class DeviceController {
 public:
     DeviceController();

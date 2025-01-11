@@ -8,8 +8,12 @@ DeviceController::DeviceController() {
 
 DeviceController::~DeviceController() {
     // TODO [backup] : device 백업 데이터 저장
-    Database::exec_cud("INSERT INTO devices (type, ieee_addr, network_addr) VALUES (?, ?, ?)"
-    , "1", "hello world", "0000");
+    for(auto& devicePair : devices){
+        Util::SqlMapper::insertDevice(devicePair.second.get());
+        for(auto& endpointId : devicePair.second->getEndpointIds()){
+            Util::SqlMapper::insertEndpoint(devicePair.second.get(), devicePair.second->getEndpoint(endpointId));
+        }
+    }
 }
 
 void DeviceController::setAdapter(ZigbeeAdapter* adapter) {
