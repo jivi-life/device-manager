@@ -22,12 +22,12 @@ public:
     bool hasDevice(const uint16_t& networkAddress);
     bool hasDevice(const uint64_t& ieeeAddr);
 
-    // FOR TEST : 디바이스 백업 및 로드 디버깅을 위해 public에 둠. private 으로 옮겨야함
-    void backupDeviceAndEndpoints();
-    void loadDeviceAndEndpoints();
 private:
     std::map<uint64_t, std::unique_ptr<Device>> devices;
     ZigbeeAdapter* adapter;
     bool removeDeviceInternal(uint16_t networkAddress, uint64_t ieeeAddr);
+    
+    void backupDeviceAndEndpoints();
+    void loadDeviceAndEndpoints();
 };
 #endif // DEVICE_CONTROLLER_H

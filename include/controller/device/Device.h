@@ -74,7 +74,7 @@ private:
     uint32_t zclVersion = 0;
     // 장치 하드웨어 버전
     uint32_t hwVersion = 0;
-    // 장치 날짜 코드x
+    // 장치 날짜 코드
     std::string dateCode = "";
     // 장치 소프트웨어 빌드 ID
     std::string swBuildId = "";
