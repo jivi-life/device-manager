@@ -8,12 +8,7 @@ DeviceController::DeviceController() {
 
 DeviceController::~DeviceController() {
     // TODO [backup] : device 백업 데이터 저장
-    for(auto& devicePair : devices){
-        Util::SqlMapper::insertDevice(devicePair.second.get());
-        for(auto& endpointId : devicePair.second->getEndpointIds()){
-            Util::SqlMapper::insertEndpoint(devicePair.second.get(), devicePair.second->getEndpoint(endpointId));
-        }
-    }
+    backupDeviceAndEndpoints();
 }
 
 void DeviceController::setAdapter(ZigbeeAdapter* adapter) {
@@ -115,4 +110,22 @@ bool DeviceController::hasDevice(const uint64_t& ieeeAddr) {
 
 void DeviceController::updateDeviceNetworkAddress(const uint64_t& ieeeAddr, const uint16_t& networkAddress) {
     if(hasDevice(ieeeAddr)) devices.at(ieeeAddr)->setNetworkAddress(networkAddress);
+}
+
+void DeviceController::backupDeviceAndEndpoints() {
+    for(auto& devicePair : devices){
+        insert_device(devicePair.second->getNetworkAddress(), devicePair.second->getType(), devicePair.second->getInterviewCompleted());
+        for(auto& endpointId : devicePair.second->getEndpointIds()){
+            insert_endpoint(devicePair.second->getNetworkAddress(), endpointId, devicePair.second->getEndpoint(endpointId)->getDeviceDescriptionID());
+        }
+    }
+}
+
+void DeviceController::loadDeviceAndEndpoints() {
+    for(auto& devicePair : devices){
+        insert_device(devicePair.second->getNetworkAddress(), devicePair.second->getType(), devicePair.second->getInterviewCompleted());
+        for(auto& endpointId : devicePair.second->getEndpointIds()){
+            insert_endpoint(devicePair.second->getNetworkAddress(), endpointId, devicePair.second->getEndpoint(endpointId)->getDeviceDescriptionID());
+        }
+    }
 }

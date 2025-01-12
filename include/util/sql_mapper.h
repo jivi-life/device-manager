@@ -5,28 +5,36 @@
 #include <sstream>
 #include <string>
 #include "controller/device/Device.h"
-#include "controller/device/Endpoint.h"
+#include "controller/device/EndPoint.h"
 #include "controller/database/Database.h"
 
-namespace Util {
+#define insert_device(networkAddress, type, interviewCompleted) Util::SqlMapper::getInstance().insertDevice(networkAddress, type, interviewCompleted)
+#define insert_endpoint(deviceNetworkAddress, endpointId, deviceDescriptionID) Util::SqlMapper::getInstance().insertEndpoint(deviceNetworkAddress, endpointId, deviceDescriptionID)
 
+namespace Util {
     class SqlMapper {
         public:
-            SqlMapper();
-            inline int insertDevice(const Device* device) {
-                Database::exec_cud(
-                    "INSERT INTO devices (network_addr, name, description) VALUES (?, ?, ?)",
-                    device->getNetworkAddr(), device->getName(), device->getDescription()
-                );
-                device->
+            static SqlMapper& getInstance() {
+                static SqlMapper instance;
+                return instance;
             }
 
-            inline int insertEndpoint(const Device* device, const Endpoint* endpoint) {
-                Database::exec_cud(
-                    "INSERT INTO endpoints (device_network_addr, endpoint_id, name, description) VALUES (?, ?, ?, ?)",
-                    device->getNetworkAddr(), endpoint->getEndpointId(), endpoint->getName(), endpoint->getDescription()
+            inline int insertDevice(const uint16_t& networkAddress, const controller::DeviceType& type, const bool& interviewCompleted) {
+                return Database::exec_cud(
+                    "INSERT INTO devices (network_addr, type, interview_completed) VALUES (?, ?, ?)",
+                    networkAddress, type, interviewCompleted
                 );
             }
+
+            inline int insertEndpoint(const uint16_t& deviceNetworkAddress, const uint8_t& endpointId, const uint8_t& deviceDescriptionID) {
+                return Database::exec_cud(
+                    "INSERT INTO endpoints (device_network_addr, endpoint_id, device_description_id) VALUES (?, ?, ?)",
+                    deviceNetworkAddress, endpointId, deviceDescriptionID
+                );
+            }
+        private:
+            SqlMapper() = default;
+            ~SqlMapper() = default;
     };
 } // namespace Util
 

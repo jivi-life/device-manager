@@ -600,6 +600,10 @@ std::string EndPoint::getAttrDataString(std::string clusterName, std::string att
     }
 }
 
+uint8_t EndPoint::getDeviceDescriptionID() const {
+    return deviceDescriptionID;
+}
+
 void EndPoint::defaultResponse(std::string clusterName, std::string commandName, zcl::Status status, zcl::frame::Direction direction, uint8_t frameTransactionNumber){
     // "defaultRsp"
     // {"cmdId", DataType::UINT8},

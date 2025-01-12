@@ -81,6 +81,8 @@ public:
     uint32_t getAttrDataUint32(std::string clusterName, std::string attributeName) const;
     uint64_t getAttrDataUint64(std::string clusterName, std::string attributeName) const;
     std::string getAttrDataString(std::string clusterName, std::string attributeName) const;
+
+    uint8_t getDeviceDescriptionID() const;
     
     std::map<std::string, std::map<std::string, zcl::cluster::SavedAttribute>> getClusters() const;
 
