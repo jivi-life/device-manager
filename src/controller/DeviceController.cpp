@@ -113,19 +113,24 @@ void DeviceController::updateDeviceNetworkAddress(const uint64_t& ieeeAddr, cons
 }
 
 void DeviceController::backupDeviceAndEndpoints() {
+    delete_all_devices();
+    delete_all_endpoints();
+
     for(auto& devicePair : devices){
-        insert_device(devicePair.second->getNetworkAddress(), devicePair.second->getType(), devicePair.second->getInterviewCompleted());
-        for(auto& endpointId : devicePair.second->getEndpointIds()){
-            insert_endpoint(devicePair.second->getNetworkAddress(), endpointId, devicePair.second->getEndpoint(endpointId)->getDeviceDescriptionID());
+        Device* device = devicePair.second.get();
+        insert_device(device->getNetworkAddress(), device->getIEEEAddress(), device->getType(), device->getInterviewCompleted());
+        for(auto& endpointId : device->getEndpointIds()){
+            insert_endpoint(device->getNetworkAddress(), endpointId, device->getEndpoint(endpointId)->getDeviceDescriptionID());
         }
     }
 }
 
 void DeviceController::loadDeviceAndEndpoints() {
     for(auto& devicePair : devices){
-        insert_device(devicePair.second->getNetworkAddress(), devicePair.second->getType(), devicePair.second->getInterviewCompleted());
-        for(auto& endpointId : devicePair.second->getEndpointIds()){
-            insert_endpoint(devicePair.second->getNetworkAddress(), endpointId, devicePair.second->getEndpoint(endpointId)->getDeviceDescriptionID());
+        Device* device = devicePair.second.get();
+        insert_device(device->getNetworkAddress(), device->getIEEEAddress(), device->getType(), device->getInterviewCompleted());
+        for(auto& endpointId : device->getEndpointIds()){
+            insert_endpoint(device->getNetworkAddress(), endpointId, device->getEndpoint(endpointId)->getDeviceDescriptionID());
         }
     }
 }

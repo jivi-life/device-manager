@@ -8,7 +8,9 @@
 #include "controller/device/EndPoint.h"
 #include "controller/database/Database.h"
 
-#define insert_device(networkAddress, type, interviewCompleted) Util::SqlMapper::getInstance().insertDevice(networkAddress, type, interviewCompleted)
+#define delete_all_devices() Util::SqlMapper::getInstance().deleteAllDevices()
+#define delete_all_endpoints() Util::SqlMapper::getInstance().deleteAllEndpoints()
+#define insert_device(networkAddress, ieeeAddr, type, interviewCompleted) Util::SqlMapper::getInstance().insertDevice(networkAddress, ieeeAddr, type, interviewCompleted)
 #define insert_endpoint(deviceNetworkAddress, endpointId, deviceDescriptionID) Util::SqlMapper::getInstance().insertEndpoint(deviceNetworkAddress, endpointId, deviceDescriptionID)
 
 namespace Util {
@@ -19,10 +21,18 @@ namespace Util {
                 return instance;
             }
 
-            inline int insertDevice(const uint16_t& networkAddress, const controller::DeviceType& type, const bool& interviewCompleted) {
+            inline int deleteAllDevices() {
+                return Database::exec_cud("DELETE FROM devices");
+            }
+
+            inline int deleteAllEndpoints() {
+                return Database::exec_cud("DELETE FROM endpoints");
+            }
+
+            inline int insertDevice(const uint16_t& networkAddress, const uint64_t& ieeeAddr, const controller::DeviceType& type, const bool& interviewCompleted) {
                 return Database::exec_cud(
-                    "INSERT INTO devices (network_addr, type, interview_completed) VALUES (?, '?', ?)",
-                    std::vector<std::string>{std::to_string(networkAddress), std::to_string(static_cast<int>(type)), std::to_string(interviewCompleted)}
+                    "INSERT INTO devices (network_addr, ieee_addr, type, interview_completed) VALUES (?, ?, ?, ?)",
+                    std::vector<std::string>{std::to_string(networkAddress), std::to_string(ieeeAddr), std::to_string(static_cast<int>(type)), std::to_string(interviewCompleted)}
                 );
             }
 
