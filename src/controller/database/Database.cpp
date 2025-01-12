@@ -9,7 +9,7 @@ Database::Database() {
 Database::~Database() {
 }
 
-int Database::exec_cud(const std::string& sql, ...) {
+int Database::exec_cud(const std::string& sql, const std::vector<std::string>& args) {
     int nb = -1;
     try 
     { 
@@ -18,49 +18,18 @@ int Database::exec_cud(const std::string& sql, ...) {
         SQLite::Transaction transaction(db);
         SQLite::Statement query {db, sql};
         
-        va_list args;
-        va_start(args, sql);
-        int paramIndex = 1;
-        while (true) {
-            const void* arg = va_arg(args, const void*);
-            if (!arg) break;
-
-            // SQLite 바인딩 타입 추론
-            if (typeid(arg) == typeid(int*)) {
-                int value = *static_cast<const int*>(arg);
-                query.bind(paramIndex, value);
-                LOG("바인딩 파라미터 %d: %d (int)", paramIndex, value);
-            }
-            else if (typeid(arg) == typeid(int64_t*)) {
-                int64_t value = *static_cast<const int64_t*>(arg);
-                query.bind(paramIndex, value);
-                LOG("바인딩 파라미터 %d: %lld (int64)", paramIndex, value);
-            }
-            else if (typeid(arg) == typeid(double*)) {
-                double value = *static_cast<const double*>(arg);
-                query.bind(paramIndex, value); 
-                LOG("바인딩 파라미터 %d: %f (double)", paramIndex, value);
-            }
-            else if (typeid(arg) == typeid(const char*)) {
-                const char* value = static_cast<const char*>(arg);
-                query.bind(paramIndex, value);
-                LOG("바인딩 파라미터 %d: %s (string)", paramIndex, value);
-            }
-            else if (typeid(arg) == typeid(bool*)) {
-                bool value = *static_cast<const bool*>(arg);
-                query.bind(paramIndex, value);
-                LOG("바인딩 파라미터 %d: %d (bool)", paramIndex, value);
-            }
-            paramIndex++;
+        for (size_t i = 0; i < args.size(); i++) {
+            query.bind(i + 1, args[i]);
         }
-        va_end(args);
+
+        LOG("Query param binded SQL: %s", sql.c_str());
 
         nb = query.exec();
         query.reset();
         
         transaction.commit();
 
-        LOG("Execute SQL end with %d rows affected", nb);
+        LOG("Affected rows: %d", nb);
     } catch (std::exception& e) {
         ERROR("Execute SQL end with error: %s", e.what());
     }
@@ -68,23 +37,19 @@ int Database::exec_cud(const std::string& sql, ...) {
     return nb;
 }
 
-int Database::exec_read(const std::string& sql, ...) {
+int Database::exec_read(const std::string& sql, const std::vector<std::string>& args) {
     int nb = -1;
     try {
+        LOG("Prepare to execute SQL: %s", sql.c_str());
+
         SQLite::Transaction transaction(db);
         SQLite::Statement query {db, sql};
 
-        va_list args;
-        va_start(args, sql);
-        int paramIndex = 1;
-        while (true) {
-            const char* arg = va_arg(args, const char*);
-            if (!arg) break;
-            query.bind(paramIndex++, arg);
+        for (size_t i = 0; i < args.size(); i++) {
+            query.bind(i + 1, args[i]);
         }
-        va_end(args);
 
-        LOG("Executing SQL: %s", sql.c_str());
+        LOG("Query param binded SQL: %s", sql.c_str());
 
         while (query.executeStep())
         {
@@ -94,7 +59,7 @@ int Database::exec_read(const std::string& sql, ...) {
         query.reset();
         transaction.commit();
 
-        LOG("Execute SQL end with %d rows affected", nb);
+        LOG("Affected rows: %d", nb);
     } catch (std::exception& e) {
         ERROR("Execute SQL end with error: %s", e.what());
     }

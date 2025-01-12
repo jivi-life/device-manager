@@ -25,8 +25,8 @@ class Database {
         Database();
         ~Database();
         static void open();
-        static int exec_cud(const std::string& sql, ...);
-        static int exec_read(const std::string& sql, ...);
+        static int exec_cud(const std::string& sql, const std::vector<std::string>& args = {});
+        static int exec_read(const std::string& sql, const std::vector<std::string>& args = {});
     private:
         static SQLite::Database db;
 };

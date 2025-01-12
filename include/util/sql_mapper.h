@@ -21,15 +21,15 @@ namespace Util {
 
             inline int insertDevice(const uint16_t& networkAddress, const controller::DeviceType& type, const bool& interviewCompleted) {
                 return Database::exec_cud(
-                    "INSERT INTO devices (network_addr, type, interview_completed) VALUES (?, ?, ?)",
-                    networkAddress, type, interviewCompleted
+                    "INSERT INTO devices (network_addr, type, interview_completed) VALUES (?, '?', ?)",
+                    std::vector<std::string>{std::to_string(networkAddress), std::to_string(static_cast<int>(type)), std::to_string(interviewCompleted)}
                 );
             }
 
             inline int insertEndpoint(const uint16_t& deviceNetworkAddress, const uint8_t& endpointId, const uint8_t& deviceDescriptionID) {
                 return Database::exec_cud(
-                    "INSERT INTO endpoints (device_network_addr, endpoint_id, device_description_id) VALUES (?, ?, ?)",
-                    deviceNetworkAddress, endpointId, deviceDescriptionID
+                    "INSERT INTO endpoints (device_network_addr, endpoint_id, device_id) VALUES (?, ?, ?)",
+                    std::vector<std::string>{std::to_string(deviceNetworkAddress), std::to_string(endpointId), std::to_string(deviceDescriptionID)}
                 );
             }
         private:

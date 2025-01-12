@@ -64,7 +64,7 @@ void ZigbeeController::start() {
             }
 
             // TODO #23 : herdsman controller.ts 215 line 참고해서 구현 필요.
-
+            deviceController.backupDeviceAndEndpoints();
             LOG("Zigbee Controller start success");
         }else{
             ERROR("Failed to start Zigbee Adapter");
