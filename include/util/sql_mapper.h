@@ -103,8 +103,8 @@ namespace Util {
                 for (const std::vector<std::string>& row : result) {
                     uint8_t endpointId = std::stoul(row[0]);
                     uint16_t deviceNetworkAddress = std::stoul(row[1]);
-                    uint64_t deviceIeeeAddress = std::stoull(row[3]);
-                    std::optional<uint16_t> manufacturerID = std::nullopt;
+                    uint64_t deviceIeeeAddress = std::stoull(row[2]);
+                    std::optional<uint16_t> manufacturerID = row[3].empty() ? std::nullopt : std::make_optional<uint16_t>(std::stoul(row[3]));
                     
                     endpoints.push_back(std::make_unique<EndPoint>(nullptr, endpointId, deviceNetworkAddress, deviceIeeeAddress, manufacturerID));
                 }

@@ -3,12 +3,15 @@
 #include "controller/DeviceController.h"
 
 DeviceController::DeviceController() {
-    Database::exec_read("SELECT * FROM devices");
+    // TODO [backup] : device 백업 데이터 로드 컬럼 보완
+    //                 아래 메소드에서는 db 읽기-쓰기 검증을 위해 NOT NULL 컬럼만 로드함
+    // loadDeviceAndEndpoints();
 }
 
 DeviceController::~DeviceController() {
-    // TODO [backup] : device 백업 데이터 저장
-    backupDeviceAndEndpoints();
+    // TODO [backup] : device 백업 데이터 저장 컬럼 보완
+    //                 아래 메소드에서는 db 읽기-쓰기 검증을 위해 NOT NULL 컬럼만 저장함
+    // backupDeviceAndEndpoints();
 }
 
 void DeviceController::setAdapter(ZigbeeAdapter* adapter) {

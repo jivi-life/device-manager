@@ -61,7 +61,7 @@ std::vector<std::vector<std::string>> Database::exec_read(const std::string& sql
 
             std::string rowStr;
             for(const std::string& col : row) {
-                rowStr += col + ",";
+                rowStr += col + ((&col != &row.back()) ? "," : "");
             }
             
             LOG("SQL Result:\t%d\t%s", result.size(), rowStr.c_str());
