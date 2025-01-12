@@ -4,6 +4,8 @@
 #include "controller/device/Device.h"
 #include <map>
 #include "adapter/ZigbeeAdapter.h"
+#include "controller/database/Database.h"
+#include "util/sql_mapper.h"
 class DeviceController {
 public:
     DeviceController();
@@ -19,10 +21,13 @@ public:
     Device* getDevice(const uint64_t& ieeeAddr);
     bool hasDevice(const uint16_t& networkAddress);
     bool hasDevice(const uint64_t& ieeeAddr);
+
 private:
     std::map<uint64_t, std::unique_ptr<Device>> devices;
     ZigbeeAdapter* adapter;
-
     bool removeDeviceInternal(uint16_t networkAddress, uint64_t ieeeAddr);
+    
+    void backupDeviceAndEndpoints();
+    void loadDeviceAndEndpoints();
 };
 #endif // DEVICE_CONTROLLER_H

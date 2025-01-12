@@ -147,10 +147,10 @@ void SerialPort::backgroundRead() {
                     callbackDataCondition.notify_one();
                 }
             } else {
-                LOG("Error reading from serial port");
+                ERROR("Error reading from serial port");
             }
         } else if (result < 0) {
-            LOG("Error in select(): %s", strerror(errno));
+            ERROR("Error in select(): %s", strerror(errno));
             break;
         }
     }

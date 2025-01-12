@@ -3,11 +3,15 @@
 #include "controller/DeviceController.h"
 
 DeviceController::DeviceController() {
-    // TODO [backup] : device 백업 데이터 로드
+    // TODO [backup] : device 백업 데이터 로드 컬럼 보완
+    //                 아래 메소드에서는 db 읽기-쓰기 검증을 위해 NOT NULL 컬럼만 로드함
+    // loadDeviceAndEndpoints();
 }
 
 DeviceController::~DeviceController() {
-    // TODO [backup] : device 백업 데이터 저장
+    // TODO [backup] : device 백업 데이터 저장 컬럼 보완
+    //                 아래 메소드에서는 db 읽기-쓰기 검증을 위해 NOT NULL 컬럼만 저장함
+    // backupDeviceAndEndpoints();
 }
 
 void DeviceController::setAdapter(ZigbeeAdapter* adapter) {
@@ -109,4 +113,29 @@ bool DeviceController::hasDevice(const uint64_t& ieeeAddr) {
 
 void DeviceController::updateDeviceNetworkAddress(const uint64_t& ieeeAddr, const uint16_t& networkAddress) {
     if(hasDevice(ieeeAddr)) devices.at(ieeeAddr)->setNetworkAddress(networkAddress);
+}
+
+void DeviceController::backupDeviceAndEndpoints() {
+    delete_all_devices();
+    delete_all_endpoints();
+
+    for(auto& devicePair : devices){
+        Device* device = devicePair.second.get();
+        insert_device(device->getNetworkAddress(), device->getIEEEAddress(), device->getType(), device->getInterviewCompleted());
+        for(auto& endpointId : device->getEndpointIds()){
+            insert_endpoint(device->getNetworkAddress(), endpointId, device->getEndpoint(endpointId)->getDeviceDescriptionID());
+        }
+    }
+}
+
+void DeviceController::loadDeviceAndEndpoints() {
+    auto loadedDevices = select_all_devices();
+    for(auto& device : loadedDevices) {
+        uint64_t ieeeAddr = device->getIEEEAddress();
+        auto loadedEndpoints = select_all_endpoints(device->getNetworkAddress());
+        for(auto& endpoint : loadedEndpoints) {
+            device->createEndpoint(endpoint->getEndpointID());
+        }
+        devices[ieeeAddr] = std::move(device);
+    }
 }

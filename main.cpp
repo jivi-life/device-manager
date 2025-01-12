@@ -13,7 +13,7 @@ void signalHandler(int signal) {
 
 int main() {
     LOG("Starting Device Manager.");
-    
+
     // FOR TEST : 시그널 핸들러 설정
     signal(SIGINT, signalHandler);
     signal(SIGTERM, signalHandler);

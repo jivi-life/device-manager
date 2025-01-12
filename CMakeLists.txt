@@ -21,15 +21,17 @@ set(SOURCES
     src/controller/device/Device.cpp
     src/controller/device/ZCLFrame.cpp
     src/controller/device/ZCLFrameResponse.cpp
+    src/controller/database/Database.cpp
     src/dbus/DBusReceiver.cpp
     src/dbus/DBusSender.cpp
-
 )
 # Add the headers to the project
 add_executable(DeviceManager main.cpp ${SOURCES})
 
-# sdbus-c++ 라이브러리 찾기
+# sdbus-c++, sqlite3, SQLiteCpp 라이브러리 찾기
 find_package(sdbus-c++ REQUIRED)
+find_package(SQLite3 REQUIRED)
+find_package(SQLiteCpp REQUIRED)
 
-# sdbus-c++ 동적 링크
-target_link_libraries(DeviceManager PRIVATE sdbus-c++)
+# sdbus-c++, sqlite3, SQLiteCpp 동적 링크
+target_link_libraries(DeviceManager PRIVATE sdbus-c++ SQLite::SQLite3 SQLiteCpp)
