@@ -126,11 +126,13 @@ void DeviceController::backupDeviceAndEndpoints() {
 }
 
 void DeviceController::loadDeviceAndEndpoints() {
-    for(auto& devicePair : devices){
-        Device* device = devicePair.second.get();
-        insert_device(device->getNetworkAddress(), device->getIEEEAddress(), device->getType(), device->getInterviewCompleted());
-        for(auto& endpointId : device->getEndpointIds()){
-            insert_endpoint(device->getNetworkAddress(), endpointId, device->getEndpoint(endpointId)->getDeviceDescriptionID());
+    auto loadedDevices = select_all_devices();
+    for(auto& device : loadedDevices) {
+        uint64_t ieeeAddr = device->getIEEEAddress();
+        auto loadedEndpoints = select_all_endpoints(device->getNetworkAddress());
+        for(auto& endpoint : loadedEndpoints) {
+            device->createEndpoint(endpoint->getEndpointID());
         }
+        devices[ieeeAddr] = std::move(device);
     }
 }

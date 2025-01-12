@@ -13,7 +13,7 @@ int Database::exec_cud(const std::string& sql, const std::vector<std::string>& a
     int nb = -1;
     try 
     { 
-        LOG("Prepare to execute SQL: %s", sql.c_str());
+        LOG("SQL Prepare:\t%s", sql.c_str());
 
         SQLite::Transaction transaction(db);
         SQLite::Statement query {db, sql};
@@ -22,25 +22,25 @@ int Database::exec_cud(const std::string& sql, const std::vector<std::string>& a
             query.bind(i + 1, args[i]);
         }
 
-        LOG("Query param binded SQL: %s", sql.c_str());
+        LOG("SQL Execute:\t%s", sql.c_str());
 
         nb = query.exec();
         query.reset();
         
         transaction.commit();
 
-        LOG("Affected rows: %d", nb);
+        LOG("SQL Result:\t%d row affected", nb);
     } catch (std::exception& e) {
-        ERROR("Execute SQL end with error: %s", e.what());
+        ERROR("SQL error:\t%s", e.what());
     }
 
     return nb;
 }
 
-int Database::exec_read(const std::string& sql, const std::vector<std::string>& args) {
-    int nb = -1;
+std::vector<std::vector<std::string>> Database::exec_read(const std::string& sql, const std::vector<std::string>& args) {
+    std::vector<std::vector<std::string>> result;
     try {
-        LOG("Prepare to execute SQL: %s", sql.c_str());
+        LOG("SQL Prepare:\t%s", sql.c_str());
 
         SQLite::Transaction transaction(db);
         SQLite::Statement query {db, sql};
@@ -49,19 +49,29 @@ int Database::exec_read(const std::string& sql, const std::vector<std::string>& 
             query.bind(i + 1, args[i]);
         }
 
-        LOG("Query param binded SQL: %s", sql.c_str());
+        LOG("SQL Execute:\t%s", sql.c_str());
 
         while (query.executeStep())
         {
-            LOG("row (%d, %s)", query.getColumn(0), query.getColumn(1));
+            std::vector<std::string> row;
+            for(int i = 0; i < query.getColumnCount(); i++){
+                row.push_back(query.getColumn(i));
+            }
+            result.push_back(row);
+
+            std::string rowStr;
+            for(const std::string& col : row) {
+                rowStr += col + ",";
+            }
+            
+            LOG("SQL Result:\t%d\t%s", result.size(), rowStr.c_str());
         }
 
         query.reset();
         transaction.commit();
 
-        LOG("Affected rows: %d", nb);
     } catch (std::exception& e) {
-        ERROR("Execute SQL end with error: %s", e.what());
+        ERROR("SQL error:\t%s", e.what());
     }
-    return nb;
+    return result;
 }
