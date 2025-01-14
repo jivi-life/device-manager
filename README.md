@@ -8,3 +8,8 @@ DeviceManager는 Zigbee, Matter Device를 관리, 제어하는 프로그램입�
 1. Zigbee Device를 제어하는 기능을 구현합니다.
 2. Matter Device를 제어하는 기능을 구현합니다.
 3. Zigbee Device와 Matter Device를 통합하여 제어합니다.
+
+
+## 설치 필요 외부 동적 라이브러리
+- [sdbus](https://github.com/Kistler-Group/sdbus-cpp)
+- [paho-mqtt](https://github.com/eclipse/paho.mqtt.cpp)
