@@ -2,7 +2,6 @@
 #define DBUS_RECEIVER_H
 
 #include "dbus/DeviceManager_adapter.h"
-#include "controller/ZigbeeController.h"
 #include <vector>
 #include <string>
 #include <iostream>
@@ -10,7 +9,7 @@
 class DBusReceiver : public com::jibi::DeviceManager_adaptor
 {
 public:
-    DBusReceiver(sdbus::IObject& object, ZigbeeController& controller);
+    DBusReceiver(sdbus::IObject& object);
 private:
     // D-Bus 메서드 구현
     std::vector<std::string> GetDeviceList() override;
@@ -20,7 +19,6 @@ private:
     void TestRequest(const int32_t& subsystem, const std::string& command, const std::vector<int32_t>& request) override;
     void TestRequestZcl(const int32_t& deviceId, const int32_t& endpointId, const std::string& clusterName, const std::string& commandName, const std::vector<int32_t>& payload) override;
 
-    ZigbeeController& zigbeeController;
     std::vector<std::string> devices_;
 };
 

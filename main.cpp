@@ -1,9 +1,9 @@
-#include "controller/ZigbeeController.h"
-#include "controller/DeviceController.h"
 #include "dbus/DBusReceiver.h"
 #include "dbus/DBusSender.h"
 #include <atomic>
 #include <csignal>
+#include "util/log.h"
+#include "adapter/MqttAdapter.h"
 
 // FOR TEST : 시그널 핸들러 설정
 std::atomic<bool> g_running{true};  
@@ -24,11 +24,13 @@ int main() {
     auto object = sdbus::createObject(*connection, sdbus::ObjectPath("/com/jibi/DeviceManager"));
 
     DBusSender dbusSender(*object);
-    DeviceController deviceController = DeviceController();
-    ZigbeeController zigbeeController = ZigbeeController(dbusSender, deviceController);
-    zigbeeController.start();
-    DBusReceiver dbusReceiver(*object, zigbeeController);
-
+    DBusReceiver dbusReceiver(*object);
+    MqttAdapter mqttAdapter("tcp://localhost:1883", "DeviceManager");
+    mqttAdapter.connect();
+    mqttAdapter.subscribe("zigbee2mqtt/bridge/devices");
+    mqttAdapter.subscribe("zigbee2mqtt/bridge/response/permit_join");
+    mqttAdapter.subscribe("zigbee2mqtt/bridge/response/device/remove");
+    mqttAdapter.subscribe("zigbee2mqtt/#");
     // 이벤트 루프 시작
     connection->enterEventLoopAsync();
 
