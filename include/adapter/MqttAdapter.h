@@ -4,27 +4,44 @@
 #include <mqtt/async_client.h>
 #include <string>
 #include <functional>
+#include <map>
+#include <set>
+#include <queue>
+#include <mutex>
 #include "util/log.h"
 
 class MqttAdapter : public virtual mqtt::callback {
 public:
-    using MessageCallback = std::function<void(const std::string& topic, const std::string& message)>;
+    using MqttCallback = std::function<void(const std::string& topic, const std::string& message)>;
 
-    MqttAdapter(const std::string& brokerAddress, const std::string& clientId);
+    // 싱글톤 인스턴스 접근 메서드
+    static MqttAdapter& getInstance() {
+        static MqttAdapter instance("tcp://localhost:1883", "DeviceManager");
+        return instance;
+    }
     ~MqttAdapter();
+    // 복사 및 할당 방지
+    MqttAdapter(const MqttAdapter&) = delete;
+    MqttAdapter& operator=(const MqttAdapter&) = delete;
 
     void connect();
-    void disconnect();
     void publish(const std::string& topic, const std::string& message, int qos = 1, bool retained = false);
-    void subscribe(const std::string& topic, int qos = 1);
-    void setMessageCallback(MessageCallback callback);
+    void registerTopicCallback(const std::string& topic, MqttCallback callback);
+    void addDevice(const std::string& deviceFriendlyName);
 
 private:
-    std::string brokerAddress_;
-    std::string clientId_;
-    mqtt::async_client client_;
-    mqtt::connect_options connectOptions_;
-    MessageCallback messageCallback_;
+    MqttAdapter(const std::string& brokerAddress, const std::string& clientId);
+    void subscribe(const std::string& topic, int qos = 1);
+    void disconnect();
+
+    std::string brokerAddress;
+    std::string clientId;
+    mqtt::async_client client;
+    mqtt::connect_options connectOptions;
+    std::map<std::string, MqttCallback> topicCallbacks;
+    std::set<std::string> deviceList;
+    std::queue<std::pair<std::string, std::string>> messageQueue;
+    std::mutex queueMutex;
 
     // mqtt::callback override
     void message_arrived(mqtt::const_message_ptr msg) override;

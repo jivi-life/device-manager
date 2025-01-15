@@ -13,6 +13,9 @@ set(SOURCES
     src/dbus/DBusSender.cpp
     src/dbus/DBusReceiver.cpp
     src/adapter/MqttAdapter.cpp
+    src/controller/ZigbeeController.cpp
+    src/controller/DeviceController.cpp
+    src/controller/device/ZigbeeDevice.cpp
 )
 
 # Add the headers to the project

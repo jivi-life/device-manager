@@ -4,6 +4,7 @@
 #include <csignal>
 #include "util/log.h"
 #include "adapter/MqttAdapter.h"
+#include "controller/ZigbeeController.h"
 
 // FOR TEST : 시그널 핸들러 설정
 std::atomic<bool> g_running{true};  
@@ -25,12 +26,7 @@ int main() {
 
     DBusSender dbusSender(*object);
     DBusReceiver dbusReceiver(*object);
-    MqttAdapter mqttAdapter("tcp://localhost:1883", "DeviceManager");
-    mqttAdapter.connect();
-    mqttAdapter.subscribe("zigbee2mqtt/bridge/devices");
-    mqttAdapter.subscribe("zigbee2mqtt/bridge/response/permit_join");
-    mqttAdapter.subscribe("zigbee2mqtt/bridge/response/device/remove");
-    mqttAdapter.subscribe("zigbee2mqtt/#");
+    ZigbeeController zigbeeController(MqttAdapter::getInstance());
     // 이벤트 루프 시작
     connection->enterEventLoopAsync();
 
