@@ -76,8 +76,11 @@ void MqttAdapter::registerCallback(const std::string& topic, MqttCallback callba
     topicCallbacks[topic] = callback;
 }
 
-void MqttAdapter::addDevice(const std::string& deviceFriendlyName) {
+void MqttAdapter::addCallbackDeviceList(const std::string& deviceFriendlyName) {
     deviceList.insert("zigbee2mqtt/" + deviceFriendlyName);
+}
+void MqttAdapter::removeCallbackDeviceList(const std::string& deviceFriendlyName) {
+    deviceList.erase("zigbee2mqtt/" + deviceFriendlyName);
 }
 
 void MqttAdapter::message_arrived(mqtt::const_message_ptr msg) {

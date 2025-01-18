@@ -27,7 +27,8 @@ public:
     void connect();
     void publish(const std::string& topic, const std::string& message, int qos = 1, bool retained = false);
     void registerCallback(const std::string& topic, MqttCallback callback);
-    void addDevice(const std::string& deviceFriendlyName);
+    void addCallbackDeviceList(const std::string& deviceFriendlyName);
+    void removeCallbackDeviceList(const std::string& deviceFriendlyName);
 
 private:
     MqttAdapter(const std::string& brokerAddress, const std::string& clientId);
