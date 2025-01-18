@@ -33,8 +33,9 @@ protected:
 
     void registerAdaptor()
     {
-        m_object.addVTable( sdbus::registerMethod("GetDeviceList").withOutputParamNames("devices").implementedAs([this](){ return this->GetDeviceList(); })
-                          , sdbus::registerMethod("StartZigbeePermitJoin").implementedAs([this](){ return this->StartZigbeePermitJoin(); })
+        m_object.addVTable( sdbus::registerMethod("GetDeviceIdList").withOutputParamNames("devices").implementedAs([this](){ return this->GetDeviceIdList(); })
+                          , sdbus::registerMethod("StartZigbeePermitJoin").withInputParamNames("time").implementedAs([this](const int32_t& time){ return this->StartZigbeePermitJoin(time); })
+                          , sdbus::registerMethod("StopZigbeePermitJoin").implementedAs([this](){ return this->StopZigbeePermitJoin(); })
                           , sdbus::registerMethod("RemoveDevice").withInputParamNames("deviceId").withOutputParamNames("success").implementedAs([this](const std::string& deviceId){ return this->RemoveDevice(deviceId); })
                           , sdbus::registerMethod("SetDevice").withInputParamNames("deviceId", "feature", "value").withOutputParamNames("success").implementedAs([this](const std::string& deviceId, const std::string& feature, const std::string& value){ return this->SetDevice(deviceId, feature, value); })
                           , sdbus::registerMethod("TestRequest").withInputParamNames("subsystem", "command", "request").implementedAs([this](const int32_t& subsystem, const std::string& command, const std::vector<int32_t>& request){ return this->TestRequest(subsystem, command, request); })
@@ -43,8 +44,9 @@ protected:
     }
 
 private:
-    virtual std::vector<std::string> GetDeviceList() = 0;
-    virtual void StartZigbeePermitJoin() = 0;
+    virtual std::vector<std::string> GetDeviceIdList() = 0;
+    virtual void StartZigbeePermitJoin(const int32_t& time) = 0;
+    virtual void StopZigbeePermitJoin() = 0;
     virtual bool RemoveDevice(const std::string& deviceId) = 0;
     virtual bool SetDevice(const std::string& deviceId, const std::string& feature, const std::string& value) = 0;
     virtual void TestRequest(const int32_t& subsystem, const std::string& command, const std::vector<int32_t>& request) = 0;

@@ -4,8 +4,7 @@
 #include <csignal>
 #include "util/log.h"
 #include "adapter/MqttAdapter.h"
-#include "controller/ZigbeeController.h"
-
+#include "controller/DeviceController.h"
 // FOR TEST : 시그널 핸들러 설정
 std::atomic<bool> g_running{true};  
 void signalHandler(int signal) {
@@ -24,9 +23,10 @@ int main() {
     auto connection = sdbus::createSessionBusConnection(serviceName);
     auto object = sdbus::createObject(*connection, sdbus::ObjectPath("/com/jibi/DeviceManager"));
 
-    DBusSender dbusSender(*object);
-    DBusReceiver dbusReceiver(*object);
-    ZigbeeController zigbeeController(MqttAdapter::getInstance());
+    DBusSender::initialize(*object);
+    DeviceController deviceController;
+    DBusReceiver dbusReceiver(*object, &deviceController);
+    deviceController.init();
     // 이벤트 루프 시작
     connection->enterEventLoopAsync();
 

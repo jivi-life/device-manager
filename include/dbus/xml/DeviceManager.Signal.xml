@@ -9,5 +9,10 @@
         <signal name="DeviceRemoved">
             <arg name="deviceId" type="s"/>
         </signal>
+        <signal name="PermitJoinStarted">
+            <arg name="time" type="i"/>
+        </signal>
+        <signal name="PermitJoinEnded">
+        </signal>
     </interface>
 </node>

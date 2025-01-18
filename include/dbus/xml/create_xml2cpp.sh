@@ -34,4 +34,7 @@ done
 $XML2CPP --adapter=DeviceManager_adapter.h DeviceManager.xml
 $XML2CPP --adapter=Signal_adapter.h DeviceManager.Signal.xml
 
+# $XML2CPP --proxy=DBusReceiver_client.h DeviceManager.xml
+# $XML2CPP --proxy=DBusSender_client.h DeviceManager.Signal.xml
 
+echo "헤더 및 CPP 파일 생성 완료"

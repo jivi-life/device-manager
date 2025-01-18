@@ -3,11 +3,13 @@
 <node>
     <interface name="com.jibi.DeviceManager">
         <!-- Receiver용 메서드 정의 -->
-        <method name="GetDeviceList">
+        <method name="GetDeviceIdList">
             <arg name="devices" type="as" direction="out"/>
         </method>
-        <method name="StartZigbeePermitJoin"/>
-
+        <method name="StartZigbeePermitJoin">
+            <arg name="time" type="i" direction="in"/>
+        </method>
+        <method name="StopZigbeePermitJoin"/>
         <method name="RemoveDevice">
             <arg name="deviceId" type="s" direction="in"/>
             <arg name="success" type="b" direction="out"/>

@@ -72,7 +72,7 @@ void MqttAdapter::subscribe(const std::string& topic, int qos) {
     }
 }
 
-void MqttAdapter::registerTopicCallback(const std::string& topic, MqttCallback callback) {
+void MqttAdapter::registerCallback(const std::string& topic, MqttCallback callback) {
     topicCallbacks[topic] = callback;
 }
 

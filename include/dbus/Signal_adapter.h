@@ -36,6 +36,8 @@ protected:
     {
         m_object.addVTable( sdbus::registerSignal("DeviceAdded").withParameters<std::string>("deviceId")
                           , sdbus::registerSignal("DeviceRemoved").withParameters<std::string>("deviceId")
+                          , sdbus::registerSignal("PermitJoinStarted").withParameters<int32_t>("time")
+                          , sdbus::registerSignal("PermitJoinEnded")
                           ).forInterface(INTERFACE_NAME);
     }
 
@@ -48,6 +50,16 @@ public:
     void emitDeviceRemoved(const std::string& deviceId)
     {
         m_object.emitSignal("DeviceRemoved").onInterface(INTERFACE_NAME).withArguments(deviceId);
+    }
+
+    void emitPermitJoinStarted(const int32_t& time)
+    {
+        m_object.emitSignal("PermitJoinStarted").onInterface(INTERFACE_NAME).withArguments(time);
+    }
+
+    void emitPermitJoinEnded()
+    {
+        m_object.emitSignal("PermitJoinEnded").onInterface(INTERFACE_NAME);
     }
 
 private:
