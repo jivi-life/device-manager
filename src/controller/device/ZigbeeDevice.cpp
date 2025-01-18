@@ -38,6 +38,42 @@ ZigbeeDevice::~ZigbeeDevice() {
 
 }
 
+std::string ZigbeeDevice::getFriendlyName() {
+    return _friendlyName;
+}
+
+zigbee::device::Type ZigbeeDevice::getType() {
+    return _type;
+}
+
+void ZigbeeDevice::setNetworkAddress(uint16_t networkAddress) {
+    if(_networkAddress != networkAddress) {
+        _networkAddress = networkAddress;
+        LOG("Network Address Updated: %d", _networkAddress);
+    }
+}
+
+void ZigbeeDevice::setDisabled(bool disabled) {
+    if(_disabled != disabled) {
+        _disabled = disabled;
+        LOG("Disabled Updated: %d", _disabled);
+    }
+}
+
+void ZigbeeDevice::setInterviewCompleted(bool interviewCompleted) {
+    if(_interviewCompleted != interviewCompleted) {
+        _interviewCompleted = interviewCompleted;
+        LOG("Interview Completed Updated: %d", _interviewCompleted);
+    }
+}
+
+void ZigbeeDevice::setInterviewing(bool interviewing) {
+    if(_interviewing != interviewing) {
+        _interviewing = interviewing;
+        LOG("Interviewing Updated: %d", _interviewing);
+    }
+}
+
 std::string ZigbeeDevice::toString() {
     std::stringstream ss;
     ss << "ZigbeeDevice {"

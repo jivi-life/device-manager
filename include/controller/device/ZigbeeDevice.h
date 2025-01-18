@@ -9,6 +9,8 @@
 #include <chrono>
 #include "controller/device/zigbee.h"
 #include "util/json.h"
+#include "util/log.h"
+
 class ZigbeeDevice {
 public:
     ZigbeeDevice(
@@ -22,10 +24,10 @@ public:
         , json endpoints
         , bool interviewCompleted
         , bool interviewing
-        , std::optional<std::string> dateCode
-        , std::optional<std::string> modelId
-        , std::optional<std::string> manufacturerName
-        , std::optional<std::string> powerSource
+        , std::optional<std::string> dateCode = std::nullopt
+        , std::optional<std::string> modelId = std::nullopt
+        , std::optional<std::string> manufacturerName = std::nullopt
+        , std::optional<std::string> powerSource = std::nullopt
     );
     ~ZigbeeDevice();
 
@@ -33,6 +35,14 @@ public:
     std::string toString();
 
     // setter
+    void setNetworkAddress(uint16_t networkAddress);
+    void setDisabled(bool disabled);
+    void setInterviewCompleted(bool interviewCompleted);
+    void setInterviewing(bool interviewing);
+
+    // getter
+    std::string getFriendlyName();
+    zigbee::device::Type getType();
     
 private:
     zigbee::device::Type _type; // 장치 유형

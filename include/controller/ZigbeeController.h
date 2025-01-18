@@ -32,21 +32,24 @@ private:
     DBusSender& _dbusSender = DBusSender::getInstance();
     // Zigbee Device 목록
     std::map<std::string, std::unique_ptr<ZigbeeDevice>> _devices; // key: deviceId(Z2M의 friendly_name), value: ZigbeeDevice
+    void addNewDevice(const json& deviceJson);
+    void updateDevice(const json& deviceJson);
+    void deviceAdded(std::unique_ptr<ZigbeeDevice>& device);
+    void deviceRemoved(const std::string& deviceId);
 
     // Zigbee Device 목록 복구
     void restoreData();
     // MQTT 콜백 등록
     void registerMqttCallback();
     // MQTT 메시지 처리 콜백들
-    void onDevices(const std::string& topic, const std::string& message);
-    void onDeviceRemove(const std::string& topic, const std::string& message);
-    void onPermitJoin(const std::string& topic, const std::string& message);
-    void onDeviceState(const std::string& topic, const std::string& message);
-    void onEvent(const std::string& topic, const std::string& message);
-    void onState(const std::string& topic, const std::string& message);
+    void mqttOnDevices(const std::string& topic, const std::string& message);
+    void mqttOnDeviceRemove(const std::string& topic, const std::string& message);
+    void mqttOnPermitJoin(const std::string& topic, const std::string& message);
+    void mqttOnDeviceState(const std::string& topic, const std::string& message);
+    void mqttOnEvent(const std::string& topic, const std::string& message);
+    void mqttOnState(const std::string& topic, const std::string& message);
     bool jsonHasValue(const json& json, const std::string& key);
 
-    void removeDevice(const std::string& deviceId);
 };
 
 #endif // ZIGBEE_CONTROLLER_H
