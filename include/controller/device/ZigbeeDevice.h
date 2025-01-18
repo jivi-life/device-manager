@@ -7,30 +7,18 @@
 #include <map>
 #include <optional>
 #include <chrono>
+#include "controller/device/Device.h"
 #include "controller/device/zigbee.h"
+#include "adapter/MqttAdapter.h"
 #include "util/json.h"
 #include "util/log.h"
 
-class ZigbeeDevice {
+class ZigbeeDevice : public Device {
 public:
-    ZigbeeDevice(
-        zigbee::device::Type type
-        , std::string friendlyName
-        , std::string ieeeAddr
-        , uint16_t networkAddress
-        , bool isSupported
-        , bool disabled
-        , json definition
-        , json endpoints
-        , bool interviewCompleted
-        , bool interviewing
-        , std::optional<std::string> dateCode = std::nullopt
-        , std::optional<std::string> modelId = std::nullopt
-        , std::optional<std::string> manufacturerName = std::nullopt
-        , std::optional<std::string> powerSource = std::nullopt
-    );
+    ZigbeeDevice(json deviceJson);
     ~ZigbeeDevice();
 
+    void update(const json& deviceJson);
     // FOT TEST
     std::string toString();
 
@@ -39,12 +27,16 @@ public:
     void setDisabled(bool disabled);
     void setInterviewCompleted(bool interviewCompleted);
     void setInterviewing(bool interviewing);
+    void setState(const std::string& stateJsonString);
 
     // getter
     std::string getFriendlyName();
     zigbee::device::Type getType();
-    
+
+    device::RequestSetResult requestSet(const std::string& requestJson) override;
 private:
+    MqttAdapter& _mqttAdapter = MqttAdapter::getInstance();
+
     zigbee::device::Type _type; // 장치 유형
     std::string _friendlyName; // 장치 이름
     std::string _ieeeAddr; // 장치 IEEE 주소
@@ -61,6 +53,13 @@ private:
     std::optional<std::string> _dateCode; // 장치 날짜 코드
     uint32_t _lastSeen = 0; // 장치 마지막 업데이트 시간
     uint8_t _linkQuality = 0; // 장치 링크 품질
+    json _state; // 장치 상태
+
+    json _extractDeviceData; // 단순화한 디바이스 데이터. 이 데이터를 노출 시킨다.
+    std::string _description; // 장치 설명
+    std::string _model; // 장치 모델
+    std::string _vendor; // 장치 제조사
+    std::string _supportsOta; // 장치 OTA 지원 여부
 
     // TODO [검토] : 없어도 되나?
     std::optional<std::string> _swBuildId; // 장치 소프트웨어 빌드 ID
@@ -72,6 +71,9 @@ private:
     std::map<std::string, std::string> _meta; // 장치 메타 데이터
     int _checkinInterval = -1; // 장치 체크인 간격
     uint32_t _pendingRequestTimeout = 0; // 장치 대기 요청 제한 시간
+
+    bool jsonHasValue(const json& json, const std::string& key);
+    void extractDefinitionData();
 };
 
 #endif // ZIGBEE_DEVICE_H

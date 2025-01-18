@@ -22,6 +22,7 @@ public:
     void startPermitJoin(const int32_t& time);
     void stopPermitJoin();
     std::vector<std::string> getDeviceIdList();
+    ZigbeeDevice* getDevice(const std::string& deviceId);
 
     // FOR TEST
     void TestRequest(const int32_t& subsystem, const std::string& command, const std::vector<int32_t>& request);
@@ -34,7 +35,6 @@ private:
     std::map<std::string, std::unique_ptr<ZigbeeDevice>> _devices; // key: deviceId(Z2M의 friendly_name), value: ZigbeeDevice
     void addNewDevice(const json& deviceJson);
     void updateDevice(const json& deviceJson);
-    void deviceAdded(std::unique_ptr<ZigbeeDevice>& device);
     void deviceRemoved(const std::string& deviceId);
 
     // Zigbee Device 목록 복구
