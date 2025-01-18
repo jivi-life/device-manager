@@ -17,7 +17,7 @@ private:
     void StartZigbeePermitJoin(const int32_t& time) override;
     void StopZigbeePermitJoin() override;
     bool RemoveDevice(const std::string& deviceId) override;
-    bool SetDevice(const std::string& deviceId, const std::string& feature, const std::string& value) override;
+    int32_t SetDevice(const std::string& deviceId, const std::string& requestJson) override;
     void TestRequest(const int32_t& subsystem, const std::string& command, const std::vector<int32_t>& request) override;
     void TestRequestZcl(const int32_t& deviceId, const int32_t& endpointId, const std::string& clusterName, const std::string& commandName, const std::vector<int32_t>& payload) override;
 

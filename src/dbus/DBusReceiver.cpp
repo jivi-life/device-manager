@@ -24,10 +24,10 @@ bool DBusReceiver::RemoveDevice(const std::string& deviceId) {
     return false;
 }
 
-bool DBusReceiver::SetDevice(const std::string& deviceId, const std::string& feature, const std::string& value) {
-    LOG("Setting feature '%s' to value '%s' for device %s.", feature.c_str(), value.c_str(), deviceId.c_str());
+int32_t DBusReceiver::SetDevice(const std::string& deviceId, const std::string& requestJson) {
+    LOG("Setting device %s with payload %s.", deviceId.c_str(), requestJson.c_str());
     // Device set 요청
-    return true;
+    return _deviceController->setDevice(deviceId, requestJson);
 }
 
 void DBusReceiver::TestRequest(const int32_t& subsystem, const std::string& command, const std::vector<int32_t>& request) {

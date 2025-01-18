@@ -37,7 +37,7 @@ protected:
                           , sdbus::registerMethod("StartZigbeePermitJoin").withInputParamNames("time").implementedAs([this](const int32_t& time){ return this->StartZigbeePermitJoin(time); })
                           , sdbus::registerMethod("StopZigbeePermitJoin").implementedAs([this](){ return this->StopZigbeePermitJoin(); })
                           , sdbus::registerMethod("RemoveDevice").withInputParamNames("deviceId").withOutputParamNames("success").implementedAs([this](const std::string& deviceId){ return this->RemoveDevice(deviceId); })
-                          , sdbus::registerMethod("SetDevice").withInputParamNames("deviceId", "feature", "value").withOutputParamNames("success").implementedAs([this](const std::string& deviceId, const std::string& feature, const std::string& value){ return this->SetDevice(deviceId, feature, value); })
+                          , sdbus::registerMethod("SetDevice").withInputParamNames("deviceId", "requestJson").withOutputParamNames("result").implementedAs([this](const std::string& deviceId, const std::string& requestJson){ return this->SetDevice(deviceId, requestJson); })
                           , sdbus::registerMethod("TestRequest").withInputParamNames("subsystem", "command", "request").implementedAs([this](const int32_t& subsystem, const std::string& command, const std::vector<int32_t>& request){ return this->TestRequest(subsystem, command, request); })
                           , sdbus::registerMethod("TestRequestZcl").withInputParamNames("deviceId", "endpointId", "clusterName", "commandName", "payload").implementedAs([this](const int32_t& deviceId, const int32_t& endpointId, const std::string& clusterName, const std::string& commandName, const std::vector<int32_t>& payload){ return this->TestRequestZcl(deviceId, endpointId, clusterName, commandName, payload); })
                           ).forInterface(INTERFACE_NAME);
@@ -48,7 +48,7 @@ private:
     virtual void StartZigbeePermitJoin(const int32_t& time) = 0;
     virtual void StopZigbeePermitJoin() = 0;
     virtual bool RemoveDevice(const std::string& deviceId) = 0;
-    virtual bool SetDevice(const std::string& deviceId, const std::string& feature, const std::string& value) = 0;
+    virtual int32_t SetDevice(const std::string& deviceId, const std::string& requestJson) = 0;
     virtual void TestRequest(const int32_t& subsystem, const std::string& command, const std::vector<int32_t>& request) = 0;
     virtual void TestRequestZcl(const int32_t& deviceId, const int32_t& endpointId, const std::string& clusterName, const std::string& commandName, const std::vector<int32_t>& payload) = 0;
 

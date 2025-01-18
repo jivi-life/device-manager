@@ -16,9 +16,8 @@
         </method>
         <method name="SetDevice">
             <arg name="deviceId" type="s" direction="in"/>
-            <arg name="feature" type="s" direction="in"/>
-            <arg name="value" type="s" direction="in"/>
-            <arg name="success" type="b" direction="out"/>
+            <arg name="requestJson" type="s" direction="in"/>
+            <arg name="result" type="i" direction="out"/>
         </method>
         <method name="TestRequest">
             <arg name="subsystem" type="i" direction="in"/>

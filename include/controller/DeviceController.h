@@ -6,8 +6,9 @@
 
 #include "dbus/DBusSender.h"
 #include "util/log.h"
+#include "controller/device/Device.h"
 #include "controller/ZigbeeController.h"
-#include "adapter/MqttAdapter.h"
+#include "controller/device/ZigbeeDevice.h"
 
 class DeviceController {
 public:
@@ -23,9 +24,14 @@ public:
     void startZigbeePermitJoin(const int32_t& time);
     void stopZigbeePermitJoin();
     void removeDevice(const std::string& deviceId);
-    void setDevice(const std::string& deviceId, const std::string& feature, const std::string& value);
+    int32_t setDevice(const std::string& deviceId, const std::string& requestJson);
 private:
     DBusSender& _dbusSender = DBusSender::getInstance();
     ZigbeeController* _zigbeeController;
+
+    std::vector<std::string> getZigbeeDeviceIdList();
+    std::vector<std::string> getMatterDeviceIdList();
+    
+    Device* getDevice(const std::string& deviceId);
 };
 #endif // DEVICE_CONTROLLER_H
