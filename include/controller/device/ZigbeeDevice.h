@@ -34,6 +34,7 @@ public:
     zigbee::device::Type getType();
 
     device::RequestSetResult requestSet(const std::string& requestJson) override;
+    void requestGetAllState();
 private:
     MqttAdapter& _mqttAdapter = MqttAdapter::getInstance();
 
@@ -59,7 +60,7 @@ private:
     std::string _description; // 장치 설명
     std::string _model; // 장치 모델
     std::string _vendor; // 장치 제조사
-    std::string _supportsOta; // 장치 OTA 지원 여부
+    bool _supportsOta; // 장치 OTA 지원 여부
 
     // TODO [검토] : 없어도 되나?
     std::optional<std::string> _swBuildId; // 장치 소프트웨어 빌드 ID

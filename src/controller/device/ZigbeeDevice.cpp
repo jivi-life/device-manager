@@ -1,25 +1,26 @@
 #include "controller/device/ZigbeeDevice.h"
 
 ZigbeeDevice::ZigbeeDevice(json deviceJson) {
-    zigbee::device::Type type = zigbee::device::Type::UNKNOWN;
     std::string typeStr = deviceJson["type"].get<std::string>();
     if (typeStr == "Coordinator") {
-        type = zigbee::device::Type::COORDINATOR;
+        _type = zigbee::device::Type::COORDINATOR;
     } else if (typeStr == "Router") {
-        type = zigbee::device::Type::ROUTER;
+        _type = zigbee::device::Type::ROUTER;
     } else if (typeStr == "EndDevice") {
-        type = zigbee::device::Type::ENDDEVICE;
+        _type = zigbee::device::Type::ENDDEVICE;
     } else if (typeStr == "GreenPower") {
-        type = zigbee::device::Type::GREENPOWER;
+        _type = zigbee::device::Type::GREENPOWER;
     } else if (typeStr == "Group") {
-        type = zigbee::device::Type::GROUP;
+        _type = zigbee::device::Type::GROUP;
+    } else {
+        _type = zigbee::device::Type::UNKNOWN;
     }
 
     _friendlyName = deviceJson["friendly_name"].get<std::string>();
     _ieeeAddr = deviceJson["ieee_address"].get<std::string>();
     _networkAddress = static_cast<uint16_t>(deviceJson["network_address"].get<int>());
     _isSupported = jsonHasValue(deviceJson, "supported") ? deviceJson["supported"].get<bool>() : false;
-    _disabled = jsonHasValue(deviceJson, "disabled") ? deviceJson["disabled"].get<bool>() : false;
+    _disabled = jsonHasValue(deviceJson, "disabled") ? deviceJson["disabled"].get<bool>() : true;
     _interviewCompleted = jsonHasValue(deviceJson, "interview_completed") ? deviceJson["interview_completed"].get<bool>() : false;
     _interviewing = jsonHasValue(deviceJson, "interviewing") ? deviceJson["interviewing"].get<bool>() : false;
     _definition = jsonHasValue(deviceJson, "definition") ? deviceJson["definition"] : json();
@@ -30,6 +31,9 @@ ZigbeeDevice::ZigbeeDevice(json deviceJson) {
     _powerSource = jsonHasValue(deviceJson, "power_source") ? std::make_optional(deviceJson["power_source"].get<std::string>()) : std::nullopt;
 
     extractDefinitionData();
+    if(_type != zigbee::device::Type::COORDINATOR && _type != zigbee::device::Type::GROUP) {
+        requestGetAllState();
+    }
 }
 
 ZigbeeDevice::~ZigbeeDevice() {
@@ -108,6 +112,10 @@ std::string ZigbeeDevice::toString() {
        << "\n  modelId: " << (_modelId.has_value() ? *_modelId : "null")
        << "\n  manufacturerName: " << (_manufacturerName.has_value() ? *_manufacturerName : "null")
        << "\n  powerSource: " << (_powerSource.has_value() ? *_powerSource : "null")
+       << "\n  description: " << _description
+       << "\n  model: " << _model
+       << "\n  vendor: " << _vendor
+       << "\n  supportsOta: " << (_supportsOta ? "true" : "false")
        << "\n}";
     return ss.str();
 }
@@ -143,13 +151,14 @@ device::RequestSetResult ZigbeeDevice::requestSet(const std::string& requestJson
 
 void ZigbeeDevice::setState(const std::string& stateJsonString) {
     _state = json::parse(stateJsonString);
+    _linkQuality = jsonHasValue(_state, "linkquality") ? _state["linkquality"].get<uint8_t>() : 0;
 }
 
 void ZigbeeDevice::extractDefinitionData() {
-    if(jsonHasValue(_definition, "description")) _description = _definition["description"].get<std::string>();
-    if(jsonHasValue(_definition, "model")) _model = _definition["model"].get<std::string>();
-    if(jsonHasValue(_definition, "vendor")) _vendor = _definition["vendor"].get<std::string>();
-    if(jsonHasValue(_definition, "supports_ota")) _supportsOta = _definition["supports_ota"].get<std::string>();
+    _description = jsonHasValue(_definition, "description") ? _definition["description"].get<std::string>() : "";
+    _model = jsonHasValue(_definition, "model") ? _definition["model"].get<std::string>() : "";
+    _vendor = jsonHasValue(_definition, "vendor") ? _definition["vendor"].get<std::string>() : "";
+    _supportsOta = jsonHasValue(_definition, "supports_ota") ? _definition["supports_ota"].get<bool>() : false;
 
     // TODO : 디바이스 정의 데이터(definition)를 단순화하여 _extractDeviceData에 저장
     
@@ -157,4 +166,11 @@ void ZigbeeDevice::extractDefinitionData() {
 
 bool ZigbeeDevice::jsonHasValue(const json& json, const std::string& key) {
     return json.contains(key) && !json[key].is_null();
+}
+
+void ZigbeeDevice::requestGetAllState() {
+    // 디바이스의 모든 상태 정보 요청
+    std::string topic = "zigbee2mqtt/" + _friendlyName + "/get";
+    std::string message = "{\"state\":\"\"}";
+    _mqttAdapter.publish(topic, message);
 }
