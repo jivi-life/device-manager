@@ -1,33 +1,37 @@
 #ifndef DEVICE_CONTROLLER_H
 #define DEVICE_CONTROLLER_H
-#include "controller/types.h"
+
+#include <vector>
+#include <string>
+
+#include "dbus/DBusSender.h"
+#include "util/log.h"
 #include "controller/device/Device.h"
-#include <map>
-#include "adapter/ZigbeeAdapter.h"
-#include "controller/database/Database.h"
-#include "util/sql_mapper.h"
+#include "controller/ZigbeeController.h"
+#include "controller/device/ZigbeeDevice.h"
+
 class DeviceController {
 public:
     DeviceController();
     ~DeviceController();
 
-    void setAdapter(ZigbeeAdapter* adapter);
-    Device* addDevice(const controller::DeviceType& type, const uint64_t& ieeeAddr, const uint16_t& networkAddress, const bool& interviewCompleted = false);
-    void updateDeviceNetworkAddress(const uint64_t& ieeeAddr, const uint16_t& networkAddress);
-    bool removeDevice(const uint16_t& networkAddress);
-    bool removeDevice(const uint64_t& ieeeAddr);
-    Device* getCoordinator();
-    Device* getDevice(const uint16_t& networkAddress);
-    Device* getDevice(const uint64_t& ieeeAddr);
-    bool hasDevice(const uint16_t& networkAddress);
-    bool hasDevice(const uint64_t& ieeeAddr);
+    // 복사 및 할당 방지
+    DeviceController(const DeviceController&) = delete;
+    DeviceController& operator=(const DeviceController&) = delete;
 
+    void init();
+    std::vector<std::string> getDeviceIdList();
+    void startZigbeePermitJoin(const int32_t& time);
+    void stopZigbeePermitJoin();
+    void removeDevice(const std::string& deviceId);
+    int32_t setDevice(const std::string& deviceId, const std::string& requestJson);
 private:
-    std::map<uint64_t, std::unique_ptr<Device>> devices;
-    ZigbeeAdapter* adapter;
-    bool removeDeviceInternal(uint16_t networkAddress, uint64_t ieeeAddr);
+    DBusSender& _dbusSender = DBusSender::getInstance();
+    ZigbeeController* _zigbeeController;
+
+    std::vector<std::string> getZigbeeDeviceIdList();
+    std::vector<std::string> getMatterDeviceIdList();
     
-    void backupDeviceAndEndpoints();
-    void loadDeviceAndEndpoints();
+    Device* getDevice(const std::string& deviceId);
 };
 #endif // DEVICE_CONTROLLER_H

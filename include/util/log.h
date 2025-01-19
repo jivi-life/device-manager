@@ -8,6 +8,7 @@
 #include <iomanip>
 #include <mutex>
 #include <filesystem>
+#include <vector>
 
 #define LOG(format, ...) Util::Log::getInstance().printLog(__FILE__, __FUNCTION__, __LINE__, format, ##__VA_ARGS__)
 #define WARN(format, ...) Util::Log::getInstance().printLog(__FILE__, __FUNCTION__, __LINE__, "\033[33m" format "\033[0m", ##__VA_ARGS__)
@@ -35,13 +36,15 @@ namespace Util {
             std::cerr << "[" << std::put_time(&buf, "%Y-%m-%d %H:%M:%S") << "] "
                         << std::filesystem::path(file).filename().stem() << "::" << function << "(" << line << ") ";
 
-            char buffer[1024];
             if constexpr (sizeof...(args) > 0) {
-                snprintf(buffer, sizeof(buffer), format, args...);
+                int size = snprintf(nullptr, 0, format, args...) + 1;  // 필요한 크기 계산
+                std::vector<char> buffer(size);
+                snprintf(buffer.data(), size, format, args...);
+                std::cerr << buffer.data();
             } else {
-                snprintf(buffer, sizeof(buffer), "%s", format);
+                std::cerr << format;
             }
-            std::cerr << buffer << std::endl;
+            std::cerr << std::endl;
         }
 
     private:
