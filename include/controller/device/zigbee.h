@@ -12,6 +12,23 @@ namespace zigbee {
             GROUP = 5,
         };
     }
+
+    namespace expose {
+        // Type {
+        //     Switch    = "switch",
+        //     Lock      = "lock",
+        //     Binary    = "binary",
+        //     List      = "list",
+        //     Numeric   = "numeric",
+        //     Enum      = "enum",
+        //     Text      = "text",
+        //     Composite = "composite",
+        //     Light     = "light",
+        //     Cover     = "cover",
+        //     Fan       = "fan",
+        //     Climate   = "climate",
+        // };
+    }
 }
 
 #endif // ZIGBEE_H
