@@ -43,7 +43,9 @@ void ZigbeeController::registerMqttCallback() {
 std::vector<std::string> ZigbeeController::getDeviceIdList() {
     std::vector<std::string> deviceIdList;
     for(const auto& device : _devices) {
-        deviceIdList.push_back(device.first);
+        if(device.second->getType() != zigbee::device::Type::COORDINATOR && device.second->getType() != zigbee::device::Type::GROUP) {
+            deviceIdList.push_back(device.first);
+        }
     }
     return deviceIdList;
 }
