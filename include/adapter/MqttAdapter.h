@@ -8,6 +8,9 @@
 #include <set>
 #include <queue>
 #include <mutex>
+#include <thread>
+#include <condition_variable>
+#include <tuple>
 #include "util/log.h"
 
 class MqttAdapter : public virtual mqtt::callback {
@@ -35,14 +38,19 @@ private:
     void subscribe(const std::string& topic, int qos = 1);
     void disconnect();
 
-    std::string brokerAddress;
-    std::string clientId;
-    mqtt::async_client client;
-    mqtt::connect_options connectOptions;
-    std::map<std::string, MqttCallback> topicCallbacks;
-    std::set<std::string> deviceList;
-    std::queue<std::pair<std::string, std::string>> messageQueue;
-    std::mutex queueMutex;
+    std::string _brokerAddress;
+    std::string _clientId;
+    mqtt::async_client _client;
+    mqtt::connect_options _connectOptions;
+    std::map<std::string, MqttCallback> _topicCallbacks;
+    std::set<std::string> _deviceIdCallbacks;
+    std::queue<std::tuple<std::string, std::string, int, bool>> _messageQueue;
+    std::mutex _queueMutex;
+    bool _threadRunning;
+    std::thread _publishThread;
+    std::condition_variable _conditionVariable;
+    
+    void processPublishQueue();
 
     // mqtt::callback override
     void message_arrived(mqtt::const_message_ptr msg) override;
