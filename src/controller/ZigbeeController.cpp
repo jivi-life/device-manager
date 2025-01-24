@@ -122,7 +122,7 @@ void ZigbeeController::addNewDevice(const json& deviceJson) {
     _devices[deviceId] = std::move(newDevice);
     if(deviceType != zigbee::device::Type::COORDINATOR && deviceType != zigbee::device::Type::GROUP) {
         _mqttAdapter.addCallbackDeviceList(deviceId);
-        _dbusSender.EmitDeviceAdded(deviceId);
+        _dbusSender.EmitNewDeviceAdded(deviceId);
     }
 }
 
@@ -151,10 +151,10 @@ void ZigbeeController::mqttOnPermitJoin(const std::string& topic, const std::str
         if(value && jsonHasValue(mqttPayload["data"], "time")) {
             uint16_t time = mqttPayload["data"]["time"].get<uint16_t>();
             // TODO : timer 시작
-            _dbusSender.EmitPermitJoinStarted(time);
+            _dbusSender.EmitZigbeePermitjoinCountdown(time);
         }else{
             // TODO : permit join 진행 중(= timer 동작 중)일때만 처리 
-            _dbusSender.EmitPermitJoinEnded();
+            _dbusSender.EmitZigbeePermitjoinCountdown(0);
         }
     }
 }

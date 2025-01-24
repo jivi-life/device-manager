@@ -23,7 +23,7 @@ fi
 chmod +x $XML2CPP
 
 # XML 파일들이 존재하는지 확인
-for xml_file in "DeviceManager.xml" "DeviceManager.Signal.xml"; do
+for xml_file in "DeviceManager_DBus_Method.xml" "DeviceManager_DBus_Signal.xml"; do
     if [ ! -f "$xml_file" ]; then
         echo "XML 파일을 찾을 수 없습니다: $xml_file"
         exit 1
@@ -31,8 +31,8 @@ for xml_file in "DeviceManager.xml" "DeviceManager.Signal.xml"; do
 done
 
 # XML 파일 처리
-$XML2CPP --adapter=DeviceManager_adapter.h DeviceManager.xml
-$XML2CPP --adapter=Signal_adapter.h DeviceManager.Signal.xml
+$XML2CPP --adapter=DBus_Method_adapter.h DeviceManager_DBus_Method.xml
+$XML2CPP --adapter=DBus_Signal_adapter.h DeviceManager_DBus_Signal.xml
 
 # $XML2CPP --proxy=DBusReceiver_client.h DeviceManager.xml
 # $XML2CPP --proxy=DBusSender_client.h DeviceManager.Signal.xml

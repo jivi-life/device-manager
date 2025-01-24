@@ -1,0 +1,36 @@
+<!DOCTYPE node PUBLIC "-//freedesktop//DTD D-Bus Object Introspection 1.0//EN"
+                      "http://www.freedesktop.org/standards/dbus/1.0/introspect.dtd">
+<node>
+    <interface name="com.jibi.DeviceManager.Signal">
+        <signal name="NewDeviceAdded">
+            <arg name="deviceInfoJson" type="s"/>
+        </signal>
+        <signal name="DeviceRemoved">
+            <arg name="deviceId" type="s"/>
+        </signal>
+        <signal name="DeviceRenamed">
+            <arg name="deviceId" type="s"/>
+            <arg name="deviceName" type="s"/>
+        </signal>
+        <signal name="DeviceState">
+            <arg name="deviceId" type="s"/>
+            <arg name="deviceStateJson" type="s"/>
+        </signal>
+        <signal name="DeviceStateChanged">
+            <arg name="deviceId" type="s"/>
+            <arg name="deviceStateJson" type="s"/>
+        </signal>
+        <signal name="ZigbeePermitjoinCountdown">
+            <arg name="permitjoinCountdownSec" type="i"/>
+        </signal>
+        <signal name="MatterPermitjoinCountdown">
+            <arg name="permitjoinCountdownSec" type="i"/>
+        </signal>
+        <signal name="ZigbeeState">
+            <arg name="state" type="b"/>
+        </signal>
+        <signal name="MatterState">
+            <arg name="state" type="b"/>
+        </signal>
+    </interface>
+</node>
