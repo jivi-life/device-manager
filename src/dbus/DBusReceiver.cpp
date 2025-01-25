@@ -4,34 +4,30 @@ DBusReceiver::DBusReceiver(sdbus::IObject& object, DeviceController* deviceContr
 {
     registerAdaptor(); // D-Bus 어댑터 등록
 }
-std::vector<sdbus::Struct<std::string, std::string>> DBusReceiver::GetDeviceList() {
-
+std::map<std::string, std::string> DBusReceiver::GetDeviceList() {
+    return _deviceController->getDeviceIdNameList();
 }
 std::string DBusReceiver::GetDeviceInfo(const std::string& deviceId) {
-    return 0;
+    return _deviceController->getDeviceInfoJson(deviceId).dump();
 }
 int32_t DBusReceiver::SetDevice(const std::string& deviceId, const std::string& requestJson) {
     return _deviceController->setDevice(deviceId, requestJson);
 }
-int32_t DBusReceiver::RequestDeviceRemove(const std::string& deviceId) {
-    return 0;
+int32_t DBusReceiver::RequestDeviceRemove(const std::string& deviceId, const bool& forceRemove, const bool& block) {
+    return _deviceController->removeDevice(deviceId, forceRemove, block);
 }
 int32_t DBusReceiver::RequestSetDeviceName(const std::string& deviceId, const std::string& deviceName) {
-    return 0;
+    return _deviceController->setDeviceName(deviceId, deviceName);
 }
-int32_t DBusReceiver::RequestZigbeePermitJoin() {
-    _deviceController->startZigbeePermitJoin(30);
-    return 0;
+int32_t DBusReceiver::RequestZigbeePermitJoin(const int32_t& time) {
+    return _deviceController->startZigbeePermitJoin(time);
 }
 int32_t DBusReceiver::RequestZigbeePermitJoinStop() {
-    _deviceController->stopZigbeePermitJoin();
-    return 0;
+    return _deviceController->stopZigbeePermitJoin();
 }
-int32_t DBusReceiver::RequestMatterPermitJoin() {
-    // _deviceController->startMatterPermitJoin();
-    return 0;
+int32_t DBusReceiver::RequestMatterPermitJoin(const int32_t& time) {
+    return _deviceController->startMatterPermitJoin(time);
 }
 int32_t DBusReceiver::RequestMatterPermitJoinStop() {
-    // _deviceController->stopMatterPermitJoin();
-    return 0;
+    return _deviceController->stopMatterPermitJoin();
 }

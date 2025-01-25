@@ -16,7 +16,11 @@ ZigbeeDevice::ZigbeeDevice(json deviceJson) {
         _type = zigbee::device::Type::UNKNOWN;
     }
 
+    _protocolType = "Zigbee";
+
     _friendlyName = deviceJson["friendly_name"].get<std::string>();
+    _deviceId = _friendlyName;
+    _deviceName = _friendlyName;
     _ieeeAddr = deviceJson["ieee_address"].get<std::string>();
     _networkAddress = static_cast<uint16_t>(deviceJson["network_address"].get<int>());
     _isSupported = jsonHasValue(deviceJson, "supported") ? deviceJson["supported"].get<bool>() : false;
@@ -59,18 +63,37 @@ void ZigbeeDevice::update(const json& deviceJson) {
     }
 }
 
-std::string ZigbeeDevice::getFriendlyName() {
-    return _friendlyName;
-}
-
 zigbee::device::Type ZigbeeDevice::getType() {
     return _type;
+}
+
+json ZigbeeDevice::getDeviceInfoJson() const {
+    json deviceInfoJson;
+    deviceInfoJson["protocolType"] = _protocolType;
+    deviceInfoJson["deviceId"] = _deviceId;
+    deviceInfoJson["deviceName"] = _deviceName;
+    deviceInfoJson["type"] = _type==zigbee::device::Type::COORDINATOR ? "Coordinator" : _type==zigbee::device::Type::ROUTER ? "Router" : _type==zigbee::device::Type::ENDDEVICE ? "EndDevice" : _type==zigbee::device::Type::GREENPOWER ? "GreenPower" : "Unknown";
+    deviceInfoJson["definition"] = _definition;
+    if(_powerSource.has_value()) {
+        deviceInfoJson["powerSource"] = *_powerSource;
+    }
+    return deviceInfoJson;
+}
+
+bool ZigbeeDevice::setDeviceName(const std::string& deviceName) {
+    if(_deviceName != deviceName) {
+        _deviceName = deviceName;
+        _dbusSender.EmitDeviceRenamed(_deviceId, _deviceName);
+        LOG("%s - Device Name Updated: %s", _deviceId.c_str(), _deviceName.c_str());
+        return true;
+    }
+    return false;
 }
 
 void ZigbeeDevice::setNetworkAddress(uint16_t networkAddress) {
     if(_networkAddress != networkAddress) {
         _networkAddress = networkAddress;
-        LOG("Network Address Updated: %d", _networkAddress);
+        LOG("%s - Network Address Updated: %d", _deviceId.c_str(), _networkAddress);
     }
 }
 
@@ -95,32 +118,7 @@ void ZigbeeDevice::setInterviewing(bool interviewing) {
     }
 }
 
-std::string ZigbeeDevice::toString() {
-    std::stringstream ss;
-    ss << "ZigbeeDevice {"
-       << "\n  type: " << static_cast<int>(_type)
-       << "\n  friendlyName: " << _friendlyName
-       << "\n  ieeeAddr: " << _ieeeAddr 
-       << "\n  networkAddress: " << _networkAddress
-       << "\n  isSupported: " << (_isSupported ? "true" : "false")
-       << "\n  disabled: " << (_disabled ? "true" : "false")
-       << "\n  definition: " << _definition.dump()
-       << "\n  endpoints: " << _endpoints.dump()
-       << "\n  interviewCompleted: " << (_interviewCompleted ? "true" : "false")
-       << "\n  interviewing: " << (_interviewing ? "true" : "false")
-       << "\n  dateCode: " << (_dateCode.has_value() ? *_dateCode : "null")
-       << "\n  modelId: " << (_modelId.has_value() ? *_modelId : "null")
-       << "\n  manufacturerName: " << (_manufacturerName.has_value() ? *_manufacturerName : "null")
-       << "\n  powerSource: " << (_powerSource.has_value() ? *_powerSource : "null")
-       << "\n  description: " << _description
-       << "\n  model: " << _model
-       << "\n  vendor: " << _vendor
-       << "\n  supportsOta: " << (_supportsOta ? "true" : "false")
-       << "\n}";
-    return ss.str();
-}
-
-device::RequestSetResult ZigbeeDevice::requestSet(const std::string& requestJson) {
+dbus::ResultCode ZigbeeDevice::requestSet(const std::string& requestJson) {
     try{
         json request = json::parse(requestJson);
         bool isKeyValid = true;
@@ -140,18 +138,33 @@ device::RequestSetResult ZigbeeDevice::requestSet(const std::string& requestJson
             std::string topic = "zigbee2mqtt/" + _friendlyName + "/set";
             _mqttAdapter.publish(topic, requestJson);
         }else {
-            return isKeyValid ? device::RequestSetResult::INVALID_VALUE : device::RequestSetResult::INVALID_KEY;
+            return isKeyValid ? dbus::ResultCode::INVALID_VALUE : dbus::ResultCode::INVALID_KEY;
         }
     }catch(const std::exception& e) {
         WARN("Invalid request: %s", e.what());
-        return device::RequestSetResult::INVALID_REQUEST;
+        return dbus::ResultCode::INVALID_REQUEST;
     }
-    return device::RequestSetResult::SUCCESS;
+    return dbus::ResultCode::SUCCESS;
 }
 
 void ZigbeeDevice::setState(const std::string& stateJsonString) {
-    _state = json::parse(stateJsonString);
+    json receivedState = json::parse(stateJsonString);
+    json updatedStates;
+    // receivedState와 _state를 비교하여 변경된 값 확인
+    for(const auto& [key, value] : receivedState.items()) {
+        // _state에 해당 key가 없거나 값이 다른 경우
+        if(!_state.contains(key) || _state[key] != value) {
+            updatedStates[key] = value;
+            _state[key] = value;
+        }
+    }
+
+    // 변경된 상태가 있으면 DBus 시그널 발생
+    if(!updatedStates.empty()) {
+        DBusSender::getInstance().EmitDeviceStateChanged(_friendlyName, updatedStates.dump());
+    }
     _linkQuality = jsonHasValue(_state, "linkquality") ? _state["linkquality"].get<uint8_t>() : 0;
+    _lastSeen = static_cast<uint32_t>(std::time(nullptr));
 }
 
 void ZigbeeDevice::extractDefinitionData() {

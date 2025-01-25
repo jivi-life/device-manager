@@ -5,7 +5,9 @@
 #include <string>
 
 #include "dbus/DBusSender.h"
+#include "dbus/dbus.h"
 #include "util/log.h"
+#include "util/json.h"
 #include "controller/device/Device.h"
 #include "controller/ZigbeeController.h"
 #include "controller/device/ZigbeeDevice.h"
@@ -20,17 +22,21 @@ public:
     DeviceController& operator=(const DeviceController&) = delete;
 
     void init();
-    std::vector<std::string> getDeviceIdList();
-    void startZigbeePermitJoin(const int32_t& time);
-    void stopZigbeePermitJoin();
-    void removeDevice(const std::string& deviceId);
-    int32_t setDevice(const std::string& deviceId, const std::string& requestJson);
+
+    std::map<std::string, std::string> getDeviceIdNameList();
+    json getDeviceInfoJson(const std::string& deviceId);
+    dbus::ResultCode setDevice(const std::string& deviceId, const std::string& requestJson);
+    dbus::ResultCode setDeviceName(const std::string& deviceId, const std::string& deviceName);
+    
+    dbus::ResultCode startZigbeePermitJoin(const int32_t& time);
+    dbus::ResultCode stopZigbeePermitJoin();
+    dbus::ResultCode startMatterPermitJoin(const int32_t& time);
+    dbus::ResultCode stopMatterPermitJoin();
+    
+    dbus::ResultCode removeDevice(const std::string& deviceId, const bool& forceRemove, const bool& block);
 private:
     DBusSender& _dbusSender = DBusSender::getInstance();
     ZigbeeController* _zigbeeController;
-
-    std::vector<std::string> getZigbeeDeviceIdList();
-    std::vector<std::string> getMatterDeviceIdList();
     
     Device* getDevice(const std::string& deviceId);
 };

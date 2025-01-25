@@ -37,24 +37,24 @@ protected:
         m_object.addVTable( sdbus::registerMethod("GetDeviceList").withOutputParamNames("deviceList").implementedAs([this](){ return this->GetDeviceList(); })
                           , sdbus::registerMethod("GetDeviceInfo").withInputParamNames("deviceId").withOutputParamNames("deviceInfoJson").implementedAs([this](const std::string& deviceId){ return this->GetDeviceInfo(deviceId); })
                           , sdbus::registerMethod("SetDevice").withInputParamNames("deviceId", "setCommandJson").withOutputParamNames("resultCode").implementedAs([this](const std::string& deviceId, const std::string& setCommandJson){ return this->SetDevice(deviceId, setCommandJson); })
-                          , sdbus::registerMethod("RequestDeviceRemove").withInputParamNames("deviceId").withOutputParamNames("resultCode").implementedAs([this](const std::string& deviceId){ return this->RequestDeviceRemove(deviceId); })
+                          , sdbus::registerMethod("RequestDeviceRemove").withInputParamNames("deviceId", "forceRemove", "block").withOutputParamNames("resultCode").implementedAs([this](const std::string& deviceId, const bool& forceRemove, const bool& block){ return this->RequestDeviceRemove(deviceId, forceRemove, block); })
                           , sdbus::registerMethod("RequestSetDeviceName").withInputParamNames("deviceId", "deviceName").withOutputParamNames("resultCode").implementedAs([this](const std::string& deviceId, const std::string& deviceName){ return this->RequestSetDeviceName(deviceId, deviceName); })
-                          , sdbus::registerMethod("RequestZigbeePermitJoin").withOutputParamNames("resultCode").implementedAs([this](){ return this->RequestZigbeePermitJoin(); })
+                          , sdbus::registerMethod("RequestZigbeePermitJoin").withInputParamNames("time").withOutputParamNames("resultCode").implementedAs([this](const int32_t& time){ return this->RequestZigbeePermitJoin(time); })
                           , sdbus::registerMethod("RequestZigbeePermitJoinStop").withOutputParamNames("resultCode").implementedAs([this](){ return this->RequestZigbeePermitJoinStop(); })
-                          , sdbus::registerMethod("RequestMatterPermitJoin").withOutputParamNames("resultCode").implementedAs([this](){ return this->RequestMatterPermitJoin(); })
+                          , sdbus::registerMethod("RequestMatterPermitJoin").withInputParamNames("time").withOutputParamNames("resultCode").implementedAs([this](const int32_t& time){ return this->RequestMatterPermitJoin(time); })
                           , sdbus::registerMethod("RequestMatterPermitJoinStop").withOutputParamNames("resultCode").implementedAs([this](){ return this->RequestMatterPermitJoinStop(); })
                           ).forInterface(INTERFACE_NAME);
     }
 
 private:
-    virtual std::vector<sdbus::Struct<std::string, std::string>> GetDeviceList() = 0;
+    virtual std::map<std::string, std::string> GetDeviceList() = 0;
     virtual std::string GetDeviceInfo(const std::string& deviceId) = 0;
     virtual int32_t SetDevice(const std::string& deviceId, const std::string& setCommandJson) = 0;
-    virtual int32_t RequestDeviceRemove(const std::string& deviceId) = 0;
+    virtual int32_t RequestDeviceRemove(const std::string& deviceId, const bool& forceRemove, const bool& block) = 0;
     virtual int32_t RequestSetDeviceName(const std::string& deviceId, const std::string& deviceName) = 0;
-    virtual int32_t RequestZigbeePermitJoin() = 0;
+    virtual int32_t RequestZigbeePermitJoin(const int32_t& time) = 0;
     virtual int32_t RequestZigbeePermitJoinStop() = 0;
-    virtual int32_t RequestMatterPermitJoin() = 0;
+    virtual int32_t RequestMatterPermitJoin(const int32_t& time) = 0;
     virtual int32_t RequestMatterPermitJoinStop() = 0;
 
 private:

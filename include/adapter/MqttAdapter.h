@@ -11,8 +11,10 @@
 #include <thread>
 #include <condition_variable>
 #include <tuple>
+#include <atomic>
+#include <future>
 #include "util/log.h"
-
+#include "util/json.h"
 class MqttAdapter : public virtual mqtt::callback {
 public:
     using MqttCallback = std::function<void(const std::string& topic, const std::string& message)>;
@@ -29,9 +31,10 @@ public:
 
     void connect();
     void publish(const std::string& topic, const std::string& message, int qos = 1, bool retained = false);
+    std::future<std::string> publishWithResponse(const std::string& topic, json message, int qos = 1, bool retained = false);
     void registerCallback(const std::string& topic, MqttCallback callback);
-    void addCallbackDeviceList(const std::string& deviceFriendlyName);
-    void removeCallbackDeviceList(const std::string& deviceFriendlyName);
+    void addDeviceStateCallbackList(const std::string& deviceFriendlyName);
+    void removeDeviceStateCallbackList(const std::string& deviceFriendlyName);
 
 private:
     MqttAdapter(const std::string& brokerAddress, const std::string& clientId);
@@ -43,17 +46,29 @@ private:
     mqtt::async_client _client;
     mqtt::connect_options _connectOptions;
     std::map<std::string, MqttCallback> _topicCallbacks;
-    std::set<std::string> _deviceIdCallbacks;
+    std::set<std::string> _deviceStateCallbacks; // 디바이스 상태 수신용 topic List
     std::queue<std::tuple<std::string, std::string, int, bool>> _messageQueue;
     std::mutex _queueMutex;
-    bool _threadRunning;
+    bool _threadRunning = true;
     std::thread _publishThread;
     std::condition_variable _conditionVariable;
+
+    /* Request-Response 판단을 transaction 값으로 가능함.
+     * 'zigbee2mqtt/bridge/request/' 로 시작하는 topic만 가능.
+     * 'zigbee2mqtt/bridge/response/' 으로 시작하는 응답을 받음.
+    */
+    // 요청 시 사용할 변수들
+    std::map<std::string, std::promise<std::string>> _requestTransactionMap; // key: transaction value, value: payload
+    std::mutex _requestTransactionMutex;
+    std::atomic<uint64_t> _requestTransactionId{0};
+    std::string generateTransactionId();
     
     void processPublishQueue();
 
     // mqtt::callback override
     void message_arrived(mqtt::const_message_ptr msg) override;
+
+    void errorCheckAndPrintLog(const std::string& topic, const std::string& message);
 };
 
 #endif // MQTTADAPTER_H

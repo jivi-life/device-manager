@@ -4,8 +4,7 @@ MqttAdapter::MqttAdapter(const std::string& brokerAddress, const std::string& cl
     : _brokerAddress(brokerAddress),
       _clientId(clientId),
       _client(brokerAddress, clientId),
-      _connectOptions(),
-      _threadRunning(true) {
+      _connectOptions() {
     _connectOptions.set_clean_session(true);
     _connectOptions.set_automatic_reconnect(true);
 
@@ -111,26 +110,78 @@ void MqttAdapter::registerCallback(const std::string& topic, MqttCallback callba
     _topicCallbacks[topic] = callback;
 }
 
-void MqttAdapter::addCallbackDeviceList(const std::string& deviceFriendlyName) {
-    _deviceIdCallbacks.insert("zigbee2mqtt/" + deviceFriendlyName);
+void MqttAdapter::addDeviceStateCallbackList(const std::string& deviceFriendlyName) {
+    _deviceStateCallbacks.insert("zigbee2mqtt/" + deviceFriendlyName);
 }
-void MqttAdapter::removeCallbackDeviceList(const std::string& deviceFriendlyName) {
-    _deviceIdCallbacks.erase("zigbee2mqtt/" + deviceFriendlyName);
+void MqttAdapter::removeDeviceStateCallbackList(const std::string& deviceFriendlyName) {
+    _deviceStateCallbacks.erase("zigbee2mqtt/" + deviceFriendlyName);
 }
 
 void MqttAdapter::message_arrived(mqtt::const_message_ptr msg) {
     std::string topic = msg->get_topic();
     const std::string& payload = msg->get_payload_str();
+    errorCheckAndPrintLog(topic, payload);
 
+    // publishWithResponse 로 기다리는 응답 처리.
+    if(topic.find("zigbee2mqtt/bridge/response/") != std::string::npos) {
+        json responseJson = json::parse(payload);
+        if(responseJson.contains("transaction")) {
+            std::string transactionId = responseJson["transaction"].get<std::string>();
+            std::lock_guard<std::mutex> lock(_requestTransactionMutex);
+            auto it = _requestTransactionMap.find(transactionId);
+            if (it != _requestTransactionMap.end()) {
+                it->second.set_value(payload);
+                _requestTransactionMap.erase(it);
+            }
+        }
+    }
+
+    // ZigbeeController의 callback 호출
     try {
         if (_topicCallbacks.count(topic)) {
             _topicCallbacks[topic](topic, payload);
-        } else if (_deviceIdCallbacks.find(topic) != _deviceIdCallbacks.end()) {
+        } else if (_deviceStateCallbacks.find(topic) != _deviceStateCallbacks.end()) {
             _topicCallbacks["onDeviceState"](topic, payload);
         } else {
-            LOG("No callback registered for topic %s", topic.c_str());
+            if(topic != "zigbee2mqtt/bridge/logging" && topic != "zigbee2mqtt/bridge/info") {
+                LOG("No callback registered for topic %s", topic.c_str());
+            }
         }
     } catch (const std::exception& e) {
         ERROR("Error in message callback for topic %s: %s", topic.c_str(), e.what());
+    }
+}
+
+std::string MqttAdapter::generateTransactionId() {
+    return std::to_string(_requestTransactionId++);
+}
+
+std::future<std::string> MqttAdapter::publishWithResponse(const std::string& topic, json message, int qos, bool retained) {
+    std::string transactionId = generateTransactionId();
+    std::promise<std::string> promise;
+    std::future<std::string> future = promise.get_future();
+    _requestTransactionMap[transactionId] = std::move(promise);
+    message["transaction"] = transactionId;
+    publish(topic, message.dump(), qos, retained);
+
+    // 5초 타임 아웃.
+    std::thread([this, transactionId]() {
+        std::this_thread::sleep_for(std::chrono::seconds(5));
+        std::lock_guard<std::mutex> lock(_requestTransactionMutex);
+        auto it = _requestTransactionMap.find(transactionId);
+        if (it != _requestTransactionMap.end()) {
+            std::string timeoutResponse = "{\"status\":\"timeout\",\"transaction\":\"" + transactionId + "\"}";
+            it->second.set_value(timeoutResponse);
+            _requestTransactionMap.erase(it);
+        }
+    }).detach();
+
+    return future;
+}
+
+void MqttAdapter::errorCheckAndPrintLog(const std::string& topic, const std::string& message) {
+    json messageJson = json::parse(message);
+    if(messageJson.contains("error")) {
+        ERROR("%s:%s", topic.c_str(), messageJson["error"].get<std::string>().c_str());
     }
 }

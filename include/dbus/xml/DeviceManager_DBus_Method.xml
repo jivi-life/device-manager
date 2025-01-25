@@ -3,7 +3,7 @@
 <node>
     <interface name="com.jibi.DeviceManager.Method">
         <method name="GetDeviceList">
-            <arg name="deviceList" type="a(ss)" direction="out"/>
+            <arg name="deviceList" type="a{ss}" direction="out"/>
         </method>
         <method name="GetDeviceInfo">
             <arg name="deviceId" type="s" direction="in"/>
@@ -16,6 +16,8 @@
         </method>
         <method name="RequestDeviceRemove">
             <arg name="deviceId" type="s" direction="in"/>
+            <arg name="forceRemove" type="b" direction="in"/>
+            <arg name="block" type="b" direction="in"/>
             <arg name="resultCode" type="i" direction="out"/>
         </method>
         <method name="RequestSetDeviceName">
@@ -24,12 +26,14 @@
             <arg name="resultCode" type="i" direction="out"/>
         </method>
         <method name="RequestZigbeePermitJoin">
+            <arg name="time" type="i" direction="in"/>
             <arg name="resultCode" type="i" direction="out"/>
         </method>
         <method name="RequestZigbeePermitJoinStop">
             <arg name="resultCode" type="i" direction="out"/>
         </method>
         <method name="RequestMatterPermitJoin">
+            <arg name="time" type="i" direction="in"/>
             <arg name="resultCode" type="i" direction="out"/>
         </method>
         <method name="RequestMatterPermitJoinStop">
