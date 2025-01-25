@@ -12,14 +12,14 @@
 #include "controller/ZigbeeController.h"
 #include "controller/device/ZigbeeDevice.h"
 
-class DeviceController {
+class DeviceManager {
 public:
-    DeviceController();
-    ~DeviceController();
+    DeviceManager();
+    ~DeviceManager();
 
     // 복사 및 할당 방지
-    DeviceController(const DeviceController&) = delete;
-    DeviceController& operator=(const DeviceController&) = delete;
+    DeviceManager(const DeviceManager&) = delete;
+    DeviceManager& operator=(const DeviceManager&) = delete;
 
     void init();
 

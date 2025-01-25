@@ -14,7 +14,7 @@ set(SOURCES
     src/dbus/DBusReceiver.cpp
     src/adapter/MqttAdapter.cpp
     src/controller/ZigbeeController.cpp
-    src/controller/DeviceController.cpp
+    src/controller/DeviceManager.cpp
     src/controller/device/ZigbeeDevice.cpp
 )
 

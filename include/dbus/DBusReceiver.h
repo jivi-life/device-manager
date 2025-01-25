@@ -8,11 +8,11 @@
 #include "util/log.h"
 #include "util/json.h"
 #include "dbus/dbus.h"
-#include "controller/DeviceController.h"
+#include "controller/DeviceManager.h"
 class DBusReceiver : public com::jibi::DeviceManager::Method_adaptor
 {
 public:
-    DBusReceiver(sdbus::IObject& object, DeviceController* deviceController);
+    DBusReceiver(sdbus::IObject& object, DeviceManager* deviceManager);
 private:
     // D-Bus 메서드 구현
     std::map<std::string, std::string> GetDeviceList() override;
@@ -25,7 +25,7 @@ private:
     int32_t RequestMatterPermitJoin(const int32_t& time) override;
     int32_t RequestMatterPermitJoinStop() override;
 
-    DeviceController* _deviceController;
+    DeviceManager* _deviceManager;
 };
 
 #endif // DBUS_RECEIVER_H

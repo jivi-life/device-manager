@@ -1,19 +1,19 @@
-#include "controller/DeviceController.h"
+#include "controller/DeviceManager.h"
 
-DeviceController::DeviceController() {
+DeviceManager::DeviceManager() {
 }
 
-DeviceController::~DeviceController() {
+DeviceManager::~DeviceManager() {
 }
 
-void DeviceController::init() {
-    LOG("DeviceController initialized.");
+void DeviceManager::init() {
+    LOG("DeviceManager initialized.");
     _zigbeeController = new ZigbeeController();
     
 }
 
 // 각 Controller의 _devicesMap 데이터를 참조하여 DeviceId와 DeviceName을 반환.
-std::map<std::string, std::string> DeviceController::getDeviceIdNameList() {
+std::map<std::string, std::string> DeviceManager::getDeviceIdNameList() {
     std::map<std::string, std::string> deviceIdNameMap;
 
     // Zigbee Device
@@ -30,7 +30,7 @@ std::map<std::string, std::string> DeviceController::getDeviceIdNameList() {
     return deviceIdNameMap;
 }
 
-json DeviceController::getDeviceInfoJson(const std::string& deviceId) {
+json DeviceManager::getDeviceInfoJson(const std::string& deviceId) {
     json deviceInfoJson;
     Device* device = getDevice(deviceId);
     if(device != nullptr) {
@@ -42,33 +42,33 @@ json DeviceController::getDeviceInfoJson(const std::string& deviceId) {
     return deviceInfoJson;
 }
 
-dbus::ResultCode DeviceController::startZigbeePermitJoin(const int32_t& time) {
+dbus::ResultCode DeviceManager::startZigbeePermitJoin(const int32_t& time) {
     dbus::ResultCode result = _zigbeeController->startPermitJoin(time);
     TEST("result: %d", result);
     return result;
 }
 
-dbus::ResultCode DeviceController::stopZigbeePermitJoin() {
+dbus::ResultCode DeviceManager::stopZigbeePermitJoin() {
     dbus::ResultCode result = _zigbeeController->stopPermitJoin();
     TEST("result: %d", result);
     return result;
 }
 
-dbus::ResultCode DeviceController::startMatterPermitJoin(const int32_t& time) {
+dbus::ResultCode DeviceManager::startMatterPermitJoin(const int32_t& time) {
     // TODO [matter] : start permit join
     dbus::ResultCode result = dbus::ResultCode::SUCCESS;
     TEST("result: %d", result);
     return result;
 }
 
-dbus::ResultCode DeviceController::stopMatterPermitJoin() {
+dbus::ResultCode DeviceManager::stopMatterPermitJoin() {
     // TODO [matter] : stop permit join
     dbus::ResultCode result = dbus::ResultCode::SUCCESS;
     TEST("result: %d", result);
     return result;
 }
 
-dbus::ResultCode DeviceController::removeDevice(const std::string& deviceId, const bool& forceRemove, const bool& block) {
+dbus::ResultCode DeviceManager::removeDevice(const std::string& deviceId, const bool& forceRemove, const bool& block) {
     dbus::ResultCode result = dbus::ResultCode::SUCCESS;
     Device* targetDevice = getDevice(deviceId);
     if(targetDevice != nullptr) {
@@ -85,7 +85,7 @@ dbus::ResultCode DeviceController::removeDevice(const std::string& deviceId, con
     return result;
 }
 
-Device* DeviceController::getDevice(const std::string& deviceId) {
+Device* DeviceManager::getDevice(const std::string& deviceId) {
     Device* device = nullptr;
     device = _zigbeeController->getDevice(deviceId);
     if(device != nullptr) return device;
@@ -95,7 +95,7 @@ Device* DeviceController::getDevice(const std::string& deviceId) {
     return nullptr;
 }
 
-dbus::ResultCode DeviceController::setDevice(const std::string& deviceId, const std::string& requestJson) {
+dbus::ResultCode DeviceManager::setDevice(const std::string& deviceId, const std::string& requestJson) {
     dbus::ResultCode result = dbus::ResultCode::SUCCESS;
     Device* device = getDevice(deviceId);
     if(device != nullptr) {
@@ -108,7 +108,7 @@ dbus::ResultCode DeviceController::setDevice(const std::string& deviceId, const 
     return result;
 }
 
-dbus::ResultCode DeviceController::setDeviceName(const std::string& deviceId, const std::string& deviceName) {
+dbus::ResultCode DeviceManager::setDeviceName(const std::string& deviceId, const std::string& deviceName) {
     dbus::ResultCode result = dbus::ResultCode::DEVICE_NOT_FOUND;
     Device* device = getDevice(deviceId);
     if(device != nullptr) {
