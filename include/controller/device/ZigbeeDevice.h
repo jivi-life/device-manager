@@ -9,7 +9,9 @@
 #include <chrono>
 #include "controller/device/Device.h"
 #include "controller/device/zigbee.h"
+#include "controller/device/ZigbeeExposesHandler.h"
 #include "adapter/MqttAdapter.h"
+#include "dbus/DBusSender.h"
 #include "util/json.h"
 #include "util/log.h"
 
@@ -19,32 +21,33 @@ public:
     ~ZigbeeDevice();
 
     void update(const json& deviceJson);
-    // FOT TEST
-    std::string toString();
 
     // setter
+    bool setDeviceName(const std::string& deviceName) override;
     void setNetworkAddress(uint16_t networkAddress);
     void setDisabled(bool disabled);
     void setInterviewCompleted(bool interviewCompleted);
     void setInterviewing(bool interviewing);
-    void setState(const std::string& stateJsonString);
+    void updateState(const std::string& stateJsonString);
 
     // getter
-    std::string getFriendlyName();
     zigbee::device::Type getType();
+    json getDeviceInfoJson() const override;
 
-    device::RequestSetResult requestSet(const std::string& requestJson) override;
+    dbus::ResultCode requestSet(const std::string& requestJson) override;
     void requestGetAllState();
 private:
     MqttAdapter& _mqttAdapter = MqttAdapter::getInstance();
+    DBusSender& _dbusSender = DBusSender::getInstance();
 
     zigbee::device::Type _type; // 장치 유형
-    std::string _friendlyName; // 장치 이름
+    std::string _friendlyName; // 장치 이름 = _deviceId
     std::string _ieeeAddr; // 장치 IEEE 주소
     uint16_t _networkAddress; // 장치 네트워크 주소
     bool _isSupported; // 
     bool _disabled; // 
     json _definition; // TODO : data parsing
+    ZigbeeExposesHandler _exposesHandler;
     json _endpoints; // TODO : data parsing
     std::optional<std::string> _powerSource; // 장치 전원 소스
     std::optional<std::string> _modelId; // 장치 모델 ID

@@ -1,40 +1,33 @@
 #include "dbus/DBusReceiver.h"
 
-DBusReceiver::DBusReceiver(sdbus::IObject& object, DeviceController* deviceController): com::jibi::DeviceManager_adaptor(object), _deviceController(deviceController)
+DBusReceiver::DBusReceiver(sdbus::IObject& object, DeviceManager* deviceManager): com::jibi::DeviceManager::Method_adaptor(object), _deviceManager(deviceManager)
 {
     registerAdaptor(); // D-Bus 어댑터 등록
 }
-
-std::vector<std::string> DBusReceiver::GetDeviceIdList() {
-    return _deviceController->getDeviceIdList();
+std::map<std::string, std::string> DBusReceiver::GetDeviceList() {
+    return _deviceManager->getDeviceIdNameList();
 }
-
-void DBusReceiver::StartZigbeePermitJoin(const int32_t& time) {
-    LOG("Try Start Zigbee permit join. (time: %d)", time);
-    _deviceController->startZigbeePermitJoin(time);
+std::string DBusReceiver::GetDeviceInfo(const std::string& deviceId) {
+    return _deviceManager->getDeviceInfoJson(deviceId).dump();
 }
-
-void DBusReceiver::StopZigbeePermitJoin() {
-    LOG("Stop Zigbee permit join.");
-    _deviceController->stopZigbeePermitJoin();
-}
-
-bool DBusReceiver::RemoveDevice(const std::string& deviceId) {
-    LOG("Remove device %s.", deviceId.c_str());
-    return false;
-}
-
 int32_t DBusReceiver::SetDevice(const std::string& deviceId, const std::string& requestJson) {
-    LOG("Setting device %s with payload %s.", deviceId.c_str(), requestJson.c_str());
-    // Device set 요청
-    return _deviceController->setDevice(deviceId, requestJson);
+    return _deviceManager->setDevice(deviceId, requestJson);
 }
-
-void DBusReceiver::TestRequest(const int32_t& subsystem, const std::string& command, const std::vector<int32_t>& request) {
-    // FOR TEST: 테스트 요청 로직
+int32_t DBusReceiver::RequestDeviceRemove(const std::string& deviceId, const bool& forceRemove, const bool& block) {
+    return _deviceManager->removeDevice(deviceId, forceRemove, block);
 }
-
-void DBusReceiver::TestRequestZcl(const int32_t& deviceNwkAddr, const int32_t& endpointId, const std::string& clusterName, const std::string& commandName, const std::vector<int32_t>& payload) {
-    // FOR TEST: 테스트 요청 로직
+int32_t DBusReceiver::RequestSetDeviceName(const std::string& deviceId, const std::string& deviceName) {
+    return _deviceManager->setDeviceName(deviceId, deviceName);
 }
-
+int32_t DBusReceiver::RequestZigbeePermitJoin(const int32_t& time) {
+    return _deviceManager->startZigbeePermitJoin(time);
+}
+int32_t DBusReceiver::RequestZigbeePermitJoinStop() {
+    return _deviceManager->stopZigbeePermitJoin();
+}
+int32_t DBusReceiver::RequestMatterPermitJoin(const int32_t& time) {
+    return _deviceManager->startMatterPermitJoin(time);
+}
+int32_t DBusReceiver::RequestMatterPermitJoinStop() {
+    return _deviceManager->stopMatterPermitJoin();
+}

@@ -7,11 +7,13 @@
 #include "util/json.h"
 #include "controller/device/ZigbeeDevice.h"
 #include "adapter/MqttAdapter.h"
-#include "util/json.h"
 #include "dbus/DBusSender.h"
+#include "dbus/dbus.h"
 
 class ZigbeeController {
 public:
+    using ZigbeeDeviceIdListCallback = std::function<void(const std::vector<std::string>& deviceIdList)>;
+
     ZigbeeController();
     ~ZigbeeController();
     // 복사 및 할당 방지
@@ -19,20 +21,26 @@ public:
     ZigbeeController& operator=(const ZigbeeController&) = delete;
 
     // Zigbee Device join 허용 메소드
-    void startPermitJoin(const int32_t& time);
-    void stopPermitJoin();
-    std::vector<std::string> getDeviceIdList();
+    dbus::ResultCode startPermitJoin(const int32_t& time);
+    dbus::ResultCode stopPermitJoin();
+
+    dbus::ResultCode removeDevice(const std::string& deviceId, const bool& forceRemove, const bool& block);
+
+    const std::map<std::string, std::unique_ptr<ZigbeeDevice>>& getDevicesMap() const;
     ZigbeeDevice* getDevice(const std::string& deviceId);
 
-    // FOR TEST
-    void TestRequest(const int32_t& subsystem, const std::string& command, const std::vector<int32_t>& request);
-    void TestRequestZcl(const int32_t& deviceNwkAddr, const int32_t& endpointId, const std::string& clusterName, const std::string& commandName, const std::vector<int32_t>& payload);
 
 private:
     MqttAdapter& _mqttAdapter = MqttAdapter::getInstance();
     DBusSender& _dbusSender = DBusSender::getInstance();
     // Zigbee Device 목록
-    std::map<std::string, std::unique_ptr<ZigbeeDevice>> _devices; // key: deviceId(Z2M의 friendly_name), value: ZigbeeDevice
+    std::map<std::string, std::unique_ptr<ZigbeeDevice>> _devicesMap; // key: _deviceId(=Z2M의 friendly_name), value: ZigbeeDevice
+
+    // permitjoin timer thread
+    std::atomic<bool> _permitjoinTimerThreadRunning{false};
+    bool permitjoinTimerThreadStart(const int32_t& time);
+    bool permitjoinTimerThreadStop();
+
     void addNewDevice(const json& deviceJson);
     void updateDevice(const json& deviceJson);
     void deviceRemoved(const std::string& deviceId);
@@ -49,6 +57,8 @@ private:
     void mqttOnEvent(const std::string& topic, const std::string& message);
     void mqttOnState(const std::string& topic, const std::string& message);
     bool jsonHasValue(const json& json, const std::string& key);
+
+    dbus::ResultCode checkResponseState(const std::string& responsePayload);
 
 };
 

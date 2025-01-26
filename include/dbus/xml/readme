@@ -1,10 +1,21 @@
-DeviceManager.xml
-DeviceManager.Signal.xml
+1. 
+DeviceManager_DBus_Method.xml
+DeviceManager_DBus_Signal.xml
     파일을 작성 후
+2. 
 create_xml2cpp.sh
     을 실행시켜
-DeviceManager_adapter.h
-Signal_adapter.h
-    파일을 생성, 상위 폴더(include/dbus/)에 복사해서 사용.
-    즉, 이 폴더(xml/)는 실제 빌드 시 사용하지 않는 폴더임.
-    .xml 파일은 다른 모듈들에서 참고할 수 있도록 제공하면 됨.
+3.
+DBus_Method_adapter.h
+DBus_Signal_adapter.h
+    파일이 생성됨
+4.
+    생성된 파일을 상위 폴더(include/dbus/)에 복사
+5.
+    include/dbus/DBusReceiver.h
+    include/dbus/DBusSender.h
+    파일에 새로 생성한 Signal, Method 를 구현
+
+참고.
+    이 폴더(include/dbus/xml/)는 실제 빌드 시 사용하지 않는 폴더임.
+    .xml 파일은 다른 모듈들에서 참고할 수 있도록 문서화 하여 제공됨.

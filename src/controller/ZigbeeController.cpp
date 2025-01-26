@@ -40,24 +40,30 @@ void ZigbeeController::registerMqttCallback() {
     _mqttAdapter.connect();
 }
 
-std::vector<std::string> ZigbeeController::getDeviceIdList() {
-    std::vector<std::string> deviceIdList;
-    for(const auto& device : _devices) {
-        if(device.second->getType() != zigbee::device::Type::COORDINATOR && device.second->getType() != zigbee::device::Type::GROUP) {
-            deviceIdList.push_back(device.first);
-        }
-    }
-    return deviceIdList;
+const std::map<std::string, std::unique_ptr<ZigbeeDevice>>& ZigbeeController::getDevicesMap() const {
+    return _devicesMap;
 }
 
 ZigbeeDevice* ZigbeeController::getDevice(const std::string& deviceId) {
-    if(_devices.find(deviceId) != _devices.end()) {
-        return _devices.at(deviceId).get();
+    if(_devicesMap.find(deviceId) != _devicesMap.end()) {
+        return _devicesMap.at(deviceId).get();
     }
     return nullptr;
 }
 
-void ZigbeeController::startPermitJoin(const int32_t& time) {
+dbus::ResultCode ZigbeeController::removeDevice(const std::string& deviceId, const bool& forceRemove, const bool& block) {
+    // Request  : zigbee2mqtt/bridge/request/device/remove     => payload example) {"id":"거실조명","force":true,"block":false}
+    // Response : zigbee2mqtt/bridge/response/device/remove    => payload example) {"data":{"block":false,"force":true,"id":"거실조명"},"status":"ok","transaction":"1234"}
+    std::string removeTopic = "zigbee2mqtt/bridge/request/device/remove";
+    json removePayload;
+    removePayload["id"] = deviceId;
+    removePayload["force"] = forceRemove;
+    removePayload["block"] = block;
+    std::future<std::string> response = _mqttAdapter.publishWithResponse(removeTopic, removePayload);
+    return checkResponseState(response.get());
+}
+
+dbus::ResultCode ZigbeeController::startPermitJoin(const int32_t& time) {
     LOG("Start Permit Join");
     json payload;
     payload["value"] = true;
@@ -66,21 +72,53 @@ void ZigbeeController::startPermitJoin(const int32_t& time) {
     }else{
         payload["time"] = 30;
     }
-    _mqttAdapter.publish("zigbee2mqtt/bridge/request/permit_join", payload.dump());
+
+    if(_permitjoinTimerThreadRunning) {
+        return dbus::ResultCode::PERMITJOIN_ALREADY_RUNNING;
+    } else {
+        std::future<std::string> response = _mqttAdapter.publishWithResponse("zigbee2mqtt/bridge/request/permit_join", payload);
+        return checkResponseState(response.get());
+    }
 }
 
-void ZigbeeController::stopPermitJoin() {
+dbus::ResultCode ZigbeeController::stopPermitJoin() {
     LOG("Stop Permit Join");
-    _mqttAdapter.publish("zigbee2mqtt/bridge/request/permit_join", "{\"value\":false}");
+    json payload;
+    payload["value"] = false;
+    if(_permitjoinTimerThreadRunning) {
+        std::future<std::string> response = _mqttAdapter.publishWithResponse("zigbee2mqtt/bridge/request/permit_join", payload);
+        return checkResponseState(response.get());
+    }else{
+        return dbus::ResultCode::PERMITJOIN_NOT_RUNNING;
+    }
 }
 
-// FOR TEST
-void ZigbeeController::TestRequest(const int32_t& subsystem, const std::string& command, const std::vector<int32_t>& request) {
-    
+bool ZigbeeController::permitjoinTimerThreadStart(const int32_t& time) {
+    if(_permitjoinTimerThreadRunning) {
+        return false;
+    }
+    _permitjoinTimerThreadRunning = true;
+    std::thread([this, time]() {
+        for(int remainTime = time; remainTime > 0; remainTime--) {
+            if(_permitjoinTimerThreadRunning) {
+                _dbusSender.EmitZigbeePermitjoinCountdown(remainTime);
+                std::this_thread::sleep_for(std::chrono::seconds(1));
+            }else{
+                break;
+            }
+        }
+        _dbusSender.EmitZigbeePermitjoinCountdown(0);
+        _permitjoinTimerThreadRunning = false;
+    }).detach();
+    return true;
 }
-// FOR TEST
-void ZigbeeController::TestRequestZcl(const int32_t& deviceNwkAddr, const int32_t& endpointId, const std::string& clusterName, const std::string& commandName, const std::vector<int32_t>& payload) {
-    
+
+bool ZigbeeController::permitjoinTimerThreadStop() {
+    if(!_permitjoinTimerThreadRunning) {
+        return false;
+    }
+    _permitjoinTimerThreadRunning = false;
+    return true;
 }
 
 void ZigbeeController::mqttOnDevices(const std::string& topic, const std::string& message) {
@@ -100,7 +138,7 @@ void ZigbeeController::mqttOnDevices(const std::string& topic, const std::string
             }
 
             std::string friendlyName = deviceJson["friendly_name"].get<std::string>();
-            if(_devices.find(friendlyName) == _devices.end()) {
+            if(_devicesMap.find(friendlyName) == _devicesMap.end()) {
                 // 새로운 디바이스 추가
                 addNewDevice(deviceJson);
             }else{
@@ -117,18 +155,19 @@ void ZigbeeController::mqttOnDevices(const std::string& topic, const std::string
 
 void ZigbeeController::addNewDevice(const json& deviceJson) {
     std::unique_ptr<ZigbeeDevice> newDevice = std::make_unique<ZigbeeDevice>(deviceJson);
-    std::string deviceId = newDevice->getFriendlyName();
+    std::string deviceId = newDevice->getDeviceId();
     zigbee::device::Type deviceType = newDevice->getType();
-    _devices[deviceId] = std::move(newDevice);
+    json deviceInfoJson = newDevice->getDeviceInfoJson();
+    _devicesMap[deviceId] = std::move(newDevice);
     if(deviceType != zigbee::device::Type::COORDINATOR && deviceType != zigbee::device::Type::GROUP) {
-        _mqttAdapter.addCallbackDeviceList(deviceId);
-        _dbusSender.EmitDeviceAdded(deviceId);
+        _mqttAdapter.addDeviceStateCallbackList(deviceId);
+        _dbusSender.EmitNewDeviceAdded(deviceInfoJson.dump());
     }
 }
 
 void ZigbeeController::updateDevice(const json& deviceJson) {
     std::string friendlyName = deviceJson["friendly_name"].get<std::string>();
-    std::unique_ptr<ZigbeeDevice>& device = _devices[friendlyName];
+    std::unique_ptr<ZigbeeDevice>& device = _devicesMap[friendlyName];
     device->update(deviceJson);
 }
 
@@ -150,11 +189,9 @@ void ZigbeeController::mqttOnPermitJoin(const std::string& topic, const std::str
         bool value = mqttPayload["data"]["value"].get<bool>();
         if(value && jsonHasValue(mqttPayload["data"], "time")) {
             uint16_t time = mqttPayload["data"]["time"].get<uint16_t>();
-            // TODO : timer 시작
-            _dbusSender.EmitPermitJoinStarted(time);
+            permitjoinTimerThreadStart(time);
         }else{
-            // TODO : permit join 진행 중(= timer 동작 중)일때만 처리 
-            _dbusSender.EmitPermitJoinEnded();
+            permitjoinTimerThreadStop();
         }
     }
 }
@@ -164,7 +201,8 @@ void ZigbeeController::mqttOnDeviceState(const std::string& topic, const std::st
     std::string deviceId = topic.substr(topic.find_last_of('/') + 1);
     ZigbeeDevice* device = getDevice(deviceId);
     if(device != nullptr) {
-        device->setState(message);
+        device->updateState(message);
+        _dbusSender.EmitDeviceState(deviceId, message);
     }
 }
 
@@ -193,16 +231,36 @@ void ZigbeeController::mqttOnState(const std::string& topic, const std::string& 
     LOG("State: %s", message.c_str());
     // {"state":"offline"} , {"state":"online"}
     json mqttPayload = json::parse(message);
-    // TODO : zigbee2mqtt 의 상태 변경 이벤트 처리 (offline, online)
+    std::string state = mqttPayload["state"].get<std::string>();
+    if(state == "online") {
+        _dbusSender.EmitZigbeeState(true);
+    }else if(state == "offline") {
+        _dbusSender.EmitZigbeeState(false);
+    }
 }
 
 void ZigbeeController::deviceRemoved(const std::string& deviceId) {
-    if(_devices.find(deviceId) != _devices.end()) {
-        zigbee::device::Type rmType = _devices.at(deviceId)->getType();
-        _devices.erase(deviceId);
+    if(_devicesMap.find(deviceId) != _devicesMap.end()) {
+        zigbee::device::Type rmType = _devicesMap.at(deviceId)->getType();
+        _devicesMap.erase(deviceId);
         if(rmType != zigbee::device::Type::COORDINATOR && rmType != zigbee::device::Type::GROUP) {
-            _mqttAdapter.removeCallbackDeviceList(deviceId);
+            _mqttAdapter.removeDeviceStateCallbackList(deviceId);
             _dbusSender.EmitDeviceRemoved(deviceId);
+        }
+    }
+}
+
+dbus::ResultCode ZigbeeController::checkResponseState(const std::string& responsePayload) {
+    json responseJson = json::parse(responsePayload);
+    std::string responseStatus = responseJson["status"].get<std::string>();
+    
+    if(responseStatus == "ok") {
+        return dbus::ResultCode::SUCCESS;
+    }else{
+        if(responseStatus == "timeout") {
+            return dbus::ResultCode::RESPONSE_TIMEOUT;
+        }else{
+            return dbus::ResultCode::UNKNOWN_ERROR;
         }
     }
 }

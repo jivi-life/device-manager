@@ -8,22 +8,30 @@
 #include <optional>
 #include <chrono>
 #include "util/json.h"
-
-namespace device {
-    // Set 요청 결과 return code
-    enum RequestSetResult : int32_t {
-        SUCCESS = 0,
-        DEVICE_NOT_FOUND = 1,
-        INVALID_REQUEST = 2,
-        INVALID_KEY = 3,
-        INVALID_VALUE = 4,
-        UNKNOWN_ERROR = 5,
-    };
-}
-
+#include "dbus/dbus.h"
 class Device {
 public:
     virtual ~Device() = default;
-    virtual device::RequestSetResult requestSet(const std::string& requestJson) = 0;
+    virtual dbus::ResultCode requestSet(const std::string& requestJson) = 0;
+
+    // getter
+    std::string getDeviceId() const {
+        return _deviceId;
+    }
+    std::string getDeviceName() const {
+        return _deviceName;
+    }
+    std::string getProtocolType() const {
+        return _protocolType;
+    }
+    virtual json getDeviceInfoJson() const = 0;
+
+    // setter
+    virtual bool setDeviceName(const std::string& deviceName) = 0;
+
+protected:
+    std::string _deviceId; // 고정값. 디바이스 고유 식별자.
+    std::string _deviceName; // 변경 가능. 디바이스 이름.
+    std::string _protocolType; // 고정값. "Zigbee", "Matter" 둘 중 하나.
 };
 #endif // DEVICE_H
