@@ -118,26 +118,28 @@ void MqttAdapter::removeDeviceStateCallbackList(const std::string& deviceFriendl
 }
 
 void MqttAdapter::message_arrived(mqtt::const_message_ptr msg) {
-    std::string topic = msg->get_topic();
+    const std::string topic = msg->get_topic();
     const std::string& payload = msg->get_payload_str();
-    errorCheckAndPrintLog(topic, payload);
+    try {
+        if(payload.empty()) return;
 
-    // publishWithResponse 로 기다리는 응답 처리.
-    if(topic.find("zigbee2mqtt/bridge/response/") != std::string::npos) {
-        json responseJson = json::parse(payload);
-        if(responseJson.contains("transaction")) {
-            std::string transactionId = responseJson["transaction"].get<std::string>();
-            std::lock_guard<std::mutex> lock(_requestTransactionMutex);
-            auto it = _requestTransactionMap.find(transactionId);
-            if (it != _requestTransactionMap.end()) {
-                it->second.set_value(payload);
-                _requestTransactionMap.erase(it);
+        errorCheckAndPrintLog(topic, payload);
+
+        // publishWithResponse 로 기다리는 응답 처리.
+        if(topic.find("zigbee2mqtt/bridge/response/") != std::string::npos) {
+            json responseJson = json::parse(payload);
+            if(responseJson.contains("transaction")) {
+                std::string transactionId = responseJson["transaction"].get<std::string>();
+                std::lock_guard<std::mutex> lock(_requestTransactionMutex);
+                auto it = _requestTransactionMap.find(transactionId);
+                if (it != _requestTransactionMap.end()) {
+                    it->second.set_value(payload);
+                    _requestTransactionMap.erase(it);
+                }
             }
         }
-    }
 
-    // ZigbeeController의 callback 호출
-    try {
+        // ZigbeeController의 callback 호출
         if (_topicCallbacks.count(topic)) {
             _topicCallbacks[topic](topic, payload);
         } else if (_deviceStateCallbacks.find(topic) != _deviceStateCallbacks.end()) {
@@ -148,7 +150,7 @@ void MqttAdapter::message_arrived(mqtt::const_message_ptr msg) {
             }
         }
     } catch (const std::exception& e) {
-        ERROR("Error in message callback for topic %s: %s", topic.c_str(), e.what());
+        ERROR("Error in message callback for topic[%s, %s]: %s", topic.c_str(), payload.c_str(), e.what());
     }
 }
 
@@ -180,8 +182,12 @@ std::future<std::string> MqttAdapter::publishWithResponse(const std::string& top
 }
 
 void MqttAdapter::errorCheckAndPrintLog(const std::string& topic, const std::string& message) {
-    json messageJson = json::parse(message);
-    if(messageJson.contains("error")) {
-        ERROR("%s:%s", topic.c_str(), messageJson["error"].get<std::string>().c_str());
+    try{
+        json messageJson = json::parse(message);
+        if(messageJson.contains("error")) {
+            ERROR("%s:%s", topic.c_str(), messageJson["error"].get<std::string>().c_str());
+        }
+    } catch (const std::exception& e) {
+        ERROR("Error parsing message[%s, %s]: %s", topic.c_str(), message.c_str(), e.what());
     }
 }
