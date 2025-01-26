@@ -27,7 +27,7 @@ public:
     void setDisabled(bool disabled);
     void setInterviewCompleted(bool interviewCompleted);
     void setInterviewing(bool interviewing);
-    void setState(const std::string& stateJsonString);
+    void updateState(const std::string& stateJsonString);
 
     // getter
     zigbee::device::Type getType();

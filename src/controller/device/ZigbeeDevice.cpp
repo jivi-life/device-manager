@@ -147,7 +147,7 @@ dbus::ResultCode ZigbeeDevice::requestSet(const std::string& requestJson) {
     return dbus::ResultCode::SUCCESS;
 }
 
-void ZigbeeDevice::setState(const std::string& stateJsonString) {
+void ZigbeeDevice::updateState(const std::string& stateJsonString) {
     json receivedState = json::parse(stateJsonString);
     json updatedStates;
     // receivedState와 _state를 비교하여 변경된 값 확인

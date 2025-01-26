@@ -201,7 +201,7 @@ void ZigbeeController::mqttOnDeviceState(const std::string& topic, const std::st
     std::string deviceId = topic.substr(topic.find_last_of('/') + 1);
     ZigbeeDevice* device = getDevice(deviceId);
     if(device != nullptr) {
-        device->setState(message);
+        device->updateState(message);
         _dbusSender.EmitDeviceState(deviceId, message);
     }
 }
