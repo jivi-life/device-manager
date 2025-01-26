@@ -28,6 +28,7 @@ ZigbeeDevice::ZigbeeDevice(json deviceJson) {
     _interviewCompleted = jsonHasValue(deviceJson, "interview_completed") ? deviceJson["interview_completed"].get<bool>() : false;
     _interviewing = jsonHasValue(deviceJson, "interviewing") ? deviceJson["interviewing"].get<bool>() : false;
     _definition = jsonHasValue(deviceJson, "definition") ? deviceJson["definition"] : json();
+    if(jsonHasValue(_definition, "exposes")) _exposesHandler.setExposes(_definition["exposes"]);
     _endpoints = jsonHasValue(deviceJson, "endpoints") ? deviceJson["endpoints"] : json();
     _dateCode = jsonHasValue(deviceJson, "date_code") ? std::make_optional(deviceJson["date_code"].get<std::string>()) : std::nullopt;
     _modelId = jsonHasValue(deviceJson, "model_id") ? std::make_optional(deviceJson["model_id"].get<std::string>()) : std::nullopt;
@@ -119,32 +120,50 @@ void ZigbeeDevice::setInterviewing(bool interviewing) {
 }
 
 dbus::ResultCode ZigbeeDevice::requestSet(const std::string& requestJson) {
+    dbus::ResultCode result = dbus::ResultCode::SUCCESS;
     try{
         json request = json::parse(requestJson);
-        bool isKeyValid = true;
-        bool isValueValid = true;
+        int setRequestCount = request.size();
         for(const auto& [key, value] : request.items()) {
             LOG("Request - Key: %s, Value: %s", key.c_str(), value.dump().c_str());
-            // TODO: 요청한 Set key,value 값이 유효한 값인지 확인하는 로직 추가.
-            // _state json에서 key가 존재하는지 확인
-            if(!_state.contains(key)) {
-                isKeyValid = false;
-                WARN("Invalid key: %s", key.c_str());
-                break;
+            // 요청한 Set key,value 값이 유효한 값인지 확인
+            zigbee::expose::CheckResultCode checkKV = _exposesHandler.checkExposeKeyValue(key, value);
+            switch(checkKV) {
+                case zigbee::expose::CheckResultCode::OK:
+                    setRequestCount--;
+                    result = dbus::ResultCode::SUCCESS;
+                    break;
+                case zigbee::expose::CheckResultCode::INVALID_KEY:
+                    result = dbus::ResultCode::INVALID_KEY;
+                    break;
+                case zigbee::expose::CheckResultCode::INVALID_VALUE:
+                    result = dbus::ResultCode::INVALID_VALUE;
+                    break;
+                case zigbee::expose::CheckResultCode::NO_ACCESS_SET:
+                    result = dbus::ResultCode::NO_ACCESS_SET;
+                    break;
+                case zigbee::expose::CheckResultCode::NOT_SUPPORTED_FEATURE_TYPE:
+                    result = dbus::ResultCode::INVALID_REQUEST;
+                    break;
+                case zigbee::expose::CheckResultCode::CODE_ERROR:
+                    result = dbus::ResultCode::CODE_ERROR;
+                    break;
+                default:
+                    result = dbus::ResultCode::UNKNOWN_ERROR;
+                    break;
             }
         }
 
-        if(isKeyValid && isValueValid) {
+        if(setRequestCount < request.size()) {
             std::string topic = "zigbee2mqtt/" + _friendlyName + "/set";
             _mqttAdapter.publish(topic, requestJson);
-        }else {
-            return isKeyValid ? dbus::ResultCode::INVALID_VALUE : dbus::ResultCode::INVALID_KEY;
+            result = setRequestCount == 0 ? dbus::ResultCode::SUCCESS : dbus::ResultCode::SUCCESS_WITH_SOME_FAILED;
         }
     }catch(const std::exception& e) {
         WARN("Invalid request: %s", e.what());
-        return dbus::ResultCode::INVALID_REQUEST;
+        result = dbus::ResultCode::INVALID_REQUEST;
     }
-    return dbus::ResultCode::SUCCESS;
+    return result;
 }
 
 void ZigbeeDevice::updateState(const std::string& stateJsonString) {

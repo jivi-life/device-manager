@@ -9,6 +9,7 @@
 #include <chrono>
 #include "controller/device/Device.h"
 #include "controller/device/zigbee.h"
+#include "controller/device/ZigbeeExposesHandler.h"
 #include "adapter/MqttAdapter.h"
 #include "dbus/DBusSender.h"
 #include "util/json.h"
@@ -46,6 +47,7 @@ private:
     bool _isSupported; // 
     bool _disabled; // 
     json _definition; // TODO : data parsing
+    ZigbeeExposesHandler _exposesHandler;
     json _endpoints; // TODO : data parsing
     std::optional<std::string> _powerSource; // 장치 전원 소스
     std::optional<std::string> _modelId; // 장치 모델 ID
