@@ -35,27 +35,27 @@ json DeviceManager::getDeviceInfoJson(const std::string& deviceId) {
 
 dbus::ResultCode DeviceManager::startZigbeePermitJoin(const int32_t& time) {
     dbus::ResultCode result = _zigbeeController->startPermitJoin(time);
-    TEST("result: %s", dbus::getResultCodeString(result));
+    TEST("result: %s", dbus::getResultCodeString(result).c_str());
     return result;
 }
 
 dbus::ResultCode DeviceManager::stopZigbeePermitJoin() {
     dbus::ResultCode result = _zigbeeController->stopPermitJoin();
-    TEST("result: %s", dbus::getResultCodeString(result));
+    TEST("result: %s", dbus::getResultCodeString(result).c_str());
     return result;
 }
 
 dbus::ResultCode DeviceManager::startMatterPermitJoin(const int32_t& time) {
     // TODO [matter] : start permit join
     dbus::ResultCode result = dbus::ResultCode::SUCCESS;
-    TEST("result: %s", dbus::getResultCodeString(result));
+    TEST("result: %s", dbus::getResultCodeString(result).c_str());
     return result;
 }
 
 dbus::ResultCode DeviceManager::stopMatterPermitJoin() {
     // TODO [matter] : stop permit join
     dbus::ResultCode result = dbus::ResultCode::SUCCESS;
-    TEST("result: %s", dbus::getResultCodeString(result));
+    TEST("result: %s", dbus::getResultCodeString(result).c_str());
     return result;
 }
 
@@ -72,7 +72,7 @@ dbus::ResultCode DeviceManager::removeDevice(const std::string& deviceId, const 
     }else{
         result = dbus::ResultCode::DEVICE_NOT_FOUND;
     }
-    TEST("result: %s", dbus::getResultCodeString(result));
+    TEST("result: %s", dbus::getResultCodeString(result).c_str());
     return result;
 }
 
@@ -94,7 +94,7 @@ dbus::ResultCode DeviceManager::setDevice(const std::string& deviceId, const std
     }else {
         result = dbus::ResultCode::DEVICE_NOT_FOUND;
     }
-    TEST("result: %s", dbus::getResultCodeString(result));
+    TEST("result: %s", dbus::getResultCodeString(result).c_str());
     return result;
 }
 
@@ -112,6 +112,6 @@ dbus::ResultCode DeviceManager::setDeviceName(const std::string& deviceId, const
     }else{
         result = dbus::ResultCode::DEVICE_NOT_FOUND;
     }
-    TEST("result: %s", dbus::getResultCodeString(result));
+    TEST("result: %s", dbus::getResultCodeString(result).c_str());
     return result;
 }
