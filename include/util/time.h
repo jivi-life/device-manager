@@ -5,7 +5,7 @@
 #include <iomanip>
 #include <sstream>
 
-namespace Util {
+namespace util {
     class Time {
     public:
         inline std::string getCurrentTimeString(const std::string& format) {

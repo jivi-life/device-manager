@@ -8,15 +8,15 @@
 #include "controller/device/EndPoint.h"
 #include "controller/database/Database.h"
 
-#define delete_all_devices() Util::SqlMapper::getInstance().deleteAllDevices()
-#define delete_all_endpoints() Util::SqlMapper::getInstance().deleteAllEndpoints()
-#define insert_device(networkAddress, ieeeAddr, type, interviewCompleted) Util::SqlMapper::getInstance().insertDevice(networkAddress, ieeeAddr, type, interviewCompleted)
-#define insert_endpoint(deviceNetworkAddress, endpointId, deviceDescriptionID) Util::SqlMapper::getInstance().insertEndpoint(deviceNetworkAddress, endpointId, deviceDescriptionID)
-#define select_all_devices() Util::SqlMapper::getInstance().selectAllDevices()
-#define select_all_endpoints(deviceNetworkAddress) Util::SqlMapper::getInstance().selectAllEndpoints(deviceNetworkAddress)
+#define delete_all_devices() util::SqlMapper::getInstance().deleteAllDevices()
+#define delete_all_endpoints() util::SqlMapper::getInstance().deleteAllEndpoints()
+#define insert_device(networkAddress, ieeeAddr, type, interviewCompleted) util::SqlMapper::getInstance().insertDevice(networkAddress, ieeeAddr, type, interviewCompleted)
+#define insert_endpoint(deviceNetworkAddress, endpointId, deviceDescriptionID) util::SqlMapper::getInstance().insertEndpoint(deviceNetworkAddress, endpointId, deviceDescriptionID)
+#define select_all_devices() util::SqlMapper::getInstance().selectAllDevices()
+#define select_all_endpoints(deviceNetworkAddress) util::SqlMapper::getInstance().selectAllEndpoints(deviceNetworkAddress)
 
 
-namespace Util {
+namespace util {
     class SqlMapper {
         public:
             static SqlMapper& getInstance() {
@@ -114,6 +114,6 @@ namespace Util {
             SqlMapper() = default;
             ~SqlMapper() = default;
     };
-} // namespace Util
+} // namespace util
 
 #endif // SQL_MAPPER_H
