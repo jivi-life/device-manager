@@ -9,25 +9,15 @@ DeviceManager::~DeviceManager() {
 void DeviceManager::init() {
     LOG("DeviceManager initialized.");
     _zigbeeController = new ZigbeeController();
-    
+    restoreDeviceIdName();
 }
 
-// 각 Controller의 _devicesMap 데이터를 참조하여 DeviceId와 DeviceName을 반환.
-std::map<std::string, std::string> DeviceManager::getDeviceIdNameList() {
-    std::map<std::string, std::string> deviceIdNameMap;
+void DeviceManager::restoreDeviceIdName() {
+    _deviceIdNameMap = _deviceDAO.readAllDevicesIdName();
+}
 
-    // Zigbee Device
-    const std::map<std::string, std::unique_ptr<ZigbeeDevice>>& zigbeeDevicesMap = _zigbeeController->getDevicesMap();
-    for(const std::pair<const std::string, std::unique_ptr<ZigbeeDevice>>& device : zigbeeDevicesMap) {
-        if(device.second->getType() != zigbee::device::Type::COORDINATOR && device.second->getType() != zigbee::device::Type::GROUP) { // 코디네이터, 그룹 제외
-            deviceIdNameMap[device.first] = device.second->getDeviceName();
-        }
-    }
-
-    // Matter Device
-    // TODO [matter]
-
-    return deviceIdNameMap;
+std::map<std::string, std::string> DeviceManager::getDeviceIdNameMap() {
+    return _deviceIdNameMap;
 }
 
 json DeviceManager::getDeviceInfoJson(const std::string& deviceId) {
@@ -35,6 +25,7 @@ json DeviceManager::getDeviceInfoJson(const std::string& deviceId) {
     Device* device = getDevice(deviceId);
     if(device != nullptr) {
         deviceInfoJson = device->getDeviceInfoJson();
+        deviceInfoJson["deviceName"] = _deviceIdNameMap[deviceId];
         deviceInfoJson["resultCode"] = dbus::ResultCode::SUCCESS;
     }else {
         deviceInfoJson["resultCode"] = dbus::ResultCode::DEVICE_NOT_FOUND;
@@ -44,27 +35,27 @@ json DeviceManager::getDeviceInfoJson(const std::string& deviceId) {
 
 dbus::ResultCode DeviceManager::startZigbeePermitJoin(const int32_t& time) {
     dbus::ResultCode result = _zigbeeController->startPermitJoin(time);
-    TEST("result: %d", result);
+    TEST("result: %s", dbus::getResultCodeString(result));
     return result;
 }
 
 dbus::ResultCode DeviceManager::stopZigbeePermitJoin() {
     dbus::ResultCode result = _zigbeeController->stopPermitJoin();
-    TEST("result: %d", result);
+    TEST("result: %s", dbus::getResultCodeString(result));
     return result;
 }
 
 dbus::ResultCode DeviceManager::startMatterPermitJoin(const int32_t& time) {
     // TODO [matter] : start permit join
     dbus::ResultCode result = dbus::ResultCode::SUCCESS;
-    TEST("result: %d", result);
+    TEST("result: %s", dbus::getResultCodeString(result));
     return result;
 }
 
 dbus::ResultCode DeviceManager::stopMatterPermitJoin() {
     // TODO [matter] : stop permit join
     dbus::ResultCode result = dbus::ResultCode::SUCCESS;
-    TEST("result: %d", result);
+    TEST("result: %s", dbus::getResultCodeString(result));
     return result;
 }
 
@@ -81,7 +72,7 @@ dbus::ResultCode DeviceManager::removeDevice(const std::string& deviceId, const 
     }else{
         result = dbus::ResultCode::DEVICE_NOT_FOUND;
     }
-    TEST("result: %d", result);
+    TEST("result: %s", dbus::getResultCodeString(result));
     return result;
 }
 
@@ -101,23 +92,26 @@ dbus::ResultCode DeviceManager::setDevice(const std::string& deviceId, const std
     if(device != nullptr) {
         result = device->requestSet(requestJson);
     }else {
-        WARN("Device not found: %s", deviceId.c_str());
         result = dbus::ResultCode::DEVICE_NOT_FOUND;
     }
-    TEST("result: %d", result);
+    TEST("result: %s", dbus::getResultCodeString(result));
     return result;
 }
 
 dbus::ResultCode DeviceManager::setDeviceName(const std::string& deviceId, const std::string& deviceName) {
     dbus::ResultCode result = dbus::ResultCode::DEVICE_NOT_FOUND;
-    Device* device = getDevice(deviceId);
-    if(device != nullptr) {
-        if(device->setDeviceName(deviceName)) {
+    if(_deviceIdNameMap.find(deviceId) != _deviceIdNameMap.end()) {
+        if(_deviceIdNameMap[deviceId] != deviceName) {
+            _deviceIdNameMap[deviceId] = deviceName;
+            _dbusSender.EmitDeviceRenamed(deviceId, deviceName);
+            _deviceDAO.insertOrUpdateDeviceIdName(deviceId, deviceName);
             result = dbus::ResultCode::SUCCESS;
         }else{
-            result = dbus::ResultCode::UNKNOWN_ERROR;
+            result = dbus::ResultCode::SUCCESS;
         }
+    }else{
+        result = dbus::ResultCode::DEVICE_NOT_FOUND;
     }
-    TEST("result: %d", result);
+    TEST("result: %s", dbus::getResultCodeString(result));
     return result;
 }

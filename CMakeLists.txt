@@ -17,6 +17,8 @@ set(SOURCES
     src/controller/DeviceManager.cpp
     src/controller/device/ZigbeeDevice.cpp
     src/controller/device/ZigbeeExposesHandler.cpp
+    src/controller/database/Database.cpp
+    src/controller/database/DeviceDAO.cpp
 )
 
 # Add the headers to the project

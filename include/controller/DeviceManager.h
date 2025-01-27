@@ -3,7 +3,6 @@
 
 #include <vector>
 #include <string>
-
 #include "dbus/DBusSender.h"
 #include "dbus/dbus.h"
 #include "util/log.h"
@@ -11,8 +10,13 @@
 #include "controller/device/Device.h"
 #include "controller/ZigbeeController.h"
 #include "controller/device/ZigbeeDevice.h"
-
+#include "controller/database/DeviceDAO.h"
 class DeviceManager {
+    /* DeviceManager는 모든 Device를 가장 상위단에서 관리하는 class.
+     * - ZigbeeController, MatterController를 통해 각각의 Device에 DBus로 수신된 제어 명령을 전달한다.
+     * - DeviceManager는 deviceName을 관리하고 Controller와 Device 객체들은 자신의 Name을 모른다.
+     * - deviceName 데이터는 DB에 저장되고 초기화 시 복구된다.
+     */
 public:
     DeviceManager();
     ~DeviceManager();
@@ -23,7 +27,7 @@ public:
 
     void init();
 
-    std::map<std::string, std::string> getDeviceIdNameList();
+    std::map<std::string, std::string> getDeviceIdNameMap();
     json getDeviceInfoJson(const std::string& deviceId);
     dbus::ResultCode setDevice(const std::string& deviceId, const std::string& requestJson);
     dbus::ResultCode setDeviceName(const std::string& deviceId, const std::string& deviceName);
@@ -37,7 +41,10 @@ public:
 private:
     DBusSender& _dbusSender = DBusSender::getInstance();
     ZigbeeController* _zigbeeController;
-    
+    std::map<std::string, std::string> _deviceIdNameMap;
+    DeviceDAO _deviceDAO;
+
     Device* getDevice(const std::string& deviceId);
+    void restoreDeviceIdName();
 };
 #endif // DEVICE_CONTROLLER_H

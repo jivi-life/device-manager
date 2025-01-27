@@ -158,6 +158,7 @@ void ZigbeeController::addNewDevice(const json& deviceJson) {
     std::string deviceId = newDevice->getDeviceId();
     zigbee::device::Type deviceType = newDevice->getType();
     json deviceInfoJson = newDevice->getDeviceInfoJson();
+    deviceInfoJson["deviceName"] = deviceInfoJson["deviceId"]; // 새로운 Device는 Name이 없으므로 friendly_name으로 설정
     _devicesMap[deviceId] = std::move(newDevice);
     if(deviceType != zigbee::device::Type::COORDINATOR && deviceType != zigbee::device::Type::GROUP) {
         _mqttAdapter.addDeviceStateCallbackList(deviceId);

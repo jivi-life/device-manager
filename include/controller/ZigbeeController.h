@@ -12,8 +12,6 @@
 
 class ZigbeeController {
 public:
-    using ZigbeeDeviceIdListCallback = std::function<void(const std::vector<std::string>& deviceIdList)>;
-
     ZigbeeController();
     ~ZigbeeController();
     // 복사 및 할당 방지

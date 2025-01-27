@@ -23,7 +23,6 @@ public:
     void update(const json& deviceJson);
 
     // setter
-    bool setDeviceName(const std::string& deviceName) override;
     void setNetworkAddress(uint16_t networkAddress);
     void setDisabled(bool disabled);
     void setInterviewCompleted(bool interviewCompleted);

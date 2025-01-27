@@ -5,7 +5,7 @@ DBusReceiver::DBusReceiver(sdbus::IObject& object, DeviceManager* deviceManager)
     registerAdaptor(); // D-Bus 어댑터 등록
 }
 std::map<std::string, std::string> DBusReceiver::GetDeviceList() {
-    return _deviceManager->getDeviceIdNameList();
+    return _deviceManager->getDeviceIdNameMap();
 }
 std::string DBusReceiver::GetDeviceInfo(const std::string& deviceId) {
     return _deviceManager->getDeviceInfoJson(deviceId).dump();

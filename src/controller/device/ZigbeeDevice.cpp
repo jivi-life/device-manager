@@ -20,7 +20,6 @@ ZigbeeDevice::ZigbeeDevice(json deviceJson) {
 
     _friendlyName = deviceJson["friendly_name"].get<std::string>();
     _deviceId = _friendlyName;
-    _deviceName = _friendlyName;
     _ieeeAddr = deviceJson["ieee_address"].get<std::string>();
     _networkAddress = static_cast<uint16_t>(deviceJson["network_address"].get<int>());
     _isSupported = jsonHasValue(deviceJson, "supported") ? deviceJson["supported"].get<bool>() : false;
@@ -72,23 +71,12 @@ json ZigbeeDevice::getDeviceInfoJson() const {
     json deviceInfoJson;
     deviceInfoJson["protocolType"] = _protocolType;
     deviceInfoJson["deviceId"] = _deviceId;
-    deviceInfoJson["deviceName"] = _deviceName;
     deviceInfoJson["type"] = _type==zigbee::device::Type::COORDINATOR ? "Coordinator" : _type==zigbee::device::Type::ROUTER ? "Router" : _type==zigbee::device::Type::ENDDEVICE ? "EndDevice" : _type==zigbee::device::Type::GREENPOWER ? "GreenPower" : "Unknown";
     deviceInfoJson["definition"] = _definition;
     if(_powerSource.has_value()) {
         deviceInfoJson["powerSource"] = *_powerSource;
     }
     return deviceInfoJson;
-}
-
-bool ZigbeeDevice::setDeviceName(const std::string& deviceName) {
-    if(_deviceName != deviceName) {
-        _deviceName = deviceName;
-        _dbusSender.EmitDeviceRenamed(_deviceId, _deviceName);
-        LOG("%s - Device Name Updated: %s", _deviceId.c_str(), _deviceName.c_str());
-        return true;
-    }
-    return false;
 }
 
 void ZigbeeDevice::setNetworkAddress(uint16_t networkAddress) {
