@@ -1,19 +1,17 @@
 #include "controller/ZigbeeController.h"
 
-ZigbeeController::ZigbeeController() {
+ZigbeeController::ZigbeeController(const std::map<std::string, std::string>& deviceIdNameMap
+        , DeviceAddRemoveCallback addCallback
+        , DeviceAddRemoveCallback removeCallback) 
+    : Controller(deviceIdNameMap, addCallback, removeCallback)
+{
     // Constructor implementation
     LOG("Creating Zigbee Controller");
-    restoreData();
     registerMqttCallback();
 }
 
 ZigbeeController::~ZigbeeController() {
     LOG("Destroying Zigbee Controller");
-}
-
-void ZigbeeController::restoreData() {
-    LOG("Restoring Zigbee Controller Data");
-    // TODO [backup]
 }
 
 void ZigbeeController::registerMqttCallback() {
@@ -137,8 +135,8 @@ void ZigbeeController::mqttOnDevices(const std::string& topic, const std::string
                 continue;
             }
 
-            std::string friendlyName = deviceJson["friendly_name"].get<std::string>();
-            if(_devicesMap.find(friendlyName) == _devicesMap.end()) {
+            std::string deviceId = deviceJson["friendly_name"].get<std::string>();
+            if(_devicesMap.find(deviceId) == _devicesMap.end()) {
                 // 새로운 디바이스 추가
                 addNewDevice(deviceJson);
             }else{
@@ -158,17 +156,24 @@ void ZigbeeController::addNewDevice(const json& deviceJson) {
     std::string deviceId = newDevice->getDeviceId();
     zigbee::device::Type deviceType = newDevice->getType();
     json deviceInfoJson = newDevice->getDeviceInfoJson();
-    deviceInfoJson["deviceName"] = deviceInfoJson["deviceId"]; // 새로운 Device는 Name이 없으므로 friendly_name으로 설정
     _devicesMap[deviceId] = std::move(newDevice);
     if(deviceType != zigbee::device::Type::COORDINATOR && deviceType != zigbee::device::Type::GROUP) {
+        // Device 상태 수신 MQTT 콜백 등록
         _mqttAdapter.addDeviceStateCallbackList(deviceId);
+
+        // 이미 등록된 Device인지 확인 후 New Device 이벤트 발송
+        if(_deviceIdNameMap.find(deviceId) == _deviceIdNameMap.end()) {
+            deviceInfoJson["deviceName"] = deviceInfoJson["deviceId"]; // 새로운 Device는 Name이 없으므로 friendly_name으로 설정
+            _deviceAddCallback(deviceId);
+            // Device 추가 이벤트 발송
         _dbusSender.EmitNewDeviceAdded(deviceInfoJson.dump());
+        }
     }
 }
 
 void ZigbeeController::updateDevice(const json& deviceJson) {
-    std::string friendlyName = deviceJson["friendly_name"].get<std::string>();
-    std::unique_ptr<ZigbeeDevice>& device = _devicesMap[friendlyName];
+    std::string deviceId = deviceJson["friendly_name"].get<std::string>();
+    std::unique_ptr<ZigbeeDevice>& device = _devicesMap[deviceId];
     device->update(deviceJson);
 }
 
@@ -213,7 +218,7 @@ bool ZigbeeController::jsonHasValue(const json& json, const std::string& key) {
 
 void ZigbeeController::mqttOnEvent(const std::string& topic, const std::string& message) {
     json mqttPayload = json::parse(message);
-    LOG("Event type: %s", mqttPayload["type"].get<std::string>().c_str());
+    TEST("Event type: %s", mqttPayload["type"].get<std::string>().c_str());
     if(mqttPayload["type"] == "device_leave") {
         // {"data":{"friendly_name":"0x70b3d52b600bd4fa","ieee_address":"0x70b3d52b600bd4fa"},"type":"device_leave"}
         std::string deviceId = mqttPayload["data"]["friendly_name"].get<std::string>();
@@ -246,6 +251,7 @@ void ZigbeeController::deviceRemoved(const std::string& deviceId) {
         _devicesMap.erase(deviceId);
         if(rmType != zigbee::device::Type::COORDINATOR && rmType != zigbee::device::Type::GROUP) {
             _mqttAdapter.removeDeviceStateCallbackList(deviceId);
+            _deviceRemoveCallback(deviceId);
             _dbusSender.EmitDeviceRemoved(deviceId);
         }
     }

@@ -4,20 +4,37 @@ DeviceManager::DeviceManager() {
 }
 
 DeviceManager::~DeviceManager() {
+    if (_zigbeeController) {
+        delete _zigbeeController;
+        _zigbeeController = nullptr;
+    }
 }
 
 void DeviceManager::init() {
     LOG("DeviceManager initialized.");
-    _zigbeeController = new ZigbeeController();
-    restoreDeviceIdName();
+    // restoreBackup -> Controllter 생성의 순서로 해야함. 기존 등록되어 있던 device인지 판단할 데이터가 필요하기 때문.
+    restoreBackup();
+    _zigbeeController = new ZigbeeController(_deviceIdNameMap, [this](const std::string& deviceId) { this->deviceAdded(deviceId); }
+                                                             , [this](const std::string& deviceId) { this->deviceRemoved(deviceId); });
 }
 
-void DeviceManager::restoreDeviceIdName() {
+void DeviceManager::restoreBackup() {
+    // deviceId, deviceName 데이터를 읽어와서 _deviceIdNameMap에 저장
     _deviceIdNameMap = _deviceDAO.readAllDevicesIdName();
 }
 
 std::map<std::string, std::string> DeviceManager::getDeviceIdNameMap() {
     return _deviceIdNameMap;
+}
+
+void DeviceManager::deviceAdded(const std::string& deviceId) {
+    _deviceIdNameMap[deviceId] = deviceId;
+    _deviceDAO.insertOrUpdateDeviceIdName(deviceId, deviceId);
+}
+
+void DeviceManager::deviceRemoved(const std::string& deviceId) {
+    _deviceIdNameMap.erase(deviceId);
+    _deviceDAO.deleteDevice(deviceId);
 }
 
 json DeviceManager::getDeviceInfoJson(const std::string& deviceId) {

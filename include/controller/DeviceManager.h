@@ -1,5 +1,5 @@
-#ifndef DEVICE_CONTROLLER_H
-#define DEVICE_CONTROLLER_H
+#ifndef DEVICE_MANAGER_H
+#define DEVICE_MANAGER_H
 
 #include <vector>
 #include <string>
@@ -7,6 +7,7 @@
 #include "dbus/dbus.h"
 #include "util/log.h"
 #include "util/json.h"
+#include "controller/Controller.h"
 #include "controller/device/Device.h"
 #include "controller/ZigbeeController.h"
 #include "controller/device/ZigbeeDevice.h"
@@ -38,6 +39,10 @@ public:
     dbus::ResultCode stopMatterPermitJoin();
     
     dbus::ResultCode removeDevice(const std::string& deviceId, const bool& forceRemove, const bool& block);
+
+    // Controller에서 Device 추가/삭제시 호출되는 콜백 함수
+    void deviceAdded(const std::string& deviceId);
+    void deviceRemoved(const std::string& deviceId);
 private:
     DBusSender& _dbusSender = DBusSender::getInstance();
     ZigbeeController* _zigbeeController;
@@ -45,6 +50,6 @@ private:
     DeviceDAO _deviceDAO;
 
     Device* getDevice(const std::string& deviceId);
-    void restoreDeviceIdName();
+    void restoreBackup();
 };
-#endif // DEVICE_CONTROLLER_H
+#endif // DEVICE_MANAGER_H

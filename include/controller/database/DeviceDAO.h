@@ -13,6 +13,7 @@ public:
     std::map<std::string, std::string> readAllDevicesIdName();
     // Insert or Update DeviceId, DeviceName
     void insertOrUpdateDeviceIdName(const std::string& deviceId, const std::string& deviceName);
+    void deleteDevice(const std::string& deviceId);
 };
 
 #endif

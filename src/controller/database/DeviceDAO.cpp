@@ -2,7 +2,7 @@
 
 void DeviceDAO::insertOrUpdateDeviceIdName(const std::string& deviceId, const std::string& deviceName) {
     try {
-        auto& db = Database::getInstance().getConnection();
+        SQLite::Database& db = Database::getInstance().getConnection();
 
         SQLite::Statement query(db, 
             "INSERT INTO DM_DEVICE_ID_NAME (DEVICE_ID, DEVICE_NAME) "
@@ -11,8 +11,6 @@ void DeviceDAO::insertOrUpdateDeviceIdName(const std::string& deviceId, const st
         query.bind(1, deviceId);
         query.bind(2, deviceName);
         query.exec();
-
-        LOG("Device inserted or updated: DEVICE_ID = %s, DEVICE_NAME = %s", deviceId.c_str(), deviceName.c_str());
     } catch (const std::exception& e) {
         ERROR("Failed to insert or update device: %s", e.what());
     }
@@ -21,7 +19,7 @@ void DeviceDAO::insertOrUpdateDeviceIdName(const std::string& deviceId, const st
 std::map<std::string, std::string> DeviceDAO::readAllDevicesIdName() {
     std::map<std::string, std::string> devices;
     try {
-        auto& db = Database::getInstance().getConnection();
+        SQLite::Database& db = Database::getInstance().getConnection();
         SQLite::Statement query(db, "SELECT DEVICE_ID, DEVICE_NAME FROM DM_DEVICE_ID_NAME");
         while (query.executeStep()) {
             devices[query.getColumn(0).getString()] = query.getColumn(1).getString();
@@ -31,4 +29,15 @@ std::map<std::string, std::string> DeviceDAO::readAllDevicesIdName() {
     }
 
     return devices;
+}
+
+void DeviceDAO::deleteDevice(const std::string& deviceId) {
+    try {
+        SQLite::Database& db = Database::getInstance().getConnection();
+        SQLite::Statement query(db, "DELETE FROM DM_DEVICE_ID_NAME WHERE DEVICE_ID = ?");
+        query.bind(1, deviceId);
+        query.exec();
+    } catch (const std::exception& e) {
+        ERROR("Failed to delete device: %s", e.what());
+    }
 }

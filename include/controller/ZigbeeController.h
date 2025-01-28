@@ -9,24 +9,26 @@
 #include "adapter/MqttAdapter.h"
 #include "dbus/DBusSender.h"
 #include "dbus/dbus.h"
+#include "controller/Controller.h"
 
-class ZigbeeController {
+class ZigbeeController : public Controller {
 public:
-    ZigbeeController();
+    ZigbeeController(const std::map<std::string, std::string>& deviceIdNameMap
+            , DeviceAddRemoveCallback addCallback
+            , DeviceAddRemoveCallback removeCallback);
     ~ZigbeeController();
     // 복사 및 할당 방지
     ZigbeeController(const ZigbeeController&) = delete;
     ZigbeeController& operator=(const ZigbeeController&) = delete;
 
     // Zigbee Device join 허용 메소드
-    dbus::ResultCode startPermitJoin(const int32_t& time);
-    dbus::ResultCode stopPermitJoin();
+    dbus::ResultCode startPermitJoin(const int32_t& time) override;
+    dbus::ResultCode stopPermitJoin() override;
 
     dbus::ResultCode removeDevice(const std::string& deviceId, const bool& forceRemove, const bool& block);
 
     const std::map<std::string, std::unique_ptr<ZigbeeDevice>>& getDevicesMap() const;
     ZigbeeDevice* getDevice(const std::string& deviceId);
-
 
 private:
     MqttAdapter& _mqttAdapter = MqttAdapter::getInstance();
@@ -43,8 +45,6 @@ private:
     void updateDevice(const json& deviceJson);
     void deviceRemoved(const std::string& deviceId);
 
-    // Zigbee Device 목록 복구
-    void restoreData();
     // MQTT 콜백 등록
     void registerMqttCallback();
     // MQTT 메시지 처리 콜백들
@@ -57,7 +57,6 @@ private:
     bool jsonHasValue(const json& json, const std::string& key);
 
     dbus::ResultCode checkResponseState(const std::string& responsePayload);
-
 };
 
 #endif // ZIGBEE_CONTROLLER_H
