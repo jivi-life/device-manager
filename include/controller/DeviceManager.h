@@ -29,8 +29,9 @@ public:
     void init();
 
     std::map<std::string, std::string> getDeviceIdNameMap();
-    json getDeviceInfoJson(const std::string& deviceId);
-    dbus::ResultCode requestSetDevice(const std::string& deviceId, const std::string& requestJson);
+    json getDeviceInfoJson(const std::string& deviceIdOrName);
+    dbus::ResultCode requestSetDevice(const std::string& deviceIdOrName, const std::string& requestJson);
+    dbus::ResultCode removeDevice(const std::string& deviceIdOrName, const bool& forceRemove, const bool& block);
     dbus::ResultCode setDeviceName(const std::string& deviceId, const std::string& deviceName);
     
     dbus::ResultCode startZigbeePermitJoin(const int32_t& time);
@@ -38,7 +39,6 @@ public:
     dbus::ResultCode startMatterPermitJoin(const int32_t& time);
     dbus::ResultCode stopMatterPermitJoin();
     
-    dbus::ResultCode removeDevice(const std::string& deviceId, const bool& forceRemove, const bool& block);
 
     // Controller에서 Device 추가/삭제시 호출되는 콜백 함수
     void deviceAdded(const std::string& deviceId);
@@ -49,7 +49,7 @@ private:
     std::map<std::string, std::string> _deviceIdNameMap;
     DeviceDAO _deviceDAO;
 
-    Device* getDevice(const std::string& deviceId);
+    Device* getDevice(const std::string& deviceIdOrName);
     void restoreBackup();
 };
 #endif // DEVICE_MANAGER_H

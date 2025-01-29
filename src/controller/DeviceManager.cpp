@@ -37,12 +37,12 @@ void DeviceManager::deviceRemoved(const std::string& deviceId) {
     _deviceDAO.deleteDevice(deviceId);
 }
 
-json DeviceManager::getDeviceInfoJson(const std::string& deviceId) {
+json DeviceManager::getDeviceInfoJson(const std::string& deviceIdOrName) {
     json deviceInfoJson;
-    Device* device = getDevice(deviceId);
+    Device* device = getDevice(deviceIdOrName);
     if(device != nullptr) {
         deviceInfoJson = device->getDeviceInfoJson();
-        deviceInfoJson["deviceName"] = _deviceIdNameMap[deviceId];
+        deviceInfoJson["deviceName"] = _deviceIdNameMap[device->getDeviceId()];
         deviceInfoJson["resultCode"] = dbus::ResultCode::SUCCESS;
     }else {
         deviceInfoJson["resultCode"] = dbus::ResultCode::DEVICE_NOT_FOUND;
@@ -76,10 +76,11 @@ dbus::ResultCode DeviceManager::stopMatterPermitJoin() {
     return result;
 }
 
-dbus::ResultCode DeviceManager::removeDevice(const std::string& deviceId, const bool& forceRemove, const bool& block) {
+dbus::ResultCode DeviceManager::removeDevice(const std::string& deviceIdOrName, const bool& forceRemove, const bool& block) {
     dbus::ResultCode result = dbus::ResultCode::SUCCESS;
-    Device* targetDevice = getDevice(deviceId);
+    Device* targetDevice = getDevice(deviceIdOrName);
     if(targetDevice != nullptr) {
+        std::string deviceId = targetDevice->getDeviceId();
         if(targetDevice->getProtocolType() == "Zigbee") {
             result = _zigbeeController->removeDevice(deviceId, forceRemove, block);
         }else{
@@ -93,19 +94,39 @@ dbus::ResultCode DeviceManager::removeDevice(const std::string& deviceId, const 
     return result;
 }
 
-Device* DeviceManager::getDevice(const std::string& deviceId) {
-    Device* device = nullptr;
-    device = _zigbeeController->getDevice(deviceId);
-    if(device != nullptr) return device;
-    // TODO : Matter Device 추가.
-    // device = _matterController->getDevice(deviceId);
-    // if(device != nullptr) return device;
+Device* DeviceManager::getDevice(const std::string& deviceIdOrName) {
+    // deviceIdOrName이 deviceId인지 deviceName인지 판단하여 deviceId를 반환
+    // deviceId 의 일치 판단이 우선순위가 높음.
+    std::string deviceId;
+    int nameFound = 0;
+    for(const auto& [devId, devName] : _deviceIdNameMap) {
+        if(devId == deviceIdOrName){
+            deviceId = devId;
+            break;
+        }else if(devName == deviceIdOrName){
+            deviceId = devId;
+            nameFound++;
+        }
+    }
+
+    if(deviceId.empty() && nameFound > 1){
+        // TODO [검토] : 여러개의 deviceName이 일치하는 경우 처리할지 설계 검토 필요. 중복 deviceName을 가능하게 할지?
+    }
+
+    if(!deviceId.empty()){
+        Device* device = nullptr;
+        device = _zigbeeController->getDevice(deviceId);
+        if(device != nullptr) return device;
+        // TODO : Matter Device 추가.
+        // device = _matterController->getDevice(deviceId);
+        // if(device != nullptr) return device;
+    }
     return nullptr;
 }
 
-dbus::ResultCode DeviceManager::requestSetDevice(const std::string& deviceId, const std::string& requestJson) {
+dbus::ResultCode DeviceManager::requestSetDevice(const std::string& deviceIdOrName, const std::string& requestJson) {
     dbus::ResultCode result = dbus::ResultCode::SUCCESS;
-    Device* device = getDevice(deviceId);
+    Device* device = getDevice(deviceIdOrName);
     if(device != nullptr) {
         result = device->requestSet(requestJson);
     }else {

@@ -7,14 +7,14 @@ DBusReceiver::DBusReceiver(sdbus::IObject& object, DeviceManager* deviceManager)
 std::map<std::string, std::string> DBusReceiver::GetDeviceIdNameList() {
     return _deviceManager->getDeviceIdNameMap();
 }
-std::string DBusReceiver::GetDeviceInfo(const std::string& deviceId) {
-    return _deviceManager->getDeviceInfoJson(deviceId).dump();
+std::string DBusReceiver::GetDeviceInfo(const std::string& deviceIdOrName) {
+    return _deviceManager->getDeviceInfoJson(deviceIdOrName).dump();
 }
-int32_t DBusReceiver::RequestSetDevice(const std::string& deviceId, const std::string& requestJson) {
-    return _deviceManager->requestSetDevice(deviceId, requestJson);
+int32_t DBusReceiver::RequestSetDevice(const std::string& deviceIdOrName, const std::string& requestJson) {
+    return _deviceManager->requestSetDevice(deviceIdOrName, requestJson);
 }
-int32_t DBusReceiver::RequestDeviceRemove(const std::string& deviceId, const bool& forceRemove, const bool& block) {
-    return _deviceManager->removeDevice(deviceId, forceRemove, block);
+int32_t DBusReceiver::RequestDeviceRemove(const std::string& deviceIdOrName, const bool& forceRemove, const bool& block) {
+    return _deviceManager->removeDevice(deviceIdOrName, forceRemove, block);
 }
 int32_t DBusReceiver::RequestSetDeviceName(const std::string& deviceId, const std::string& deviceName) {
     return _deviceManager->setDeviceName(deviceId, deviceName);

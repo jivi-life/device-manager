@@ -6,16 +6,16 @@
             <arg name="deviceIdNameList" type="a{ss}" direction="out"/>
         </method>
         <method name="GetDeviceInfo">
-            <arg name="deviceId" type="s" direction="in"/>
+            <arg name="deviceIdOrName" type="s" direction="in"/>
             <arg name="deviceInfoJson" type="s" direction="out"/>
         </method>
         <method name="RequestSetDevice">
-            <arg name="deviceId" type="s" direction="in"/>
+            <arg name="deviceIdOrName" type="s" direction="in"/>
             <arg name="setCommandJson" type="s" direction="in"/>
             <arg name="resultCode" type="i" direction="out"/>
         </method>
         <method name="RequestDeviceRemove">
-            <arg name="deviceId" type="s" direction="in"/>
+            <arg name="deviceIdOrName" type="s" direction="in"/>
             <arg name="forceRemove" type="b" direction="in"/>
             <arg name="block" type="b" direction="in"/>
             <arg name="resultCode" type="i" direction="out"/>
