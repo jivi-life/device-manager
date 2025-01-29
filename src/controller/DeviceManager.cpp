@@ -103,7 +103,7 @@ Device* DeviceManager::getDevice(const std::string& deviceId) {
     return nullptr;
 }
 
-dbus::ResultCode DeviceManager::setDevice(const std::string& deviceId, const std::string& requestJson) {
+dbus::ResultCode DeviceManager::requestSetDevice(const std::string& deviceId, const std::string& requestJson) {
     dbus::ResultCode result = dbus::ResultCode::SUCCESS;
     Device* device = getDevice(deviceId);
     if(device != nullptr) {

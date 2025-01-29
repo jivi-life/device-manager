@@ -125,19 +125,8 @@ void MqttAdapter::message_arrived(mqtt::const_message_ptr msg) {
 
         errorCheckAndPrintLog(topic, payload);
 
-        // publishWithResponse 로 기다리는 응답 처리.
-        if(topic.find("zigbee2mqtt/bridge/response/") != std::string::npos) {
-            json responseJson = json::parse(payload);
-            if(responseJson.contains("transaction")) {
-                std::string transactionId = responseJson["transaction"].get<std::string>();
-                std::lock_guard<std::mutex> lock(_requestTransactionMutex);
-                auto it = _requestTransactionMap.find(transactionId);
-                if (it != _requestTransactionMap.end()) {
-                    it->second.set_value(payload);
-                    _requestTransactionMap.erase(it);
-                }
-            }
-        }
+        // addRequestTransaction 로 기다리는 응답 처리.
+        checkRequestTransaction(topic, payload);
 
         // ZigbeeController의 callback 호출
         if (_topicCallbacks.count(topic)) {
@@ -158,26 +147,69 @@ std::string MqttAdapter::generateTransactionId() {
     return std::to_string(_requestTransactionId++);
 }
 
-std::future<std::string> MqttAdapter::publishWithResponse(const std::string& topic, json message, int qos, bool retained) {
-    std::string transactionId = generateTransactionId();
+std::future<std::string> MqttAdapter::addRequestTransaction(const std::string key) {
     std::promise<std::string> promise;
     std::future<std::string> future = promise.get_future();
-    _requestTransactionMap[transactionId] = std::move(promise);
-    message["transaction"] = transactionId;
-    publish(topic, message.dump(), qos, retained);
-
+    _requestTransactionMap[key] = std::move(promise);
+    // TEST("addRequestTransaction key[%s]", key.c_str());
     // 5초 타임 아웃.
-    std::thread([this, transactionId]() {
+    std::thread([this, key]() {
         std::this_thread::sleep_for(std::chrono::seconds(5));
         std::lock_guard<std::mutex> lock(_requestTransactionMutex);
-        auto it = _requestTransactionMap.find(transactionId);
-        if (it != _requestTransactionMap.end()) {
-            std::string timeoutResponse = "{\"status\":\"timeout\",\"transaction\":\"" + transactionId + "\"}";
-            it->second.set_value(timeoutResponse);
-            _requestTransactionMap.erase(it);
+        if (_threadRunning) {  // 여전히 실행 중인 경우에만 처리
+            auto it = _requestTransactionMap.find(key);
+            if (it != _requestTransactionMap.end()) {
+                try {
+                    json tempResponse;
+                    tempResponse["status"] = "timeout";
+                    // tempResponse["transaction"] = key; // 없어도 됨.
+                    it->second.set_value(tempResponse.dump());
+                    _requestTransactionMap.erase(it);
+                } catch (const std::exception& e) {
+                    ERROR("Error setting timeout response: %s", e.what());
+                }
+            }
         }
     }).detach();
 
+    return future;
+}
+
+void MqttAdapter::checkRequestTransaction(const std::string& topic, const std::string& message) {
+    std::string transactionKey;
+    if(topic.find("zigbee2mqtt/bridge/response/") != std::string::npos) {
+        json responseJson = json::parse(message);
+        if(responseJson.contains("transaction")) {
+            transactionKey = responseJson["transaction"].get<std::string>();
+        }
+    }else if (_deviceStateCallbacks.find(topic) != _deviceStateCallbacks.end()) {
+        transactionKey = topic;
+    }
+
+    if(!transactionKey.empty()) {
+        std::lock_guard<std::mutex> lock(_requestTransactionMutex);
+        auto it = _requestTransactionMap.find(transactionKey);
+        if (it != _requestTransactionMap.end()) {
+            // TEST("checkRequestTransaction key[%s]", transactionKey.c_str());
+            it->second.set_value(message);
+            _requestTransactionMap.erase(it);
+        }
+    }
+}
+
+std::future<std::string> MqttAdapter::publishWithTransactionResponse(const std::string& topic, json message, int qos, bool retained) {
+    std::string transactionId = generateTransactionId();
+    std::future<std::string> future = addRequestTransaction(transactionId);
+    message["transaction"] = transactionId;
+    publish(topic, message.dump(), qos, retained);
+
+    return future;
+}
+
+std::future<std::string> MqttAdapter::publishWithSetResponse(const std::string& topic, json message, int qos, bool retained) {
+    std::string key = topic.substr(0, topic.length() - 4); // topic의 뒷부분 "/set" 제거 (= _deviceStateCallbacks 에 등록된 topic과 같아짐)
+    std::future<std::string> future = addRequestTransaction(key);
+    publish(topic, message.dump(), qos, retained);
     return future;
 }
 

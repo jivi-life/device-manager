@@ -30,7 +30,7 @@ public:
 
     std::map<std::string, std::string> getDeviceIdNameMap();
     json getDeviceInfoJson(const std::string& deviceId);
-    dbus::ResultCode setDevice(const std::string& deviceId, const std::string& requestJson);
+    dbus::ResultCode requestSetDevice(const std::string& deviceId, const std::string& requestJson);
     dbus::ResultCode setDeviceName(const std::string& deviceId, const std::string& deviceName);
     
     dbus::ResultCode startZigbeePermitJoin(const int32_t& time);

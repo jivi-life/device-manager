@@ -132,41 +132,39 @@ dbus::ResultCode ZigbeeDevice::requestSet(const std::string& requestJson) {
     dbus::ResultCode result = dbus::ResultCode::SUCCESS;
     try{
         json request = json::parse(requestJson);
-        int setRequestCount = request.size();
+        int requestCount = request.size();
+        zigbee::expose::CheckResultCode checkKVResult = zigbee::expose::CheckResultCode::NONE;
         for(const auto& [key, value] : request.items()) {
-            LOG("Request - Key: %s, Value: %s", key.c_str(), value.dump().c_str());
+            TEST("Request - Key: %s, Value: %s", key.c_str(), value.dump().c_str());
             // 요청한 Set key,value 값이 유효한 값인지 확인
             zigbee::expose::CheckResultCode checkKV = _exposesHandler.checkExposeKeyValue(key, value);
-            switch(checkKV) {
-                case zigbee::expose::CheckResultCode::OK:
-                    setRequestCount--;
-                    result = dbus::ResultCode::SUCCESS;
-                    break;
-                case zigbee::expose::CheckResultCode::INVALID_KEY:
-                    result = dbus::ResultCode::INVALID_KEY;
-                    break;
-                case zigbee::expose::CheckResultCode::INVALID_VALUE:
-                    result = dbus::ResultCode::INVALID_VALUE;
-                    break;
-                case zigbee::expose::CheckResultCode::NO_ACCESS_SET:
-                    result = dbus::ResultCode::NO_ACCESS_SET;
-                    break;
-                case zigbee::expose::CheckResultCode::NOT_SUPPORTED_FEATURE_TYPE:
-                    result = dbus::ResultCode::INVALID_REQUEST;
-                    break;
-                case zigbee::expose::CheckResultCode::CODE_ERROR:
-                    result = dbus::ResultCode::CODE_ERROR;
-                    break;
-                default:
-                    result = dbus::ResultCode::UNKNOWN_ERROR;
-                    break;
+            if(checkKV == zigbee::expose::CheckResultCode::OK){
+                requestCount--;
             }
+            checkKVResult = checkKVResult | checkKV;
         }
 
-        if(setRequestCount < request.size()) {
+        if(requestCount < request.size()) { // 유효한 요청이 1개 이상 있는 경우 (= checkKVResult 값에 OK가 있는 경우)
             std::string topic = "zigbee2mqtt/" + _friendlyName + "/set";
-            _mqttAdapter.publish(topic, requestJson);
-            result = setRequestCount == 0 ? dbus::ResultCode::SUCCESS : dbus::ResultCode::SUCCESS_WITH_SOME_FAILED;
+            std::future<std::string> future = _mqttAdapter.publishWithSetResponse(topic, request);
+            std::string response = future.get();
+            // TODO : 현재 코드는 Transaction 처리를 Set 요청 이후 target device에서 상태 정보가 오면 Ok 처리하고 있음.
+            // 실제 state data(response)를 확인해서 요청한 set이 적용되었는지까지 확인하려면 추가 로직 구현필요.
+            result = requestCount == 0 ? dbus::ResultCode::SUCCESS : dbus::ResultCode::SUCCESS_WITH_SOME_FAILED;
+        }else{
+            if((checkKVResult & zigbee::expose::CheckResultCode::INVALID_KEY) == zigbee::expose::CheckResultCode::INVALID_KEY) {
+                result = dbus::ResultCode::INVALID_KEY;
+            }else if((checkKVResult & zigbee::expose::CheckResultCode::INVALID_VALUE) == zigbee::expose::CheckResultCode::INVALID_VALUE) {
+                result = dbus::ResultCode::INVALID_VALUE;
+            }else if((checkKVResult & zigbee::expose::CheckResultCode::NOT_SUPPORTED_FEATURE_TYPE) == zigbee::expose::CheckResultCode::NOT_SUPPORTED_FEATURE_TYPE) {
+                result = dbus::ResultCode::INVALID_REQUEST;
+            }else if((checkKVResult & zigbee::expose::CheckResultCode::NO_ACCESS_SET) == zigbee::expose::CheckResultCode::NO_ACCESS_SET) {
+                result = dbus::ResultCode::NO_ACCESS_SET;
+            }else if((checkKVResult & zigbee::expose::CheckResultCode::CODE_ERROR) == zigbee::expose::CheckResultCode::CODE_ERROR) {
+                result = dbus::ResultCode::INVALID_REQUEST;
+            }else {
+                result = dbus::ResultCode::INVALID_REQUEST;
+            }
         }
     }catch(const std::exception& e) {
         WARN("Invalid request: %s", e.what());

@@ -52,12 +52,11 @@ ZigbeeDevice* ZigbeeController::getDevice(const std::string& deviceId) {
 dbus::ResultCode ZigbeeController::removeDevice(const std::string& deviceId, const bool& forceRemove, const bool& block) {
     // Request  : zigbee2mqtt/bridge/request/device/remove     => payload example) {"id":"거실조명","force":true,"block":false}
     // Response : zigbee2mqtt/bridge/response/device/remove    => payload example) {"data":{"block":false,"force":true,"id":"거실조명"},"status":"ok","transaction":"1234"}
-    std::string removeTopic = "zigbee2mqtt/bridge/request/device/remove";
     json removePayload;
     removePayload["id"] = deviceId;
     removePayload["force"] = forceRemove;
     removePayload["block"] = block;
-    std::future<std::string> response = _mqttAdapter.publishWithResponse(removeTopic, removePayload);
+    std::future<std::string> response = _mqttAdapter.publishWithTransactionResponse("zigbee2mqtt/bridge/request/device/remove", removePayload);
     return checkResponseState(response.get());
 }
 
@@ -74,7 +73,7 @@ dbus::ResultCode ZigbeeController::startPermitJoin(const int32_t& time) {
     if(_permitjoinTimerThreadRunning) {
         return dbus::ResultCode::PERMITJOIN_ALREADY_RUNNING;
     } else {
-        std::future<std::string> response = _mqttAdapter.publishWithResponse("zigbee2mqtt/bridge/request/permit_join", payload);
+        std::future<std::string> response = _mqttAdapter.publishWithTransactionResponse("zigbee2mqtt/bridge/request/permit_join", payload);
         return checkResponseState(response.get());
     }
 }
@@ -84,7 +83,7 @@ dbus::ResultCode ZigbeeController::stopPermitJoin() {
     json payload;
     payload["value"] = false;
     if(_permitjoinTimerThreadRunning) {
-        std::future<std::string> response = _mqttAdapter.publishWithResponse("zigbee2mqtt/bridge/request/permit_join", payload);
+        std::future<std::string> response = _mqttAdapter.publishWithTransactionResponse("zigbee2mqtt/bridge/request/permit_join", payload);
         return checkResponseState(response.get());
     }else{
         return dbus::ResultCode::PERMITJOIN_NOT_RUNNING;

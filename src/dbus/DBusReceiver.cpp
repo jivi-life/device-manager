@@ -11,7 +11,7 @@ std::string DBusReceiver::GetDeviceInfo(const std::string& deviceId) {
     return _deviceManager->getDeviceInfoJson(deviceId).dump();
 }
 int32_t DBusReceiver::RequestSetDevice(const std::string& deviceId, const std::string& requestJson) {
-    return _deviceManager->setDevice(deviceId, requestJson);
+    return _deviceManager->requestSetDevice(deviceId, requestJson);
 }
 int32_t DBusReceiver::RequestDeviceRemove(const std::string& deviceId, const bool& forceRemove, const bool& block) {
     return _deviceManager->removeDevice(deviceId, forceRemove, block);
