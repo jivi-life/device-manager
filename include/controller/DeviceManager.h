@@ -1,18 +1,23 @@
-#ifndef DEVICE_CONTROLLER_H
-#define DEVICE_CONTROLLER_H
+#ifndef DEVICE_MANAGER_H
+#define DEVICE_MANAGER_H
 
 #include <vector>
 #include <string>
-
 #include "dbus/DBusSender.h"
 #include "dbus/dbus.h"
 #include "util/log.h"
 #include "util/json.h"
+#include "controller/Controller.h"
 #include "controller/device/Device.h"
 #include "controller/ZigbeeController.h"
 #include "controller/device/ZigbeeDevice.h"
-
+#include "controller/database/DeviceDAO.h"
 class DeviceManager {
+    /* DeviceManager는 모든 Device를 가장 상위단에서 관리하는 class.
+     * - ZigbeeController, MatterController를 통해 각각의 Device에 DBus로 수신된 제어 명령을 전달한다.
+     * - DeviceManager는 deviceName을 관리하고 Controller와 Device 객체들은 자신의 Name을 모른다.
+     * - deviceName 데이터는 DB에 저장되고 초기화 시 복구된다.
+     */
 public:
     DeviceManager();
     ~DeviceManager();
@@ -23,9 +28,10 @@ public:
 
     void init();
 
-    std::map<std::string, std::string> getDeviceIdNameList();
-    json getDeviceInfoJson(const std::string& deviceId);
-    dbus::ResultCode setDevice(const std::string& deviceId, const std::string& requestJson);
+    std::map<std::string, std::string> getDeviceIdNameMap();
+    json getDeviceInfoJson(const std::string& deviceIdOrName);
+    dbus::ResultCode requestSetDevice(const std::string& deviceIdOrName, const std::string& requestJson);
+    dbus::ResultCode removeDevice(const std::string& deviceIdOrName, const bool& forceRemove, const bool& block);
     dbus::ResultCode setDeviceName(const std::string& deviceId, const std::string& deviceName);
     
     dbus::ResultCode startZigbeePermitJoin(const int32_t& time);
@@ -33,11 +39,17 @@ public:
     dbus::ResultCode startMatterPermitJoin(const int32_t& time);
     dbus::ResultCode stopMatterPermitJoin();
     
-    dbus::ResultCode removeDevice(const std::string& deviceId, const bool& forceRemove, const bool& block);
+
+    // Controller에서 Device 추가/삭제시 호출되는 콜백 함수
+    void deviceAdded(const std::string& deviceId);
+    void deviceRemoved(const std::string& deviceId);
 private:
     DBusSender& _dbusSender = DBusSender::getInstance();
     ZigbeeController* _zigbeeController;
-    
-    Device* getDevice(const std::string& deviceId);
+    std::map<std::string, std::string> _deviceIdNameMap;
+    DeviceDAO _deviceDAO;
+
+    Device* getDevice(const std::string& deviceIdOrName);
+    void restoreBackup();
 };
-#endif // DEVICE_CONTROLLER_H
+#endif // DEVICE_MANAGER_H

@@ -2,7 +2,10 @@
                       "http://www.freedesktop.org/standards/dbus/1.0/introspect.dtd">
 <node>
     <interface name="com.jibi.DeviceManager.Signal">
-        <signal name="NewDeviceAdded">
+        <signal name="DeviceAdded">
+            <arg name="deviceInfoJson" type="s"/>
+        </signal>
+        <signal name="DeviceInfoUpdated">
             <arg name="deviceInfoJson" type="s"/>
         </signal>
         <signal name="DeviceRemoved">
@@ -12,7 +15,7 @@
             <arg name="deviceId" type="s"/>
             <arg name="deviceName" type="s"/>
         </signal>
-        <signal name="DeviceState">
+        <signal name="DeviceStateNotify">
             <arg name="deviceId" type="s"/>
             <arg name="deviceStateJson" type="s"/>
         </signal>
@@ -20,16 +23,16 @@
             <arg name="deviceId" type="s"/>
             <arg name="deviceStateJson" type="s"/>
         </signal>
-        <signal name="ZigbeePermitjoinCountdown">
-            <arg name="permitjoinCountdownSec" type="i"/>
+        <signal name="ZigbeePermitJoinCountdown">
+            <arg name="permitJoinCountdownSec" type="i"/>
         </signal>
-        <signal name="MatterPermitjoinCountdown">
-            <arg name="permitjoinCountdownSec" type="i"/>
+        <signal name="MatterPermitJoinCountdown">
+            <arg name="permitJoinCountdownSec" type="i"/>
         </signal>
-        <signal name="ZigbeeState">
+        <signal name="ZigbeeStateChanged">
             <arg name="state" type="b"/>
         </signal>
-        <signal name="MatterState">
+        <signal name="MatterStateChanged">
             <arg name="state" type="b"/>
         </signal>
     </interface>

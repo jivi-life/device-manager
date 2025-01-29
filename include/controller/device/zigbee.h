@@ -3,7 +3,7 @@
 
 namespace zigbee {
     namespace device {
-        enum Type {
+        enum class Type : uint8_t {
             COORDINATOR = 0,
             ROUTER = 1,
             ENDDEVICE = 2,

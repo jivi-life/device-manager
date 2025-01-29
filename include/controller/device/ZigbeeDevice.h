@@ -17,13 +17,12 @@
 
 class ZigbeeDevice : public Device {
 public:
-    ZigbeeDevice(json deviceJson);
+    ZigbeeDevice(json z2mDeviceJsonData);
     ~ZigbeeDevice();
 
-    void update(const json& deviceJson);
+    void update(const json& z2mDeviceJsonData);
 
     // setter
-    bool setDeviceName(const std::string& deviceName) override;
     void setNetworkAddress(uint16_t networkAddress);
     void setDisabled(bool disabled);
     void setInterviewCompleted(bool interviewCompleted);
@@ -76,6 +75,7 @@ private:
     int _checkinInterval = -1; // 장치 체크인 간격
     uint32_t _pendingRequestTimeout = 0; // 장치 대기 요청 제한 시간
 
+    void updateProperties(const json& z2mDeviceJsonData);
     bool jsonHasValue(const json& json, const std::string& key);
     void extractDefinitionData();
 };

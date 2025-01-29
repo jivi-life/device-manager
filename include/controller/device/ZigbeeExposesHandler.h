@@ -6,14 +6,26 @@
 
 namespace zigbee {
     namespace expose {
-        enum CheckResultCode : uint8_t {
-            OK = 0,
-            INVALID_KEY = 1,
-            INVALID_VALUE = 2,
-            NOT_SUPPORTED_FEATURE_TYPE = 3,
-            NO_ACCESS_SET = 4,
-            CODE_ERROR = 5,
+        enum class CheckResultCode : uint16_t {
+            NONE = 0,
+            OK = 0x0001,
+            INVALID_KEY = 0x0002,
+            INVALID_VALUE = 0x0004,
+            NOT_SUPPORTED_FEATURE_TYPE = 0x0008,
+            NO_ACCESS_SET = 0x0010,
+            CODE_ERROR = 0x0020,
         };
+        // 비트 연산자 오버로딩
+        inline CheckResultCode operator|(CheckResultCode a, CheckResultCode b) {
+            return static_cast<CheckResultCode>(
+                static_cast<unsigned int>(a) | static_cast<unsigned int>(b)
+            );
+        }
+        inline CheckResultCode operator&(CheckResultCode a, CheckResultCode b) {
+            return static_cast<CheckResultCode>(
+                static_cast<unsigned int>(a) & static_cast<unsigned int>(b)
+            );
+        }
     }
 }
 

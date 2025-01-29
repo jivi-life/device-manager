@@ -34,22 +34,28 @@ protected:
 
     void registerAdaptor()
     {
-        m_object.addVTable( sdbus::registerSignal("NewDeviceAdded").withParameters<std::string>("deviceInfoJson")
+        m_object.addVTable( sdbus::registerSignal("DeviceAdded").withParameters<std::string>("deviceInfoJson")
+                          , sdbus::registerSignal("DeviceInfoUpdated").withParameters<std::string>("deviceInfoJson")
                           , sdbus::registerSignal("DeviceRemoved").withParameters<std::string>("deviceId")
                           , sdbus::registerSignal("DeviceRenamed").withParameters<std::string, std::string>("deviceId", "deviceName")
-                          , sdbus::registerSignal("DeviceState").withParameters<std::string, std::string>("deviceId", "deviceStateJson")
+                          , sdbus::registerSignal("DeviceStateNotify").withParameters<std::string, std::string>("deviceId", "deviceStateJson")
                           , sdbus::registerSignal("DeviceStateChanged").withParameters<std::string, std::string>("deviceId", "deviceStateJson")
-                          , sdbus::registerSignal("ZigbeePermitjoinCountdown").withParameters<int32_t>("permitjoinCountdownSec")
-                          , sdbus::registerSignal("MatterPermitjoinCountdown").withParameters<int32_t>("permitjoinCountdownSec")
-                          , sdbus::registerSignal("ZigbeeState").withParameters<bool>("state")
-                          , sdbus::registerSignal("MatterState").withParameters<bool>("state")
+                          , sdbus::registerSignal("ZigbeePermitJoinCountdown").withParameters<int32_t>("permitJoinCountdownSec")
+                          , sdbus::registerSignal("MatterPermitJoinCountdown").withParameters<int32_t>("permitJoinCountdownSec")
+                          , sdbus::registerSignal("ZigbeeStateChanged").withParameters<bool>("state")
+                          , sdbus::registerSignal("MatterStateChanged").withParameters<bool>("state")
                           ).forInterface(INTERFACE_NAME);
     }
 
 public:
-    void emitNewDeviceAdded(const std::string& deviceInfoJson)
+    void emitDeviceAdded(const std::string& deviceInfoJson)
     {
-        m_object.emitSignal("NewDeviceAdded").onInterface(INTERFACE_NAME).withArguments(deviceInfoJson);
+        m_object.emitSignal("DeviceAdded").onInterface(INTERFACE_NAME).withArguments(deviceInfoJson);
+    }
+
+    void emitDeviceInfoUpdated(const std::string& deviceInfoJson)
+    {
+        m_object.emitSignal("DeviceInfoUpdated").onInterface(INTERFACE_NAME).withArguments(deviceInfoJson);
     }
 
     void emitDeviceRemoved(const std::string& deviceId)
@@ -62,9 +68,9 @@ public:
         m_object.emitSignal("DeviceRenamed").onInterface(INTERFACE_NAME).withArguments(deviceId, deviceName);
     }
 
-    void emitDeviceState(const std::string& deviceId, const std::string& deviceStateJson)
+    void emitDeviceStateNotify(const std::string& deviceId, const std::string& deviceStateJson)
     {
-        m_object.emitSignal("DeviceState").onInterface(INTERFACE_NAME).withArguments(deviceId, deviceStateJson);
+        m_object.emitSignal("DeviceStateNotify").onInterface(INTERFACE_NAME).withArguments(deviceId, deviceStateJson);
     }
 
     void emitDeviceStateChanged(const std::string& deviceId, const std::string& deviceStateJson)
@@ -72,24 +78,24 @@ public:
         m_object.emitSignal("DeviceStateChanged").onInterface(INTERFACE_NAME).withArguments(deviceId, deviceStateJson);
     }
 
-    void emitZigbeePermitjoinCountdown(const int32_t& permitjoinCountdownSec)
+    void emitZigbeePermitJoinCountdown(const int32_t& permitJoinCountdownSec)
     {
-        m_object.emitSignal("ZigbeePermitjoinCountdown").onInterface(INTERFACE_NAME).withArguments(permitjoinCountdownSec);
+        m_object.emitSignal("ZigbeePermitJoinCountdown").onInterface(INTERFACE_NAME).withArguments(permitJoinCountdownSec);
     }
 
-    void emitMatterPermitjoinCountdown(const int32_t& permitjoinCountdownSec)
+    void emitMatterPermitJoinCountdown(const int32_t& permitJoinCountdownSec)
     {
-        m_object.emitSignal("MatterPermitjoinCountdown").onInterface(INTERFACE_NAME).withArguments(permitjoinCountdownSec);
+        m_object.emitSignal("MatterPermitJoinCountdown").onInterface(INTERFACE_NAME).withArguments(permitJoinCountdownSec);
     }
 
-    void emitZigbeeState(const bool& state)
+    void emitZigbeeStateChanged(const bool& state)
     {
-        m_object.emitSignal("ZigbeeState").onInterface(INTERFACE_NAME).withArguments(state);
+        m_object.emitSignal("ZigbeeStateChanged").onInterface(INTERFACE_NAME).withArguments(state);
     }
 
-    void emitMatterState(const bool& state)
+    void emitMatterStateChanged(const bool& state)
     {
-        m_object.emitSignal("MatterState").onInterface(INTERFACE_NAME).withArguments(state);
+        m_object.emitSignal("MatterStateChanged").onInterface(INTERFACE_NAME).withArguments(state);
     }
 
 private:

@@ -4,31 +4,25 @@
 #include <string>
 #include <vector>
 #include <map>
-#include <cstdint>
-#include <fstream>
-#include <sstream>
-#include <iostream>
-#include <map>
-#include <vector>   
-#include <chrono>
-#include <iomanip>
-#include <sqlite3.h>
-#include "util/json.h"
-#include "util/log.h"
-#include "util/time.h"
-#include "util/file.h"
-#include "controller/types.h"
+#include <vector>
 #include <SQLiteCpp/SQLiteCpp.h>
+#include "util/log.h"
 
 class Database {
    public:
-        Database();
-        ~Database();
-        static void open();
-        static int exec_cud(const std::string& sql, const std::vector<std::string>& args = {});
-        static std::vector<std::vector<std::string>> exec_read(const std::string& sql, const std::vector<std::string>& args = {});
+        static Database& getInstance();
+        SQLite::Database& getConnection();
+        
     private:
-        static SQLite::Database db;
+        Database();
+        ~Database() = default;
+
+        Database(const Database&) = delete;
+        Database& operator=(const Database&) = delete;
+
+        void initialize(const std::string& dbPath);
+
+        std::unique_ptr<SQLite::Database> _database;
 };
 
 #endif // DATABASE_H

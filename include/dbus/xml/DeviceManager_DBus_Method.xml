@@ -2,20 +2,20 @@
                       "http://www.freedesktop.org/standards/dbus/1.0/introspect.dtd">
 <node>
     <interface name="com.jibi.DeviceManager.Method">
-        <method name="GetDeviceList">
-            <arg name="deviceList" type="a{ss}" direction="out"/>
+        <method name="GetDeviceIdNameList">
+            <arg name="deviceIdNameList" type="a{ss}" direction="out"/>
         </method>
         <method name="GetDeviceInfo">
-            <arg name="deviceId" type="s" direction="in"/>
+            <arg name="deviceIdOrName" type="s" direction="in"/>
             <arg name="deviceInfoJson" type="s" direction="out"/>
         </method>
-        <method name="SetDevice">
-            <arg name="deviceId" type="s" direction="in"/>
+        <method name="RequestSetDevice">
+            <arg name="deviceIdOrName" type="s" direction="in"/>
             <arg name="setCommandJson" type="s" direction="in"/>
             <arg name="resultCode" type="i" direction="out"/>
         </method>
         <method name="RequestDeviceRemove">
-            <arg name="deviceId" type="s" direction="in"/>
+            <arg name="deviceIdOrName" type="s" direction="in"/>
             <arg name="forceRemove" type="b" direction="in"/>
             <arg name="block" type="b" direction="in"/>
             <arg name="resultCode" type="i" direction="out"/>

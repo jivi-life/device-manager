@@ -31,7 +31,8 @@ public:
 
     void connect();
     void publish(const std::string& topic, const std::string& message, int qos = 1, bool retained = false);
-    std::future<std::string> publishWithResponse(const std::string& topic, json message, int qos = 1, bool retained = false);
+    std::future<std::string> publishWithTransactionResponse(const std::string& topic, json message, int qos = 1, bool retained = false);
+    std::future<std::string> publishWithSetResponse(const std::string& topic, json message, int qos = 1, bool retained = false);
     void registerCallback(const std::string& topic, MqttCallback callback);
     void addDeviceStateCallbackList(const std::string& deviceFriendlyName);
     void removeDeviceStateCallbackList(const std::string& deviceFriendlyName);
@@ -62,6 +63,9 @@ private:
     std::mutex _requestTransactionMutex;
     std::atomic<uint64_t> _requestTransactionId{0};
     std::string generateTransactionId();
+
+    std::future<std::string> addRequestTransaction(const std::string key);
+    void checkRequestTransaction(const std::string& topic, const std::string& message);
     
     void processPublishQueue();
 
