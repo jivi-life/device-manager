@@ -99,13 +99,13 @@ bool ZigbeeController::permitjoinTimerThreadStart(const int32_t& time) {
     std::thread([this, time]() {
         for(int remainTime = time; remainTime > 0; remainTime--) {
             if(_permitjoinTimerThreadRunning) {
-                _dbusSender.EmitZigbeePermitjoinCountdown(remainTime);
+                _dbusSender.EmitZigbeePermitJoinCountdown(remainTime);
                 std::this_thread::sleep_for(std::chrono::seconds(1));
             }else{
                 break;
             }
         }
-        _dbusSender.EmitZigbeePermitjoinCountdown(0);
+        _dbusSender.EmitZigbeePermitJoinCountdown(0);
         _permitjoinTimerThreadRunning = false;
     }).detach();
     return true;
@@ -166,7 +166,7 @@ void ZigbeeController::addNewDevice(const json& deviceJson) {
             deviceInfoJson["deviceName"] = deviceInfoJson["deviceId"]; // 새로운 Device는 Name이 없으므로 friendly_name으로 설정
             _deviceAddCallback(deviceId);
             // Device 추가 이벤트 발송
-        _dbusSender.EmitNewDeviceAdded(deviceInfoJson.dump());
+            _dbusSender.EmitDeviceAdded(deviceInfoJson.dump());
         }
     }
 }
@@ -208,7 +208,7 @@ void ZigbeeController::mqttOnDeviceState(const std::string& topic, const std::st
     ZigbeeDevice* device = getDevice(deviceId);
     if(device != nullptr) {
         device->updateState(message);
-        _dbusSender.EmitDeviceState(deviceId, message);
+        _dbusSender.EmitDeviceStateNotify(deviceId, message);
     }
 }
 
@@ -224,12 +224,15 @@ void ZigbeeController::mqttOnEvent(const std::string& topic, const std::string& 
         std::string deviceId = mqttPayload["data"]["friendly_name"].get<std::string>();
         deviceRemoved(deviceId);
     }else if (mqttPayload["type"] == "device_joined") {
-        // TODO : event 에서는 friendly_name, ieee_address 정보만 수신 되는데. 여기서 처리가 필요할까?
-        
+        // {"data":{"friendly_name":"0xa4c138adf3375fc3","ieee_address":"0xa4c138adf3375fc3"},"type":"device_joined"}
+        // TEST("Device joined: %s", message.c_str());
     }else if (mqttPayload["type"] == "device_interview") {
-        
+        // {"data":{"friendly_name":"0xa4c138adf3375fc3","ieee_address":"0xa4c138adf3375fc3","status":"started"},"type":"device_interview"}
+        // status 가 "successful" 이면 supported, definition 정보가 추가되어서 옴.
+        // TEST("Device interview: %s", message.c_str());
     }else if (mqttPayload["type"] == "device_announce") {
-        
+        // {"data":{"friendly_name":"0xa4c138adf3375fc3","ieee_address":"0xa4c138adf3375fc3"},"type":"device_announce"}
+        // TEST("Device announce: %s", message.c_str());
     }
 }
 
@@ -239,9 +242,9 @@ void ZigbeeController::mqttOnState(const std::string& topic, const std::string& 
     json mqttPayload = json::parse(message);
     std::string state = mqttPayload["state"].get<std::string>();
     if(state == "online") {
-        _dbusSender.EmitZigbeeState(true);
+        _dbusSender.EmitZigbeeStateChanged(true);
     }else if(state == "offline") {
-        _dbusSender.EmitZigbeeState(false);
+        _dbusSender.EmitZigbeeStateChanged(false);
     }
 }
 

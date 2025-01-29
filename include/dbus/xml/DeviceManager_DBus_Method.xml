@@ -2,14 +2,14 @@
                       "http://www.freedesktop.org/standards/dbus/1.0/introspect.dtd">
 <node>
     <interface name="com.jibi.DeviceManager.Method">
-        <method name="GetDeviceList">
-            <arg name="deviceList" type="a{ss}" direction="out"/>
+        <method name="GetDeviceIdNameList">
+            <arg name="deviceIdNameList" type="a{ss}" direction="out"/>
         </method>
         <method name="GetDeviceInfo">
             <arg name="deviceId" type="s" direction="in"/>
             <arg name="deviceInfoJson" type="s" direction="out"/>
         </method>
-        <method name="SetDevice">
+        <method name="RequestSetDevice">
             <arg name="deviceId" type="s" direction="in"/>
             <arg name="setCommandJson" type="s" direction="in"/>
             <arg name="resultCode" type="i" direction="out"/>

@@ -4,13 +4,13 @@ DBusReceiver::DBusReceiver(sdbus::IObject& object, DeviceManager* deviceManager)
 {
     registerAdaptor(); // D-Bus 어댑터 등록
 }
-std::map<std::string, std::string> DBusReceiver::GetDeviceList() {
+std::map<std::string, std::string> DBusReceiver::GetDeviceIdNameList() {
     return _deviceManager->getDeviceIdNameMap();
 }
 std::string DBusReceiver::GetDeviceInfo(const std::string& deviceId) {
     return _deviceManager->getDeviceInfoJson(deviceId).dump();
 }
-int32_t DBusReceiver::SetDevice(const std::string& deviceId, const std::string& requestJson) {
+int32_t DBusReceiver::RequestSetDevice(const std::string& deviceId, const std::string& requestJson) {
     return _deviceManager->setDevice(deviceId, requestJson);
 }
 int32_t DBusReceiver::RequestDeviceRemove(const std::string& deviceId, const bool& forceRemove, const bool& block) {

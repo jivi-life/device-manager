@@ -6,7 +6,7 @@
 
 class DBusSender : public com::jibi::DeviceManager::Signal_adaptor {
 public:
-    // 초기화
+    // 초기화 및 인스턴스 접근
     static void initialize(sdbus::IObject& object);
     static DBusSender& getInstance();
     
@@ -16,19 +16,22 @@ public:
     DBusSender(DBusSender&&) = delete;
     DBusSender& operator=(DBusSender&&) = delete;
     
-    void EmitNewDeviceAdded(const std::string& deviceInfoJson);
+    void EmitDeviceAdded(const std::string& deviceInfoJson);
+    void EmitDeviceInfoUpdated(const std::string& deviceInfoJson);
     void EmitDeviceRemoved(const std::string& deviceId);
     void EmitDeviceRenamed(const std::string& deviceId, const std::string& deviceName);
-    void EmitDeviceState(const std::string& deviceId, const std::string& deviceStateJson);
+    void EmitDeviceStateNotify(const std::string& deviceId, const std::string& deviceStateJson);
     void EmitDeviceStateChanged(const std::string& deviceId, const std::string& deviceStateJson);
-    void EmitZigbeePermitjoinCountdown(const int32_t& permitjoinCountdownSec);
-    void EmitMatterPermitjoinCountdown(const int32_t& permitjoinCountdownSec);
-    void EmitZigbeeState(const bool& state);
-    void EmitMatterState(const bool& state);
+    void EmitZigbeePermitJoinCountdown(const int32_t& permitJoinCountdownSec);
+    void EmitMatterPermitJoinCountdown(const int32_t& permitJoinCountdownSec);
+    void EmitZigbeeStateChanged(const bool& state);
+    void EmitMatterStateChanged(const bool& state);
 
 private:
-    DBusSender(sdbus::IObject& object);
-    static DBusSender* _instance;
+    explicit DBusSender(sdbus::IObject& object);
+    ~DBusSender() = default;
+
+    static sdbus::IObject* _object;
     static bool _isInitialized;
 };
 

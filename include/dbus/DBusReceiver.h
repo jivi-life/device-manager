@@ -15,9 +15,9 @@ public:
     DBusReceiver(sdbus::IObject& object, DeviceManager* deviceManager);
 private:
     // D-Bus 메서드 구현
-    std::map<std::string, std::string> GetDeviceList() override;
+    std::map<std::string, std::string> GetDeviceIdNameList() override;
     std::string GetDeviceInfo(const std::string& deviceId) override;
-    int32_t SetDevice(const std::string& deviceId, const std::string& requestJson) override;
+    int32_t RequestSetDevice(const std::string& deviceId, const std::string& requestJson) override;
     int32_t RequestDeviceRemove(const std::string& deviceId, const bool& forceRemove, const bool& block) override;
     int32_t RequestSetDeviceName(const std::string& deviceId, const std::string& deviceName) override;
     int32_t RequestZigbeePermitJoin(const int32_t& time) override;
