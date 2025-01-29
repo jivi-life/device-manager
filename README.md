@@ -13,29 +13,39 @@ DeviceManager는 Zigbee, Matter Device를 관리, 제어하는 프로그램입�
 ## 설치 필요 외부 동적 라이브러리
 - [sdbus](https://github.com/Kistler-Group/sdbus-cpp)
 - [paho-mqtt](https://github.com/eclipse/paho.mqtt.cpp)
+- [SQLiteCpp](https://github.com/SRombauts/SQLiteCpp)
 
+## 프로그램 구동 시 주의사항
+- `jibi.db3` 파일을 실행할 `DeviceManager` 프로그램과 같은 디렉토리에 위치해야 합니다.
 
-## 2024.01.26
-- Zigbee 제어 DBus Interface 구현.
+## 2024.01.29
+- Zigbee 제어 DBus Interface 가이드
   - DBus info
     - Service: `com.jibi.DeviceManager`
-    - Interface: `com.jibi.DeviceManager.Method`
+    - Method Interface: `com.jibi.DeviceManager.Method`
+    - Signal Interface: `com.jibi.DeviceManager.Signal`
     - Object: `/com/jibi/DeviceManager`
-    - Method: `GetDeviceList`, `GetDeviceInfo`, `SetDevice`, `RequestDeviceRemove`, `RequestSetDeviceName`, `RequestZigbeePermitJoin`, `RequestZigbeePermitJoinStop`, `RequestMatterPermitJoin`, `RequestMatterPermitJoinStop`
-    - Signal: `NewDeviceAdded`, `DeviceRemoved`, `DeviceRenamed`, `DeviceState`, `DeviceStateChanged`, `ZigbeePermitjoinCountdown`, `MatterPermitjoinCountdown`, `ZigbeeState`, `MatterState`
+    - Method: `GetDeviceIdNameList`, `GetDeviceInfo`, `RequestSetDevice`, `RequestDeviceRemove`, `RequestSetDeviceName`, `RequestZigbeePermitJoin`, `RequestZigbeePermitJoinStop`, `RequestMatterPermitJoin`, `RequestMatterPermitJoinStop`
+    - Signal: `DeviceAdded`, `DeviceInfoUpdated`, `DeviceRemoved`, `DeviceRenamed`, `DeviceStateNotify`, `DeviceStateChanged`, `ZigbeePermitJoinCountdown`, `MatterPermitJoinCountdown`, `ZigbeeStateChanged`, `MatterStateChanged`
   - DBus 테스트 커멘드
-    - Get Device list
-      - `dbus-send --session --print-reply --dest=com.jibi.DeviceManager /com/jibi/DeviceManager com.jibi.DeviceManager.Method.GetDeviceList`
+    - Get Device ID and Name list
+      - `dbus-send --session --print-reply --dest=com.jibi.DeviceManager /com/jibi/DeviceManager com.jibi.DeviceManager.Method.GetDeviceIdNameList`
     - Get Device info
       - `dbus-send --session --print-reply --dest=com.jibi.DeviceManager /com/jibi/DeviceManager com.jibi.DeviceManager.Method.GetDeviceInfo string:"0x70b3d52b600bd4fa"`
-    - Set Device
-      - `dbus-send --session --print-reply --dest=com.jibi.DeviceManager /com/jibi/DeviceManager com.jibi.DeviceManager.Method.SetDevice string:"0x70b3d52b600bd4fa" string:'{"state":"ON"}'`
+    - Request Set Device name
+      - `dbus-send --session --print-reply --dest=com.jibi.DeviceManager /com/jibi/DeviceManager com.jibi.DeviceManager.Method.RequestSetDeviceName string:"0x70b3d52b600bd4fa" string:"가습기 콘센트"`
+      - `dbus-send --session --print-reply --dest=com.jibi.DeviceManager /com/jibi/DeviceManager com.jibi.DeviceManager.Method.RequestSetDeviceName string:"0xa4c138adf3375fc3" string:"거실조명"`
+    - Request Set Device
+      - `dbus-send --session --print-reply --dest=com.jibi.DeviceManager /com/jibi/DeviceManager com.jibi.DeviceManager.Method.RequestSetDevice string:"0x70b3d52b600bd4fa" string:'{"state":"ON"}'`
+      - `dbus-send --session --print-reply --dest=com.jibi.DeviceManager /com/jibi/DeviceManager com.jibi.DeviceManager.Method.RequestSetDevice string:"거실조명" string:'{"state":"ON", "brightness": 180}'`
     - Request Device remove
       - `dbus-send --session --print-reply --dest=com.jibi.DeviceManager /com/jibi/DeviceManager com.jibi.DeviceManager.Method.RequestDeviceRemove string:"0x70b3d52b600bd4fa" boolean:false boolean:false`
-    - Request Set Device name
-      - `dbus-send --session --print-reply --dest=com.jibi.DeviceManager /com/jibi/DeviceManager com.jibi.DeviceManager.Method.RequestSetDeviceName string:"0x70b3d52b600bd4fa" string:"New Name"`
     - Request Zigbee Permit join
       - `dbus-send --session --print-reply --dest=com.jibi.DeviceManager /com/jibi/DeviceManager com.jibi.DeviceManager.Method.RequestZigbeePermitJoin int32:10`
     - Request Zigbee Permit join stop
       - `dbus-send --session --print-reply --dest=com.jibi.DeviceManager /com/jibi/DeviceManager com.jibi.DeviceManager.Method.RequestZigbeePermitJoinStop`
+    - Request Matter Permit join
+      - `dbus-send --session --print-reply --dest=com.jibi.DeviceManager /com/jibi/DeviceManager com.jibi.DeviceManager.Method.RequestMatterPermitJoin int32:10`
+    - Request Matter Permit join stop
+      - `dbus-send --session --print-reply --dest=com.jibi.DeviceManager /com/jibi/DeviceManager com.jibi.DeviceManager.Method.RequestMatterPermitJoinStop`
     
