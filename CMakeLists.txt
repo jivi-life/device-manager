@@ -27,8 +27,9 @@ add_executable(devicemanager ${SOURCES})
 # sdbus-c++, sqlite3, SQLiteCpp 라이브러리 찾기
 find_package(sdbus-c++ REQUIRED)
 find_package(SQLite3 REQUIRED)
-find_package(SQLiteCpp REQUIRED)
+# find_package(SQLiteCpp REQUIRED)
+add_subdirectory(include/SQLiteCpp)
 find_package(PahoMqttCpp REQUIRED)
 
 # sdbus-c++, sqlite3, SQLiteCpp 동적 링크
-target_link_libraries(devicemanager PRIVATE sdbus-c++ SQLite::SQLite3 SQLiteCpp PahoMqttCpp::paho-mqttpp3)
+target_link_libraries(devicemanager PRIVATE sdbus-c++ SQLite::SQLite3 SQLiteCpp PahoMqttCpp::paho-mqttpp3 sqlite3)
