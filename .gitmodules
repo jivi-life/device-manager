@@ -1,4 +1,3 @@
 [submodule "include/SQLiteCpp"]
 	path = include/SQLiteCpp
 	url = https://github.com/SRombauts/SQLiteCpp.git
-	branch = 3.3.2
