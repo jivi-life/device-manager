@@ -88,7 +88,7 @@ void MqttAdapter::processPublishQueue() {
             if (result) {
                 LOG("Message published to topic %s: %s", topic.c_str(), message.c_str());
             } else {
-                ERROR("Failed to publish message to topic %s: %s, error: %s", topic.c_str(), message.c_str(), token->get_error_message().c_str());
+                ERROR("Failed to publish message to topic %s: %s, error: %s", topic.c_str(), message.c_str(), token->get_message()->get_payload_str().c_str());
             }
         } catch (const mqtt::exception& e) {
             ERROR("Error publishing message: %s", e.what());

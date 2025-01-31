@@ -12,8 +12,11 @@ DeviceManager는 Zigbee, Matter Device를 관리, 제어하는 프로그램입�
 
 ## 설치 필요 외부 동적 라이브러리
 - [sdbus](https://github.com/Kistler-Group/sdbus-cpp)
-- [paho-mqtt](https://github.com/eclipse/paho.mqtt.cpp)
-- [SQLiteCpp](https://github.com/SRombauts/SQLiteCpp)
+- [paho-mqtt_1.3.x](https://github.com/eclipse-paho/paho.mqtt.cpp/tree/v1.3.x)
+
+## 설치 불필요 내부 정적 라이브러리 또는 파일
+- [SQLiteCpp](https://github.com/SRombauts/SQLiteCpp) : Submodule로 포함되어 있습니다. sqlite3도 포함되어 있습니다.
+- [nlohmann/json](https://github.com/nlohmann/json) : 헤더파일 자체로 포함되어 있습니다.
 
 ## 프로그램 구동 시 주의사항
 - `jibi.db3` 파일을 실행할 `DeviceManager` 프로그램과 같은 디렉토리에 위치해야 합니다.
