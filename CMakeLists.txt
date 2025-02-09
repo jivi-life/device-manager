@@ -24,7 +24,7 @@ set(SOURCES
 # Add the headers to the project
 add_executable(devicemanager ${SOURCES})
 
-add_subdirectory(${CMAKE_SOURCE_DIR}/include/third_party/SQLiteCpp)
+add_subdirectory(${CMAKE_SOURCE_DIR}/third_party/SQLiteCpp)
 
 # 라이브러리 찾기
 find_package(sdbus-c++ REQUIRED)
