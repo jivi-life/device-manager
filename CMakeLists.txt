@@ -9,12 +9,12 @@ include_directories(${CMAKE_SOURCE_DIR}/include)
 
 # Specify the source files
 set(SOURCES
-    main.cpp
+    src/main.cpp
+    src/DeviceManager.cpp
     src/dbus/DBusSender.cpp
     src/dbus/DBusReceiver.cpp
     src/adapter/MqttAdapter.cpp
     src/controller/ZigbeeController.cpp
-    src/controller/DeviceManager.cpp
     src/controller/device/ZigbeeDevice.cpp
     src/controller/device/ZigbeeExposesHandler.cpp
     src/controller/database/Database.cpp

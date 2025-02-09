@@ -8,7 +8,7 @@
 #include "util/log.h"
 #include "util/json.h"
 #include "dbus/dbus.h"
-#include "controller/DeviceManager.h"
+#include "DeviceManager.h"
 class DBusReceiver : public com::jibi::DeviceManager::Method_adaptor
 {
 public:

@@ -4,7 +4,7 @@
 #include <csignal>
 #include "util/log.h"
 #include "adapter/MqttAdapter.h"
-#include "controller/DeviceManager.h"
+#include "DeviceManager.h"
 // FOR TEST : 시그널 핸들러 설정
 std::atomic<bool> g_running{true};  
 void signalHandler(int signal) {

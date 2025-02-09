@@ -1,4 +1,4 @@
-#include "controller/DeviceManager.h"
+#include "DeviceManager.h"
 
 DeviceManager::DeviceManager() {
 }
