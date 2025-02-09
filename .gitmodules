@@ -1,3 +1,7 @@
-[submodule "include/SQLiteCpp"]
-	path = include/SQLiteCpp
+[submodule "include/third_party/SQLiteCpp"]
+	path = include/third_party/SQLiteCpp
 	url = https://github.com/SRombauts/SQLiteCpp.git
+[submodule "include/third_party/connectedhomeip"]
+	path = include/third_party/connectedhomeip
+	url = https://github.com/project-chip/connectedhomeip.git
+	branch = v1.4-branch
