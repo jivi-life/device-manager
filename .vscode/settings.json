@@ -75,14 +75,17 @@
         "unordered_set": "cpp",
         "list": "cpp",
         "*.conf": "bitbake",
-        "*.inc": "bitbake"
+        "*.inc": "bitbake",
+        "strstream": "cpp",
+        "cfenv": "cpp",
+        "complex": "cpp",
+        "netfwd": "cpp",
+        "regex": "cpp",
+        "source_location": "cpp",
+        "scoped_allocator": "cpp",
+        "shared_mutex": "cpp"
     },
-    "python.autoComplete.extraPaths": [
-        "${workspaceFolder}/sources/poky/bitbake/lib",
-        "${workspaceFolder}/sources/poky/meta/lib"
-    ],
-    "python.analysis.extraPaths": [
-        "${workspaceFolder}/sources/poky/bitbake/lib",
-        "${workspaceFolder}/sources/poky/meta/lib"
-    ]
+    "files.watcherExclude": {
+        "**/third_party/**": true
+    }
 }
