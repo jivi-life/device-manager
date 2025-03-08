@@ -22,6 +22,15 @@ DeviceManager는 Zigbee, Matter Device를 관리, 제어하는 프로그램입�
 - `jibi.db3` 파일을 실행할 `DeviceManager` 프로그램과 같은 디렉토리에 위치해야 합니다.
 - 최초 clone 후 Submodule로 포함되어있는 SQLiteCpp 소스를 가져오기 위해 `git submodule update --init --recursive` 명령어를 수행해야 합니다.
 
+## build 방법
+```
+$ mkdir build && sudo cp jibi.db3 /build   // build 폴더 생성, db 파일 복사
+$ cd build  // build 안으로 이동
+$ cmake ..  // 상위폴더의 CMakeLists.txt를 읽어 makefile 생성
+$ make      // 컴파일하여 실행가능파일 생성
+$ make install  // 실행파일 설치
+```
+
 ## 2024.01.29
 - Zigbee 제어 DBus Interface 가이드
   - DBus info
