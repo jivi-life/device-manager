@@ -8,20 +8,6 @@
 - cmake
 - pkg-config
 - libsystemd-dev
-- sdbus-cpp from https://github.com/Kistler-Group/sdbus-cpp.git
-- sqlite3
-- libsqlite3-dev
-- sqlitecpp from https://github.com/SRombauts/SQLiteCpp.git
-  - `git clone https://github.com/SRombauts/SQLiteCpp.git`
-  - `mkdir build && cd build && cmake .. && make`
-  - `sudo make install`
-
-## 부가 패키지 설치
-
-
-## 프로젝트 빌드 및 실행 방법
-- `mkdir build && cd build && cmake .. && make`
-- `./DeviceManager`
 
 ## 문제 해결
 - DeviceManager 빌드 시 sdbus-cpp 가 없다고 할 때 

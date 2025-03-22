@@ -10,25 +10,28 @@ DeviceManager는 Zigbee, Matter Device를 관리, 제어하는 프로그램입�
 3. Zigbee Device와 Matter Device를 통합하여 제어합니다.
 
 
-## 설치 필요 외부 동적 라이브러리
+## 사용 라이브러리
+### Shared libraries
 - [sdbus](https://github.com/Kistler-Group/sdbus-cpp)
 - [paho-mqtt_1.3.x](https://github.com/eclipse-paho/paho.mqtt.cpp/tree/v1.3.x)
 
-## 설치 불필요 내부 정적 라이브러리 또는 파일
-- [SQLiteCpp](https://github.com/SRombauts/SQLiteCpp) : Submodule로 포함되어 있습니다. sqlite3도 포함되어 있습니다.
+### Static libraries
+- [SQLiteCpp](https://github.com/SRombauts/SQLiteCpp) : sqlite3도 포함되어 있습니다.
 - [nlohmann/json](https://github.com/nlohmann/json) : 헤더파일 자체로 포함되어 있습니다.
 
-## 프로그램 구동 시 주의사항
-- `jibi.db3` 파일을 실행할 `DeviceManager` 프로그램과 같은 디렉토리에 위치해야 합니다.
-- 최초 clone 후 Submodule로 포함되어있는 SQLiteCpp 소스를 가져오기 위해 `git submodule update --init --recursive` 명령어를 수행해야 합니다.
-
-## build 방법
+## build, 실행 방법
+각 스크립트 확인해서 무슨 명령 하는지 확인 가능.
+1) **setup**: 필요 pkg 확인, submodule init
 ```
-$ mkdir build && sudo cp jibi.db3 /build   // build 폴더 생성, db 파일 복사
-$ cd build  // build 안으로 이동
-$ cmake ..  // 상위폴더의 CMakeLists.txt를 읽어 makefile 생성
-$ make      // 컴파일하여 실행가능파일 생성
-$ make install  // 실행파일 설치
+./scripts/setup.sh
+```
+2) **build**: gn, ninja 사용하여 빌드. 임의의 빌드 경로 입력 가능. 미입력시 out/dev 사용.
+```
+./scripts/build.sh
+```
+3) **run**: db파일 복사 후 실행. 임의의 빌드 경로 입력 가능. 미입력시 out/dev 사용.
+```
+./scripts/run.sh
 ```
 
 ## 2024.01.29

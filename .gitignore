@@ -1,4 +1,2 @@
-build/
 .vscode/
-Note.txt
-test.json
+out/

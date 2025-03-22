@@ -11,7 +11,7 @@
   - 컨테이너 명을 우클릭하여 `Attach Visual Studio Code`를 선택하면 새 창이 열리며 컨테이너 내부로 연결됨
 ## 컨테이너 내부에서
   - /workspace 폴더 open
-  - `mkdir build && cd build && cmake .. && cmake --build . && ./DeviceManager`
+  ~~- `mkdir build && cd build && cmake .. && cmake --build . && ./DeviceManager`~~
 
 
 

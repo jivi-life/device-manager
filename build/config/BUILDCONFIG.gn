@@ -1,0 +1,7 @@
+if (host_os == "mac") {
+  set_default_toolchain("//build/toolchain/mac:x64_mac")
+} else if (host_os == "linux") {
+  set_default_toolchain("//build/toolchain/linux:x64_linux")
+} else {
+  assert(false, "Unsupported host_os: $host_os")
+}
