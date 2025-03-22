@@ -34,7 +34,7 @@ DeviceManager는 Zigbee, Matter Device를 관리, 제어하는 프로그램입�
 ./scripts/run.sh
 ```
 
-## 2024.01.29
+## 2025.01.29
 - Zigbee 제어 DBus Interface 가이드
   - DBus info
     - Service: `com.jibi.DeviceManager`
