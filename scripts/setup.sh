@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 set -e
+# 프로젝트 root 디렉토리 경로
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && cd .. && pwd)"
 
 echo "🔧 Starting dependency setup..."
 
@@ -33,7 +35,7 @@ git submodule update --init --recursive
 # Check if sdbus-cpp is installed
 if ! pkg-config --exists sdbus-c++; then
     echo "🚀 Building and installing sdbus-cpp..."
-    pushd third_party/sdbus-cpp > /dev/null
+    pushd "$ROOT_DIR/third_party/sdbus-cpp" > /dev/null
     mkdir -p build && cd build
     cmake .. -DCMAKE_BUILD_TYPE=Release
     cmake --build .
@@ -46,7 +48,7 @@ fi
 # Check if paho-mqtt-cpp is installed
 if ! ldconfig -p | grep -q libpaho-mqttpp3; then
     echo "📡 Building and installing paho-mqtt-cpp..."
-    pushd third_party/paho-mqtt-cpp > /dev/null
+    pushd "$ROOT_DIR/third_party/paho-mqtt-cpp" > /dev/null
     cmake -Bbuild -H. -DPAHO_WITH_MQTT_C=ON -DPAHO_BUILD_EXAMPLES=ON
     sudo cmake --build build/ --target install
     popd > /dev/null

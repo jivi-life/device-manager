@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 set -e
+# 프로젝트 root 디렉토리 경로
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && cd .. && pwd)"
 
 OUT_DIR="${1:-out/dev}"
 
-# 프로젝트 root 디렉토리 경로
-ROOT_DIR="$(cd "$(dirname "$(dirname "${BASH_SOURCE[0]}")")" && pwd)"
 BIN_DIR="$ROOT_DIR/$OUT_DIR/obj/bin"
 DB_FILE="jibi.db3"
 
