@@ -1,2 +1,6 @@
 .vscode/
 out/
+build/
+Note.txt
+test.json
+.specstory/
