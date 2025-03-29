@@ -4,25 +4,24 @@
 #include <string>
 #include <vector>
 #include <map>
-#include <vector>
-#include <SQLiteCpp/SQLiteCpp.h>
+#include <sqlite3.h>
 #include "util/log.h"
 
 class Database {
    public:
         static Database& getInstance();
-        SQLite::Database& getConnection();
+        sqlite3* getConnection();
         
     private:
         Database();
-        ~Database() = default;
+        ~Database();
 
         Database(const Database&) = delete;
         Database& operator=(const Database&) = delete;
 
         void initialize(const std::string& dbPath);
 
-        std::unique_ptr<SQLite::Database> _database;
+        sqlite3* _database;
 };
 
 #endif // DATABASE_H

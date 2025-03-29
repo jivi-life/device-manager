@@ -1,20 +1,14 @@
-#ifndef DBUSSENDER_H
-#define DBUSSENDER_H
+#pragma once
 
-#include "dbus/DBus_Signal_adapter.h"
+#include <gio/gio.h>
+#include "dbus/gdbus-codegen-signal.h"
+#include <string>
 #include "util/log.h"
 
-class DBusSender : public com::jibi::DeviceManager::Signal_adaptor {
+class DBusSender {
 public:
-    // 초기화 및 인스턴스 접근
-    static void initialize(sdbus::IObject& object);
     static DBusSender& getInstance();
-    
-    // 싱글톤 패턴을 위한 복사/이동 생성자와 대입 연산자 삭제
-    DBusSender(const DBusSender&) = delete;
-    DBusSender& operator=(const DBusSender&) = delete;
-    DBusSender(DBusSender&&) = delete;
-    DBusSender& operator=(DBusSender&&) = delete;
+    bool initialize(GDBusConnection* connection, const char* object_path);
     
     void EmitDeviceAdded(const std::string& deviceInfoJson);
     void EmitDeviceInfoUpdated(const std::string& deviceInfoJson);
@@ -28,11 +22,11 @@ public:
     void EmitMatterStateChanged(const bool& state);
 
 private:
-    explicit DBusSender(sdbus::IObject& object);
-    ~DBusSender() = default;
+    DBusSender();
+    ~DBusSender();
+    DBusSender(const DBusSender&);
+    DBusSender& operator=(const DBusSender&);
 
-    static sdbus::IObject* _object;
-    static bool _isInitialized;
+    DeviceManagerSignal* _skeleton;
+    bool _initialized;
 };
-
-#endif // DBUSSENDER_H

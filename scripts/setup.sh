@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 set -e
 # 프로젝트 root 디렉토리 경로
-ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && cd .. && pwd)"
+SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+ROOT_DIR="$(cd $SCRIPT_DIR && cd .. && pwd)"
 
 echo "🔧 Starting dependency setup..."
 
@@ -32,18 +33,21 @@ done
 echo "📦 Initializing submodules..."
 git submodule update --init --recursive
 
-# Check if sdbus-cpp is installed
-if ! pkg-config --exists sdbus-c++; then
-    echo "🚀 Building and installing sdbus-cpp..."
-    pushd "$ROOT_DIR/third_party/sdbus-cpp" > /dev/null
-    mkdir -p build && cd build
-    cmake .. -DCMAKE_BUILD_TYPE=Release
-    cmake --build .
-    sudo cmake --build . --target install
-    popd > /dev/null
-else
-    echo "✅ sdbus-cpp is already installed."
-fi
+# Check pkg-config packages
+for pkg in glib-2.0 gio-2.0 gobject-2.0; do
+    if pkg-config --exists "$pkg"; then
+        echo "[✅] pkg-config: $pkg found"
+    else
+        echo "[❌] pkg-config: $pkg not found"
+        echo "    💡 Please install development package:"
+        if [[ "$OS" == "Darwin" ]]; then
+            echo "    → brew install glib"
+        else
+            echo "    → sudo apt install libglib2.0-dev"
+        fi
+        exit 1
+    fi
+done
 
 # Check if paho-mqtt-cpp is installed
 if ! ldconfig -p | grep -q libpaho-mqttpp3; then

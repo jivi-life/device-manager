@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 set -e
 # 프로젝트 root 디렉토리 경로
-ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && cd .. && pwd)"
+SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+ROOT_DIR="$(cd $SCRIPT_DIR && cd .. && pwd)"
 
 OUT_DIR="${1:-out/dev}"
 

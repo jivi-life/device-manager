@@ -1,7 +1,7 @@
-#ifndef DBUS_RECEIVER_H
-#define DBUS_RECEIVER_H
+#pragma once
 
-#include "dbus/DBus_Method_adapter.h"
+#include <gio/gio.h>
+#include "dbus/gdbus-codegen-method.h"
 #include <vector>
 #include <string>
 #include <iostream>
@@ -9,23 +9,64 @@
 #include "util/json.h"
 #include "dbus/dbus.h"
 #include "DeviceManager.h"
-class DBusReceiver : public com::jibi::DeviceManager::Method_adaptor
+class DBusReceiver
 {
 public:
-    DBusReceiver(sdbus::IObject& object, DeviceManager* deviceManager);
+    explicit DBusReceiver(GDBusConnection* connection, DeviceManager* deviceManager);
+    ~DBusReceiver();
+
+    bool init();
+    void stop();
+
 private:
-    // D-Bus 메서드 구현
-    std::map<std::string, std::string> GetDeviceIdNameList() override;
-    std::string GetDeviceInfo(const std::string& deviceIdOrName) override;
-    int32_t RequestSetDevice(const std::string& deviceIdOrName, const std::string& requestJson) override;
-    int32_t RequestDeviceRemove(const std::string& deviceIdOrName, const bool& forceRemove, const bool& block) override;
-    int32_t RequestSetDeviceName(const std::string& deviceId, const std::string& deviceName) override;
-    int32_t RequestZigbeePermitJoin(const int32_t& time) override;
-    int32_t RequestZigbeePermitJoinStop() override;
-    int32_t RequestMatterPermitJoin(const int32_t& time) override;
-    int32_t RequestMatterPermitJoinStop() override;
-
+    GDBusConnection* _connection;
+    DeviceManagerMethod* _skeleton;
+    guint _registration_id;
     DeviceManager* _deviceManager;
-};
 
-#endif // DBUS_RECEIVER_H
+    static gboolean handle_get_device_id_name_list(DeviceManagerMethod* object,
+                                                   GDBusMethodInvocation* invocation,
+                                                   gpointer user_data);
+
+    static gboolean handle_get_device_info(DeviceManagerMethod* object,
+                                           GDBusMethodInvocation* invocation,
+                                           const gchar* deviceIdOrName,
+                                           gpointer user_data);
+
+    static gboolean handle_request_device_remove(DeviceManagerMethod* object,
+                                                 GDBusMethodInvocation* invocation,
+                                                 const gchar* deviceIdOrName,
+                                                 gboolean forceRemove,
+                                                 gboolean block,
+                                                 gpointer user_data);
+
+    static gboolean handle_request_set_device(DeviceManagerMethod* object,
+                                      GDBusMethodInvocation* invocation,
+                                      const gchar* deviceIdOrName,
+                                      const gchar* setCommandJson,
+                                      gpointer user_data);
+
+    static gboolean handle_request_set_device_name(DeviceManagerMethod* object,
+                                                   GDBusMethodInvocation* invocation,
+                                                   const gchar* deviceId,
+                                                   const gchar* deviceName,
+                                                   gpointer user_data);
+                                                   
+    static gboolean handle_request_zigbee_permit_join(DeviceManagerMethod* object,
+                                                       GDBusMethodInvocation* invocation,
+                                                       gint time,
+                                                       gpointer user_data);
+
+    static gboolean handle_request_zigbee_permit_join_stop(DeviceManagerMethod* object,
+                                                            GDBusMethodInvocation* invocation,
+                                                            gpointer user_data);
+
+    static gboolean handle_request_matter_permit_join(DeviceManagerMethod* object,
+                                                      GDBusMethodInvocation* invocation,
+                                                      gint time,
+                                                      gpointer user_data);
+                                                      
+    static gboolean handle_request_matter_permit_join_stop(DeviceManagerMethod* object,
+                                                            GDBusMethodInvocation* invocation,
+                                                            gpointer user_data);
+};

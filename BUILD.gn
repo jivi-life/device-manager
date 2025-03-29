@@ -1,14 +1,13 @@
-
 executable("devicemanager") {
   cflags_cc = [ "-std=c++20" ]
 
   sources = [
     "src/main.cpp",
+    "src/DeviceManager.cpp",
     "src/dbus/DBusSender.cpp",
     "src/dbus/DBusReceiver.cpp",
     "src/adapter/MqttAdapter.cpp",
     "src/controller/ZigbeeController.cpp",
-    "src/controller/DeviceManager.cpp",
     "src/controller/device/ZigbeeDevice.cpp",
     "src/controller/device/ZigbeeExposesHandler.cpp",
     "src/controller/database/Database.cpp",
@@ -19,13 +18,20 @@ executable("devicemanager") {
     "//src/include",
   ]
   
+  configs = [
+    "//build/third_party/gdbus:glib_config",
+  ]
+
   deps = [
-    "//build/third_party/sqlitecpp",
+    "//build/third_party/gdbus",
   ]
 
   libs = [
-    "sdbus-c++",
     "paho-mqttpp3",
     "paho-mqtt3as",
+    "sqlite3",
+    "gio-2.0",
+    "glib-2.0",
+    "gobject-2.0",
   ]
 }
