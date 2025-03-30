@@ -17,7 +17,7 @@ static_library("gdbus") {
         "//src/include/dbus/gdbus-codegen-signal.h",
     ]
 
-    configs = [ ":glib_config" ]
+    configs += [ ":glib_config" ]
 
     libs = [
         "gio-2.0",

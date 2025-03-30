@@ -6,6 +6,9 @@ ROOT_DIR="$(cd $SCRIPT_DIR && cd .. && pwd)"
 
 OUT_DIR="${1:-out/dev}"
 
+# connectedhomeip activate.sh
+source $ROOT_DIR/third_party/connectedhomeip/scripts/activate.sh
+
 echo "🏗️ Generating build config for $OUT_DIR"
 gn gen "$ROOT_DIR/$OUT_DIR"
 
