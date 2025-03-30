@@ -1,9 +1,6 @@
 [submodule "third_party/paho-mqtt-cpp"]
 	path = third_party/paho-mqtt-cpp
 	url = https://github.com/eclipse-paho/paho.mqtt.cpp.git
-[submodule "third_party/pigweed"]
-	path = third_party/pigweed
-	url = https://github.com/google/pigweed.git
 [submodule "third_party/connectedhomeip"]
 	path = third_party/connectedhomeip
 	url = https://github.com/project-chip/connectedhomeip.git
