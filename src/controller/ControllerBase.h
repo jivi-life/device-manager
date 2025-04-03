@@ -4,7 +4,7 @@
 #include <string>
 #include <functional>
 #include "dbus/dbus_defs.h"
-#include "controller/device/Device.h"
+#include "controller/device/DeviceBase.h"
 
 class Controller {
 public:

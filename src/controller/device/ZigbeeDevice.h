@@ -7,7 +7,7 @@
 #include <map>
 #include <optional>
 #include <chrono>
-#include "controller/device/Device.h"
+#include "controller/device/DeviceBase.h"
 #include "controller/device/zigbee_defs.h"
 #include "controller/device/ZigbeeExposesHandler.h"
 #include "mqtt/MqttAdapter.h"

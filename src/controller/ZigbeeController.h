@@ -9,7 +9,7 @@
 #include "mqtt/MqttAdapter.h"
 #include "dbus/DBusSender.h"
 #include "dbus/dbus_defs.h"
-#include "controller/Controller.h"
+#include "controller/ControllerBase.h"
 
 class ZigbeeController : public Controller {
 public:

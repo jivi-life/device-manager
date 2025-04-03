@@ -4,7 +4,7 @@
 #include <map>
 #include "dbus/DBusSender.h"
 #include "dbus/dbus_defs.h"
-#include "controller/Controller.h"
+#include "controller/ControllerBase.h"
 #include "util/log.h"
 // #include "controller/database/MatterStorage.h"
 // example

@@ -4,9 +4,6 @@
 #include <fstream>
 #include <sstream>
 #include <string>
-#include "controller/device/Device.h"
-#include "controller/device/EndPoint.h"
-#include "controller/database/Database.h"
 
 #define delete_all_devices() util::SqlMapper::getInstance().deleteAllDevices()
 #define delete_all_endpoints() util::SqlMapper::getInstance().deleteAllEndpoints()
