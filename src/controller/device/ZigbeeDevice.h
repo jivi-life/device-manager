@@ -10,7 +10,7 @@
 #include "controller/device/Device.h"
 #include "controller/device/zigbee_defs.h"
 #include "controller/device/ZigbeeExposesHandler.h"
-#include "adapter/MqttAdapter.h"
+#include "mqtt/MqttAdapter.h"
 #include "dbus/DBusSender.h"
 #include "util/json.h"
 #include "util/log.h"

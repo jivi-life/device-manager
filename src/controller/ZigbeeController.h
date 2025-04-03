@@ -6,7 +6,7 @@
 #include "util/log.h"
 #include "util/json.h"
 #include "controller/device/ZigbeeDevice.h"
-#include "adapter/MqttAdapter.h"
+#include "mqtt/MqttAdapter.h"
 #include "dbus/DBusSender.h"
 #include "dbus/dbus_defs.h"
 #include "controller/Controller.h"

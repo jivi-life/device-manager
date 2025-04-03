@@ -1,4 +1,4 @@
-#include "adapter/MqttAdapter.h"
+#include "mqtt/MqttAdapter.h"
 
 MqttAdapter::MqttAdapter(const std::string& brokerAddress, const std::string& clientId)
     : _brokerAddress(brokerAddress),

@@ -3,7 +3,6 @@
 #include <atomic>
 #include <csignal>
 #include "util/log.h"
-#include "adapter/MqttAdapter.h"
 #include "DeviceManager.h"
 #include <gio/gio.h>
 

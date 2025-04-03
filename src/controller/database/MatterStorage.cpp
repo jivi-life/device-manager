@@ -1,4 +1,4 @@
-#include "adapter/matter/MatterStorage.h"
+#include "controller/database/MatterStorage.h"
 
 MatterStorage::MatterStorage() {
     const char* dbPath = "jibi.db3";

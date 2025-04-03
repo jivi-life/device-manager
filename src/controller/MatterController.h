@@ -6,7 +6,7 @@
 #include "dbus/dbus_defs.h"
 #include "controller/Controller.h"
 #include "util/log.h"
-// #include "adapter/matter/MatterStorage.h"
+// #include "controller/database/MatterStorage.h"
 // example
 // #include <controller/ExampleOperationalCredentialsIssuer.h>
 
