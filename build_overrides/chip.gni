@@ -16,3 +16,6 @@ declare_args() {
   # Root directory for CHIP.
   chip_root = "//third_party/connectedhomeip"
 }
+
+# 외부 로깅 사용, LogV 를 직접 구현(log.cpp), chip의 platform/Linux/Logging.cpp 사용하지 않음
+chip_use_external_logging = true

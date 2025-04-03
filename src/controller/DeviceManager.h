@@ -4,7 +4,7 @@
 #include <vector>
 #include <string>
 #include "dbus/DBusSender.h"
-#include "dbus/dbus.h"
+#include "dbus/dbus_defs.h"
 #include "util/log.h"
 #include "util/json.h"
 #include "controller/Controller.h"

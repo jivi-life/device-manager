@@ -3,7 +3,7 @@
 
 #include <string>
 #include <functional>
-#include "dbus/dbus.h"
+#include "dbus/dbus_defs.h"
 #include "controller/device/Device.h"
 
 class Controller {

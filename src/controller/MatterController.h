@@ -3,7 +3,7 @@
 
 #include <map>
 #include "dbus/DBusSender.h"
-#include "dbus/dbus.h"
+#include "dbus/dbus_defs.h"
 #include "controller/Controller.h"
 #include "util/log.h"
 // #include "adapter/matter/MatterStorage.h"

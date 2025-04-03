@@ -7,7 +7,7 @@
 #include <iostream>
 #include "util/log.h"
 #include "util/json.h"
-#include "dbus/dbus.h"
+#include "dbus/dbus_defs.h"
 #include "DeviceManager.h"
 class DBusReceiver
 {

@@ -8,7 +8,7 @@
 #include "controller/device/ZigbeeDevice.h"
 #include "adapter/MqttAdapter.h"
 #include "dbus/DBusSender.h"
-#include "dbus/dbus.h"
+#include "dbus/dbus_defs.h"
 #include "controller/Controller.h"
 
 class ZigbeeController : public Controller {

@@ -8,7 +8,7 @@
 #include <optional>
 #include <chrono>
 #include "util/json.h"
-#include "dbus/dbus.h"
+#include "dbus/dbus_defs.h"
 class Device {
 public:
     virtual ~Device() = default;

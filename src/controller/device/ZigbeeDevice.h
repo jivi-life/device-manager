@@ -8,7 +8,7 @@
 #include <optional>
 #include <chrono>
 #include "controller/device/Device.h"
-#include "controller/device/zigbee.h"
+#include "controller/device/zigbee_defs.h"
 #include "controller/device/ZigbeeExposesHandler.h"
 #include "adapter/MqttAdapter.h"
 #include "dbus/DBusSender.h"

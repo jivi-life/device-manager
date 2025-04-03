@@ -1,5 +1,4 @@
-#ifndef UTIL_LOG_H
-#define UTIL_LOG_H
+#pragma once
 
 #include <iostream>
 #include <string>
@@ -20,13 +19,11 @@
 namespace util {
     class Log {
     public:
-        static Log& getInstance() {
-            static Log instance;
-            return instance;
-        }
-
+        static Log& getInstance();
+        
         template<typename... Args>
-        void printLog(const char* file, const char* function, int line, const char* format, Args... args) {
+        void printLog(const char* file, const char* function, int line, const char* format, Args... args)
+        {
             std::lock_guard<std::mutex> lock(mutex_);
             auto now = std::chrono::system_clock::now();
             auto in_time_t = std::chrono::system_clock::to_time_t(now);
@@ -45,7 +42,7 @@ namespace util {
                 std::cerr << format;
             }
             std::cerr << std::endl;
-        }
+        };
 
     private:
         Log() = default;
@@ -56,5 +53,3 @@ namespace util {
         std::mutex mutex_;
     };
 }
-
-#endif // UTIL_LOG_H

@@ -8,13 +8,13 @@ config("glib_config") {
 
 static_library("gdbus") {
     sources = [
-        "//src/include/dbus/gdbus-codegen-method.c",
-        "//src/include/dbus/gdbus-codegen-signal.c",
+        "//src/dbus/gdbus-codegen-method.c",
+        "//src/dbus/gdbus-codegen-signal.c",
     ]
 
     public = [
-        "//src/include/dbus/gdbus-codegen-method.h",
-        "//src/include/dbus/gdbus-codegen-signal.h",
+        "//src/dbus/gdbus-codegen-method.h",
+        "//src/dbus/gdbus-codegen-signal.h",
     ]
 
     configs += [ ":glib_config" ]

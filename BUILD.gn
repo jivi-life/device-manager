@@ -1,7 +1,22 @@
+import("//build_overrides/chip.gni")
+
+config("config") {
+  include_dirs = [
+    "${chip_root}/examples/common",
+    "${chip_root}/zzz_generated/app-common/app-common",
+    "${chip_root}/src/lib",
+  ]
+
+  defines = [ "CONFIG_USE_LOCAL_STORAGE" ]
+
+  cflags = [ "-Wconversion" ]
+}
+
 executable("devicemanager") {
   cflags_cc = [ "-std=c++20" ]
 
   sources = [
+    "src/util/log.cpp",
     "src/main.cpp",
     "src/DeviceManager.cpp",
     "src/dbus/DBusSender.cpp",
@@ -17,7 +32,7 @@ executable("devicemanager") {
   ]
 
   include_dirs = [
-    "//src/include",
+    "//src",
   ]
   
   configs = [
@@ -26,6 +41,7 @@ executable("devicemanager") {
 
   deps = [
     "//build/third_party/gdbus",
+    ":chiplib",
   ]
 
   libs = [
@@ -33,4 +49,25 @@ executable("devicemanager") {
     "paho-mqtt3as",
     "sqlite3",
   ]
+}
+
+static_library("chiplib") {
+  public_deps = [
+    # "${chip_root}/src/app/icd/client:handler",
+    # "${chip_root}/src/app/icd/client:manager",
+    # "${chip_root}/src/app/server",
+    # "${chip_root}/src/controller/data_model",
+    # "${chip_root}/src/credentials:file_attestation_trust_store",
+    # "${chip_root}/src/credentials:test_dac_revocation_delegate",
+    # "${chip_root}/src/lib",
+    # "${chip_root}/src/lib/core:types",
+    # "${chip_root}/src/lib/support/jsontlv",
+    # "${chip_root}/src/platform",
+    # "${chip_root}/third_party/inipp",
+    # "${chip_root}/third_party/jsoncpp",
+    "${chip_root}/src/lib/core",
+  ]
+}
+group("default") {
+  deps = [ ":devicemanager" ]
 }
