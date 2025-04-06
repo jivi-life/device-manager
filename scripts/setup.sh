@@ -33,7 +33,8 @@ done
 echo "📦 Initializing submodules..."
 git submodule update --init --recursive
 
-# Check pkg-config packages
+# 기존 glib 관련 라이브러리 확인
+echo "🔍 Checking GLib dependencies..."
 for pkg in glib-2.0 gio-2.0 gobject-2.0; do
     if pkg-config --exists "$pkg"; then
         echo "[✅] pkg-config: $pkg found"
@@ -48,6 +49,21 @@ for pkg in glib-2.0 gio-2.0 gobject-2.0; do
         exit 1
     fi
 done
+
+# sqlite3 개발 패키지 확인
+echo "🔍 Checking SQLite3 development package..."
+if pkg-config --exists sqlite3; then
+    echo "[✅] pkg-config: sqlite3 found"
+else
+    echo "[❌] pkg-config: sqlite3 not found"
+    echo "    💡 Please install development package:"
+    if [[ "$OS" == "Darwin" ]]; then
+        echo "    → brew install sqlite3"
+    else
+        echo "    → sudo apt install libsqlite3-dev"
+    fi
+    exit 1
+fi
 
 # Check if paho-mqtt-cpp is installed
 if ! ldconfig -p | grep -q libpaho-mqttpp3; then
