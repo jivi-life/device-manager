@@ -1,0 +1,72 @@
+#pragma once
+
+#include <gio/gio.h>
+#include "dbus/gdbus-codegen-method.h"
+#include <vector>
+#include <string>
+#include <iostream>
+#include "util/log.h"
+#include "util/json.h"
+#include "dbus/dbus_defs.h"
+#include "DeviceManager.h"
+class DBusReceiver
+{
+public:
+    explicit DBusReceiver(GDBusConnection* connection, DeviceManager* deviceManager);
+    ~DBusReceiver();
+
+    bool init();
+    void stop();
+
+private:
+    GDBusConnection* _connection;
+    DeviceManagerMethod* _skeleton;
+    guint _registration_id;
+    DeviceManager* _deviceManager;
+
+    static gboolean handle_get_device_id_name_list(DeviceManagerMethod* object,
+                                                   GDBusMethodInvocation* invocation,
+                                                   gpointer user_data);
+
+    static gboolean handle_get_device_info(DeviceManagerMethod* object,
+                                           GDBusMethodInvocation* invocation,
+                                           const gchar* deviceIdOrName,
+                                           gpointer user_data);
+
+    static gboolean handle_request_device_remove(DeviceManagerMethod* object,
+                                                 GDBusMethodInvocation* invocation,
+                                                 const gchar* deviceIdOrName,
+                                                 gboolean forceRemove,
+                                                 gboolean block,
+                                                 gpointer user_data);
+
+    static gboolean handle_request_set_device(DeviceManagerMethod* object,
+                                      GDBusMethodInvocation* invocation,
+                                      const gchar* deviceIdOrName,
+                                      const gchar* setCommandJson,
+                                      gpointer user_data);
+
+    static gboolean handle_request_set_device_name(DeviceManagerMethod* object,
+                                                   GDBusMethodInvocation* invocation,
+                                                   const gchar* deviceId,
+                                                   const gchar* deviceName,
+                                                   gpointer user_data);
+                                                   
+    static gboolean handle_request_zigbee_permit_join(DeviceManagerMethod* object,
+                                                       GDBusMethodInvocation* invocation,
+                                                       gint time,
+                                                       gpointer user_data);
+
+    static gboolean handle_request_zigbee_permit_join_stop(DeviceManagerMethod* object,
+                                                            GDBusMethodInvocation* invocation,
+                                                            gpointer user_data);
+
+    static gboolean handle_request_matter_permit_join(DeviceManagerMethod* object,
+                                                      GDBusMethodInvocation* invocation,
+                                                      gint time,
+                                                      gpointer user_data);
+                                                      
+    static gboolean handle_request_matter_permit_join_stop(DeviceManagerMethod* object,
+                                                            GDBusMethodInvocation* invocation,
+                                                            gpointer user_data);
+};

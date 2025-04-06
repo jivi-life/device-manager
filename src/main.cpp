@@ -3,13 +3,15 @@
 #include <atomic>
 #include <csignal>
 #include "util/log.h"
-#include "adapter/MqttAdapter.h"
-#include "controller/DeviceManager.h"
+#include "DeviceManager.h"
+#include <gio/gio.h>
+
+GMainLoop *loop = nullptr;
 // FOR TEST : 시그널 핸들러 설정
-std::atomic<bool> g_running{true};  
 void signalHandler(int signal) {
-    g_running = false;
-}
+    LOG("Received signal %d. shutdown...", signal);
+    g_main_loop_quit(loop);  // GMainLoop 종료 추가
+};
 
 int main() {
     LOG("Starting Device Manager.");
@@ -19,25 +21,40 @@ int main() {
     signal(SIGTERM, signalHandler);
 
     // D-Bus 연결 설정
-    sdbus::ServiceName serviceName{"com.jibi.DeviceManager"};
-    auto connection = sdbus::createSessionBusConnection(serviceName);
-    auto object = sdbus::createObject(*connection, sdbus::ObjectPath("/com/jibi/DeviceManager"));
-
-    DBusSender::initialize(*object);
-    DeviceManager deviceManager;
-    DBusReceiver dbusReceiver(*object, &deviceManager);
-    deviceManager.init();
-    // 이벤트 루프 시작
-    connection->enterEventLoopAsync();
-
-    // 프로그램이 시그널을 받을 때까지 실행
-    while (g_running) {
-        std::this_thread::sleep_for(std::chrono::milliseconds(100));
+    GError *error = NULL;
+    GDBusConnection *connection = g_bus_get_sync(G_BUS_TYPE_SESSION, NULL, &error);
+    if (error != NULL) {
+        ERROR("Failed to connect to D-Bus: %s", error->message);
+        g_error_free(error);
+        return 1;
     }
 
+    // D-Bus 객체 등록
+    g_bus_own_name_on_connection(connection, "com.jibi.DeviceManager",
+                               G_BUS_NAME_OWNER_FLAGS_NONE, NULL, NULL, NULL, NULL);
+
+    // DBusSender와 DBusReceiver 초기화
+    DBusSender::getInstance().initialize(connection, "/com/jibi/DeviceManager");
+    DeviceManager deviceManager;
+    DBusReceiver *dbusReceiver = new DBusReceiver(connection, &deviceManager);
+    deviceManager.init();
+    dbusReceiver->init();
+
+    // 메인 루프 시작
+    loop = g_main_loop_new(NULL, FALSE);
+    g_main_loop_run(loop);
+    
     // 정리
     LOG("Shutting down Device Manager...");
-    connection->leaveEventLoop();
-
+    if (dbusReceiver) {
+        g_object_unref(dbusReceiver);
+    }
+    if (connection && G_IS_OBJECT(connection)) {
+        g_object_unref(connection);
+    }
+    if (loop) {
+        g_main_loop_unref(loop);
+        loop = nullptr;
+    }
     return 0;
 }

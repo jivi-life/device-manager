@@ -12,11 +12,11 @@ DeviceManager는 Zigbee, Matter Device를 관리, 제어하는 프로그램입�
 
 ## 사용 라이브러리
 ### Shared libraries
-- [sdbus](https://github.com/Kistler-Group/sdbus-cpp)
+- gdbus
+- sqlite3
 - [paho-mqtt_1.3.x](https://github.com/eclipse-paho/paho.mqtt.cpp/tree/v1.3.x)
 
 ### Static libraries
-- [SQLiteCpp](https://github.com/SRombauts/SQLiteCpp) : sqlite3도 포함되어 있습니다.
 - [nlohmann/json](https://github.com/nlohmann/json) : 헤더파일 자체로 포함되어 있습니다.
 
 ## build, 실행 방법
@@ -25,11 +25,11 @@ DeviceManager는 Zigbee, Matter Device를 관리, 제어하는 프로그램입�
 ```
 ./scripts/setup.sh
 ```
-2) **build**: gn, ninja 사용하여 빌드. 임의의 빌드 경로 입력 가능. 미입력시 out/dev 사용.
+2) **build**: gn, ninja 사용하여 빌드를 수행. 입력 변수로 임의의 빌드 경로 입력 가능. 미입력시 out/dev 사용.
 ```
 ./scripts/build.sh
 ```
-3) **run**: db파일 복사 후 실행. 임의의 빌드 경로 입력 가능. 미입력시 out/dev 사용.
+3) **run**: devicemanager 실행에 필요한 db파일 복사 후 실행. 임의의 빌드 경로 입력 가능. 미입력시 out/dev 사용.
 ```
 ./scripts/run.sh
 ```
