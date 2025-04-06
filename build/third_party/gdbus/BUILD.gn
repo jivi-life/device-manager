@@ -1,0 +1,33 @@
+
+config("glib_config") {
+  if (current_cpu == "x64") {
+    cpu_tag = "x86_64"
+  } else if (current_cpu == "arm64" && current_os == "linux") {
+    cpu_tag = "aarch64"
+  }
+  include_dirs = [
+    "/usr/include/glib-2.0",
+    "/usr/lib/${cpu_tag}-linux-gnu/glib-2.0/include",
+    "/usr/include/gio-unix-2.0",
+  ]
+}
+
+static_library("gdbus") {
+    sources = [
+        "//src/dbus/gdbus-codegen-method.c",
+        "//src/dbus/gdbus-codegen-signal.c",
+    ]
+
+    public = [
+        "//src/dbus/gdbus-codegen-method.h",
+        "//src/dbus/gdbus-codegen-signal.h",
+    ]
+
+    configs += [ ":glib_config" ]
+
+    libs = [
+        "gio-2.0",
+        "glib-2.0",
+        "gobject-2.0",
+    ]
+}

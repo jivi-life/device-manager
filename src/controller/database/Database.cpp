@@ -1,8 +1,15 @@
 #include "controller/database/Database.h"
 #include "util/log.h"
 
-Database::Database() {
+Database::Database() : _database(nullptr) {
     initialize("jibi.db3");
+}
+
+Database::~Database() {
+    if (_database) {
+        sqlite3_close(_database);
+        _database = nullptr;
+    }
 }
 
 Database& Database::getInstance() {
@@ -12,15 +19,21 @@ Database& Database::getInstance() {
 
 void Database::initialize(const std::string& dbPath) {
     if (!_database) {
-        _database = std::make_unique<SQLite::Database>(dbPath, SQLite::OPEN_READWRITE);
+        int rc = sqlite3_open(dbPath.c_str(), &_database);
+        if (rc != SQLITE_OK) {
+            ERROR("Failed to open database: %s", sqlite3_errmsg(_database));
+            sqlite3_close(_database);
+            _database = nullptr;
+            return;
+        }
         LOG("Database initialized at path: %s", dbPath.c_str());
     }
 }
 
-SQLite::Database& Database::getConnection() {
+sqlite3* Database::getConnection() {
     if (!_database) {
         ERROR("Database is not initialized!");
-        throw std::runtime_error("Database is not initialized");
+        return nullptr;
     }
-    return *_database;
+    return _database;
 }
