@@ -26,8 +26,8 @@
         <signal name="ZigbeePermitJoinCountdown">
             <arg name="permitJoinCountdownSec" type="i"/>
         </signal>
-        <signal name="MatterPermitJoinCountdown">
-            <arg name="permitJoinCountdownSec" type="i"/>
+        <signal name="MatterPairingCountdown">
+            <arg name="pairingCountdownSec" type="i"/>
         </signal>
         <signal name="ZigbeeStateChanged">
             <arg name="state" type="b"/>

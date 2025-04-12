@@ -398,32 +398,32 @@ static const _ExtendedGDBusSignalInfo _device_manager_signal_signal_info_zigbee_
   "zigbee-permit-join-countdown"
 };
 
-static const _ExtendedGDBusArgInfo _device_manager_signal_signal_info_matter_permit_join_countdown_ARG_permitJoinCountdownSec =
+static const _ExtendedGDBusArgInfo _device_manager_signal_signal_info_matter_pairing_countdown_ARG_pairingCountdownSec =
 {
   {
     -1,
-    (gchar *) "permitJoinCountdownSec",
+    (gchar *) "pairingCountdownSec",
     (gchar *) "i",
     NULL
   },
   FALSE
 };
 
-static const GDBusArgInfo * const _device_manager_signal_signal_info_matter_permit_join_countdown_ARG_pointers[] =
+static const GDBusArgInfo * const _device_manager_signal_signal_info_matter_pairing_countdown_ARG_pointers[] =
 {
-  &_device_manager_signal_signal_info_matter_permit_join_countdown_ARG_permitJoinCountdownSec.parent_struct,
+  &_device_manager_signal_signal_info_matter_pairing_countdown_ARG_pairingCountdownSec.parent_struct,
   NULL
 };
 
-static const _ExtendedGDBusSignalInfo _device_manager_signal_signal_info_matter_permit_join_countdown =
+static const _ExtendedGDBusSignalInfo _device_manager_signal_signal_info_matter_pairing_countdown =
 {
   {
     -1,
-    (gchar *) "MatterPermitJoinCountdown",
-    (GDBusArgInfo **) &_device_manager_signal_signal_info_matter_permit_join_countdown_ARG_pointers,
+    (gchar *) "MatterPairingCountdown",
+    (GDBusArgInfo **) &_device_manager_signal_signal_info_matter_pairing_countdown_ARG_pointers,
     NULL
   },
-  "matter-permit-join-countdown"
+  "matter-pairing-countdown"
 };
 
 static const _ExtendedGDBusArgInfo _device_manager_signal_signal_info_zigbee_state_changed_ARG_state =
@@ -491,7 +491,7 @@ static const GDBusSignalInfo * const _device_manager_signal_signal_info_pointers
   &_device_manager_signal_signal_info_device_state_notify.parent_struct,
   &_device_manager_signal_signal_info_device_state_changed.parent_struct,
   &_device_manager_signal_signal_info_zigbee_permit_join_countdown.parent_struct,
-  &_device_manager_signal_signal_info_matter_permit_join_countdown.parent_struct,
+  &_device_manager_signal_signal_info_matter_pairing_countdown.parent_struct,
   &_device_manager_signal_signal_info_zigbee_state_changed.parent_struct,
   &_device_manager_signal_signal_info_matter_state_changed.parent_struct,
   NULL
@@ -557,7 +557,7 @@ device_manager_signal_override_properties (GObjectClass *klass G_GNUC_UNUSED, gu
  * @device_renamed: Handler for the #DeviceManagerSignal::device-renamed signal.
  * @device_state_changed: Handler for the #DeviceManagerSignal::device-state-changed signal.
  * @device_state_notify: Handler for the #DeviceManagerSignal::device-state-notify signal.
- * @matter_permit_join_countdown: Handler for the #DeviceManagerSignal::matter-permit-join-countdown signal.
+ * @matter_pairing_countdown: Handler for the #DeviceManagerSignal::matter-pairing-countdown signal.
  * @matter_state_changed: Handler for the #DeviceManagerSignal::matter-state-changed signal.
  * @zigbee_permit_join_countdown: Handler for the #DeviceManagerSignal::zigbee-permit-join-countdown signal.
  * @zigbee_state_changed: Handler for the #DeviceManagerSignal::zigbee-state-changed signal.
@@ -709,18 +709,18 @@ device_manager_signal_default_init (DeviceManagerSignalIface *iface)
     1, G_TYPE_INT);
 
   /**
-   * DeviceManagerSignal::matter-permit-join-countdown:
+   * DeviceManagerSignal::matter-pairing-countdown:
    * @object: A #DeviceManagerSignal.
-   * @arg_permitJoinCountdownSec: Argument.
+   * @arg_pairingCountdownSec: Argument.
    *
-   * On the client-side, this signal is emitted whenever the D-Bus signal <link linkend="gdbus-signal-com-jibi-DeviceManager-Signal.MatterPermitJoinCountdown">"MatterPermitJoinCountdown"</link> is received.
+   * On the client-side, this signal is emitted whenever the D-Bus signal <link linkend="gdbus-signal-com-jibi-DeviceManager-Signal.MatterPairingCountdown">"MatterPairingCountdown"</link> is received.
    *
    * On the service-side, this signal can be used with e.g. g_signal_emit_by_name() to make the object emit the D-Bus signal.
    */
-  g_signal_new ("matter-permit-join-countdown",
+  g_signal_new ("matter-pairing-countdown",
     G_TYPE_FROM_INTERFACE (iface),
     G_SIGNAL_RUN_LAST,
-    G_STRUCT_OFFSET (DeviceManagerSignalIface, matter_permit_join_countdown),
+    G_STRUCT_OFFSET (DeviceManagerSignalIface, matter_pairing_countdown),
     NULL,
     NULL,
     g_cclosure_marshal_generic,
@@ -879,18 +879,18 @@ device_manager_signal_emit_zigbee_permit_join_countdown (
 }
 
 /**
- * device_manager_signal_emit_matter_permit_join_countdown:
+ * device_manager_signal_emit_matter_pairing_countdown:
  * @object: A #DeviceManagerSignal.
- * @arg_permitJoinCountdownSec: Argument to pass with the signal.
+ * @arg_pairingCountdownSec: Argument to pass with the signal.
  *
- * Emits the <link linkend="gdbus-signal-com-jibi-DeviceManager-Signal.MatterPermitJoinCountdown">"MatterPermitJoinCountdown"</link> D-Bus signal.
+ * Emits the <link linkend="gdbus-signal-com-jibi-DeviceManager-Signal.MatterPairingCountdown">"MatterPairingCountdown"</link> D-Bus signal.
  */
 void
-device_manager_signal_emit_matter_permit_join_countdown (
+device_manager_signal_emit_matter_pairing_countdown (
     DeviceManagerSignal *object,
-    gint arg_permitJoinCountdownSec)
+    gint arg_pairingCountdownSec)
 {
-  g_signal_emit_by_name (object, "matter-permit-join-countdown", arg_permitJoinCountdownSec);
+  g_signal_emit_by_name (object, "matter-pairing-countdown", arg_pairingCountdownSec);
 }
 
 /**
@@ -1653,9 +1653,9 @@ _device_manager_signal_on_signal_zigbee_permit_join_countdown (
 }
 
 static void
-_device_manager_signal_on_signal_matter_permit_join_countdown (
+_device_manager_signal_on_signal_matter_pairing_countdown (
     DeviceManagerSignal *object,
-    gint arg_permitJoinCountdownSec)
+    gint arg_pairingCountdownSec)
 {
   DeviceManagerSignalSkeleton *skeleton = DEVICE_MANAGER_SIGNAL_SKELETON (object);
 
@@ -1664,12 +1664,12 @@ _device_manager_signal_on_signal_matter_permit_join_countdown (
   connections = g_dbus_interface_skeleton_get_connections (G_DBUS_INTERFACE_SKELETON (skeleton));
 
   signal_variant = g_variant_ref_sink (g_variant_new ("(i)",
-                   arg_permitJoinCountdownSec));
+                   arg_pairingCountdownSec));
   for (l = connections; l != NULL; l = l->next)
     {
       GDBusConnection *connection = l->data;
       g_dbus_connection_emit_signal (connection,
-        NULL, g_dbus_interface_skeleton_get_object_path (G_DBUS_INTERFACE_SKELETON (skeleton)), "com.jibi.DeviceManager.Signal", "MatterPermitJoinCountdown",
+        NULL, g_dbus_interface_skeleton_get_object_path (G_DBUS_INTERFACE_SKELETON (skeleton)), "com.jibi.DeviceManager.Signal", "MatterPairingCountdown",
         signal_variant, NULL);
     }
   g_variant_unref (signal_variant);
@@ -1790,7 +1790,7 @@ device_manager_signal_skeleton_iface_init (DeviceManagerSignalIface *iface)
   iface->device_state_notify = _device_manager_signal_on_signal_device_state_notify;
   iface->device_state_changed = _device_manager_signal_on_signal_device_state_changed;
   iface->zigbee_permit_join_countdown = _device_manager_signal_on_signal_zigbee_permit_join_countdown;
-  iface->matter_permit_join_countdown = _device_manager_signal_on_signal_matter_permit_join_countdown;
+  iface->matter_pairing_countdown = _device_manager_signal_on_signal_matter_pairing_countdown;
   iface->zigbee_state_changed = _device_manager_signal_on_signal_zigbee_state_changed;
   iface->matter_state_changed = _device_manager_signal_on_signal_matter_state_changed;
 }

@@ -509,24 +509,24 @@ static const _ExtendedGDBusMethodInfo _device_manager_method_method_info_request
   FALSE
 };
 
-static const _ExtendedGDBusArgInfo _device_manager_method_method_info_request_matter_permit_join_IN_ARG_time =
+static const _ExtendedGDBusArgInfo _device_manager_method_method_info_request_matter_pairing_IN_ARG_setupPayload =
 {
   {
     -1,
-    (gchar *) "time",
-    (gchar *) "i",
+    (gchar *) "setupPayload",
+    (gchar *) "s",
     NULL
   },
   FALSE
 };
 
-static const GDBusArgInfo * const _device_manager_method_method_info_request_matter_permit_join_IN_ARG_pointers[] =
+static const GDBusArgInfo * const _device_manager_method_method_info_request_matter_pairing_IN_ARG_pointers[] =
 {
-  &_device_manager_method_method_info_request_matter_permit_join_IN_ARG_time.parent_struct,
+  &_device_manager_method_method_info_request_matter_pairing_IN_ARG_setupPayload.parent_struct,
   NULL
 };
 
-static const _ExtendedGDBusArgInfo _device_manager_method_method_info_request_matter_permit_join_OUT_ARG_resultCode =
+static const _ExtendedGDBusArgInfo _device_manager_method_method_info_request_matter_pairing_OUT_ARG_resultCode =
 {
   {
     -1,
@@ -537,26 +537,26 @@ static const _ExtendedGDBusArgInfo _device_manager_method_method_info_request_ma
   FALSE
 };
 
-static const GDBusArgInfo * const _device_manager_method_method_info_request_matter_permit_join_OUT_ARG_pointers[] =
+static const GDBusArgInfo * const _device_manager_method_method_info_request_matter_pairing_OUT_ARG_pointers[] =
 {
-  &_device_manager_method_method_info_request_matter_permit_join_OUT_ARG_resultCode.parent_struct,
+  &_device_manager_method_method_info_request_matter_pairing_OUT_ARG_resultCode.parent_struct,
   NULL
 };
 
-static const _ExtendedGDBusMethodInfo _device_manager_method_method_info_request_matter_permit_join =
+static const _ExtendedGDBusMethodInfo _device_manager_method_method_info_request_matter_pairing =
 {
   {
     -1,
-    (gchar *) "RequestMatterPermitJoin",
-    (GDBusArgInfo **) &_device_manager_method_method_info_request_matter_permit_join_IN_ARG_pointers,
-    (GDBusArgInfo **) &_device_manager_method_method_info_request_matter_permit_join_OUT_ARG_pointers,
+    (gchar *) "RequestMatterPairing",
+    (GDBusArgInfo **) &_device_manager_method_method_info_request_matter_pairing_IN_ARG_pointers,
+    (GDBusArgInfo **) &_device_manager_method_method_info_request_matter_pairing_OUT_ARG_pointers,
     NULL
   },
-  "handle-request-matter-permit-join",
+  "handle-request-matter-pairing",
   FALSE
 };
 
-static const _ExtendedGDBusArgInfo _device_manager_method_method_info_request_matter_permit_join_stop_OUT_ARG_resultCode =
+static const _ExtendedGDBusArgInfo _device_manager_method_method_info_request_matter_pairing_stop_OUT_ARG_resultCode =
 {
   {
     -1,
@@ -567,22 +567,22 @@ static const _ExtendedGDBusArgInfo _device_manager_method_method_info_request_ma
   FALSE
 };
 
-static const GDBusArgInfo * const _device_manager_method_method_info_request_matter_permit_join_stop_OUT_ARG_pointers[] =
+static const GDBusArgInfo * const _device_manager_method_method_info_request_matter_pairing_stop_OUT_ARG_pointers[] =
 {
-  &_device_manager_method_method_info_request_matter_permit_join_stop_OUT_ARG_resultCode.parent_struct,
+  &_device_manager_method_method_info_request_matter_pairing_stop_OUT_ARG_resultCode.parent_struct,
   NULL
 };
 
-static const _ExtendedGDBusMethodInfo _device_manager_method_method_info_request_matter_permit_join_stop =
+static const _ExtendedGDBusMethodInfo _device_manager_method_method_info_request_matter_pairing_stop =
 {
   {
     -1,
-    (gchar *) "RequestMatterPermitJoinStop",
+    (gchar *) "RequestMatterPairingStop",
     NULL,
-    (GDBusArgInfo **) &_device_manager_method_method_info_request_matter_permit_join_stop_OUT_ARG_pointers,
+    (GDBusArgInfo **) &_device_manager_method_method_info_request_matter_pairing_stop_OUT_ARG_pointers,
     NULL
   },
-  "handle-request-matter-permit-join-stop",
+  "handle-request-matter-pairing-stop",
   FALSE
 };
 
@@ -595,8 +595,8 @@ static const GDBusMethodInfo * const _device_manager_method_method_info_pointers
   &_device_manager_method_method_info_request_set_device_name.parent_struct,
   &_device_manager_method_method_info_request_zigbee_permit_join.parent_struct,
   &_device_manager_method_method_info_request_zigbee_permit_join_stop.parent_struct,
-  &_device_manager_method_method_info_request_matter_permit_join.parent_struct,
-  &_device_manager_method_method_info_request_matter_permit_join_stop.parent_struct,
+  &_device_manager_method_method_info_request_matter_pairing.parent_struct,
+  &_device_manager_method_method_info_request_matter_pairing_stop.parent_struct,
   NULL
 };
 
@@ -657,8 +657,8 @@ device_manager_method_override_properties (GObjectClass *klass G_GNUC_UNUSED, gu
  * @handle_get_device_id_name_list: Handler for the #DeviceManagerMethod::handle-get-device-id-name-list signal.
  * @handle_get_device_info: Handler for the #DeviceManagerMethod::handle-get-device-info signal.
  * @handle_request_device_remove: Handler for the #DeviceManagerMethod::handle-request-device-remove signal.
- * @handle_request_matter_permit_join: Handler for the #DeviceManagerMethod::handle-request-matter-permit-join signal.
- * @handle_request_matter_permit_join_stop: Handler for the #DeviceManagerMethod::handle-request-matter-permit-join-stop signal.
+ * @handle_request_matter_pairing: Handler for the #DeviceManagerMethod::handle-request-matter-pairing signal.
+ * @handle_request_matter_pairing_stop: Handler for the #DeviceManagerMethod::handle-request-matter-pairing-stop signal.
  * @handle_request_set_device: Handler for the #DeviceManagerMethod::handle-request-set-device signal.
  * @handle_request_set_device_name: Handler for the #DeviceManagerMethod::handle-request-set-device-name signal.
  * @handle_request_zigbee_permit_join: Handler for the #DeviceManagerMethod::handle-request-zigbee-permit-join signal.
@@ -838,43 +838,43 @@ device_manager_method_default_init (DeviceManagerMethodIface *iface)
     G_TYPE_DBUS_METHOD_INVOCATION);
 
   /**
-   * DeviceManagerMethod::handle-request-matter-permit-join:
+   * DeviceManagerMethod::handle-request-matter-pairing:
    * @object: A #DeviceManagerMethod.
    * @invocation: A #GDBusMethodInvocation.
-   * @arg_time: Argument passed by remote caller.
+   * @arg_setupPayload: Argument passed by remote caller.
    *
-   * Signal emitted when a remote caller is invoking the <link linkend="gdbus-method-com-jibi-DeviceManager-Method.RequestMatterPermitJoin">RequestMatterPermitJoin()</link> D-Bus method.
+   * Signal emitted when a remote caller is invoking the <link linkend="gdbus-method-com-jibi-DeviceManager-Method.RequestMatterPairing">RequestMatterPairing()</link> D-Bus method.
    *
-   * If a signal handler returns %TRUE, it means the signal handler will handle the invocation (e.g. take a reference to @invocation and eventually call device_manager_method_complete_request_matter_permit_join() or e.g. g_dbus_method_invocation_return_error() on it) and no other signal handlers will run. If no signal handler handles the invocation, the %G_DBUS_ERROR_UNKNOWN_METHOD error is returned.
+   * If a signal handler returns %TRUE, it means the signal handler will handle the invocation (e.g. take a reference to @invocation and eventually call device_manager_method_complete_request_matter_pairing() or e.g. g_dbus_method_invocation_return_error() on it) and no other signal handlers will run. If no signal handler handles the invocation, the %G_DBUS_ERROR_UNKNOWN_METHOD error is returned.
    *
    * Returns: %G_DBUS_METHOD_INVOCATION_HANDLED or %TRUE if the invocation was handled, %G_DBUS_METHOD_INVOCATION_UNHANDLED or %FALSE to let other signal handlers run.
    */
-  g_signal_new ("handle-request-matter-permit-join",
+  g_signal_new ("handle-request-matter-pairing",
     G_TYPE_FROM_INTERFACE (iface),
     G_SIGNAL_RUN_LAST,
-    G_STRUCT_OFFSET (DeviceManagerMethodIface, handle_request_matter_permit_join),
+    G_STRUCT_OFFSET (DeviceManagerMethodIface, handle_request_matter_pairing),
     g_signal_accumulator_true_handled,
     NULL,
     g_cclosure_marshal_generic,
     G_TYPE_BOOLEAN,
     2,
-    G_TYPE_DBUS_METHOD_INVOCATION, G_TYPE_INT);
+    G_TYPE_DBUS_METHOD_INVOCATION, G_TYPE_STRING);
 
   /**
-   * DeviceManagerMethod::handle-request-matter-permit-join-stop:
+   * DeviceManagerMethod::handle-request-matter-pairing-stop:
    * @object: A #DeviceManagerMethod.
    * @invocation: A #GDBusMethodInvocation.
    *
-   * Signal emitted when a remote caller is invoking the <link linkend="gdbus-method-com-jibi-DeviceManager-Method.RequestMatterPermitJoinStop">RequestMatterPermitJoinStop()</link> D-Bus method.
+   * Signal emitted when a remote caller is invoking the <link linkend="gdbus-method-com-jibi-DeviceManager-Method.RequestMatterPairingStop">RequestMatterPairingStop()</link> D-Bus method.
    *
-   * If a signal handler returns %TRUE, it means the signal handler will handle the invocation (e.g. take a reference to @invocation and eventually call device_manager_method_complete_request_matter_permit_join_stop() or e.g. g_dbus_method_invocation_return_error() on it) and no other signal handlers will run. If no signal handler handles the invocation, the %G_DBUS_ERROR_UNKNOWN_METHOD error is returned.
+   * If a signal handler returns %TRUE, it means the signal handler will handle the invocation (e.g. take a reference to @invocation and eventually call device_manager_method_complete_request_matter_pairing_stop() or e.g. g_dbus_method_invocation_return_error() on it) and no other signal handlers will run. If no signal handler handles the invocation, the %G_DBUS_ERROR_UNKNOWN_METHOD error is returned.
    *
    * Returns: %G_DBUS_METHOD_INVOCATION_HANDLED or %TRUE if the invocation was handled, %G_DBUS_METHOD_INVOCATION_UNHANDLED or %FALSE to let other signal handlers run.
    */
-  g_signal_new ("handle-request-matter-permit-join-stop",
+  g_signal_new ("handle-request-matter-pairing-stop",
     G_TYPE_FROM_INTERFACE (iface),
     G_SIGNAL_RUN_LAST,
-    G_STRUCT_OFFSET (DeviceManagerMethodIface, handle_request_matter_permit_join_stop),
+    G_STRUCT_OFFSET (DeviceManagerMethodIface, handle_request_matter_pairing_stop),
     g_signal_accumulator_true_handled,
     NULL,
     g_cclosure_marshal_generic,
@@ -1625,31 +1625,31 @@ _out:
 }
 
 /**
- * device_manager_method_call_request_matter_permit_join:
+ * device_manager_method_call_request_matter_pairing:
  * @proxy: A #DeviceManagerMethodProxy.
- * @arg_time: Argument to pass with the method invocation.
+ * @arg_setupPayload: Argument to pass with the method invocation.
  * @cancellable: (nullable): A #GCancellable or %NULL.
  * @callback: A #GAsyncReadyCallback to call when the request is satisfied or %NULL.
  * @user_data: User data to pass to @callback.
  *
- * Asynchronously invokes the <link linkend="gdbus-method-com-jibi-DeviceManager-Method.RequestMatterPermitJoin">RequestMatterPermitJoin()</link> D-Bus method on @proxy.
+ * Asynchronously invokes the <link linkend="gdbus-method-com-jibi-DeviceManager-Method.RequestMatterPairing">RequestMatterPairing()</link> D-Bus method on @proxy.
  * When the operation is finished, @callback will be invoked in the thread-default main loop of the thread you are calling this method from (see g_main_context_push_thread_default()).
- * You can then call device_manager_method_call_request_matter_permit_join_finish() to get the result of the operation.
+ * You can then call device_manager_method_call_request_matter_pairing_finish() to get the result of the operation.
  *
- * See device_manager_method_call_request_matter_permit_join_sync() for the synchronous, blocking version of this method.
+ * See device_manager_method_call_request_matter_pairing_sync() for the synchronous, blocking version of this method.
  */
 void
-device_manager_method_call_request_matter_permit_join (
+device_manager_method_call_request_matter_pairing (
     DeviceManagerMethod *proxy,
-    gint arg_time,
+    const gchar *arg_setupPayload,
     GCancellable *cancellable,
     GAsyncReadyCallback callback,
     gpointer user_data)
 {
   g_dbus_proxy_call (G_DBUS_PROXY (proxy),
-    "RequestMatterPermitJoin",
-    g_variant_new ("(i)",
-                   arg_time),
+    "RequestMatterPairing",
+    g_variant_new ("(s)",
+                   arg_setupPayload),
     G_DBUS_CALL_FLAGS_NONE,
     -1,
     cancellable,
@@ -1658,18 +1658,18 @@ device_manager_method_call_request_matter_permit_join (
 }
 
 /**
- * device_manager_method_call_request_matter_permit_join_finish:
+ * device_manager_method_call_request_matter_pairing_finish:
  * @proxy: A #DeviceManagerMethodProxy.
  * @out_resultCode: (out) (optional): Return location for return parameter or %NULL to ignore.
- * @res: The #GAsyncResult obtained from the #GAsyncReadyCallback passed to device_manager_method_call_request_matter_permit_join().
+ * @res: The #GAsyncResult obtained from the #GAsyncReadyCallback passed to device_manager_method_call_request_matter_pairing().
  * @error: Return location for error or %NULL.
  *
- * Finishes an operation started with device_manager_method_call_request_matter_permit_join().
+ * Finishes an operation started with device_manager_method_call_request_matter_pairing().
  *
  * Returns: (skip): %TRUE if the call succeeded, %FALSE if @error is set.
  */
 gboolean
-device_manager_method_call_request_matter_permit_join_finish (
+device_manager_method_call_request_matter_pairing_finish (
     DeviceManagerMethod *proxy,
     gint *out_resultCode,
     GAsyncResult *res,
@@ -1688,32 +1688,32 @@ _out:
 }
 
 /**
- * device_manager_method_call_request_matter_permit_join_sync:
+ * device_manager_method_call_request_matter_pairing_sync:
  * @proxy: A #DeviceManagerMethodProxy.
- * @arg_time: Argument to pass with the method invocation.
+ * @arg_setupPayload: Argument to pass with the method invocation.
  * @out_resultCode: (out) (optional): Return location for return parameter or %NULL to ignore.
  * @cancellable: (nullable): A #GCancellable or %NULL.
  * @error: Return location for error or %NULL.
  *
- * Synchronously invokes the <link linkend="gdbus-method-com-jibi-DeviceManager-Method.RequestMatterPermitJoin">RequestMatterPermitJoin()</link> D-Bus method on @proxy. The calling thread is blocked until a reply is received.
+ * Synchronously invokes the <link linkend="gdbus-method-com-jibi-DeviceManager-Method.RequestMatterPairing">RequestMatterPairing()</link> D-Bus method on @proxy. The calling thread is blocked until a reply is received.
  *
- * See device_manager_method_call_request_matter_permit_join() for the asynchronous version of this method.
+ * See device_manager_method_call_request_matter_pairing() for the asynchronous version of this method.
  *
  * Returns: (skip): %TRUE if the call succeeded, %FALSE if @error is set.
  */
 gboolean
-device_manager_method_call_request_matter_permit_join_sync (
+device_manager_method_call_request_matter_pairing_sync (
     DeviceManagerMethod *proxy,
-    gint arg_time,
+    const gchar *arg_setupPayload,
     gint *out_resultCode,
     GCancellable *cancellable,
     GError **error)
 {
   GVariant *_ret;
   _ret = g_dbus_proxy_call_sync (G_DBUS_PROXY (proxy),
-    "RequestMatterPermitJoin",
-    g_variant_new ("(i)",
-                   arg_time),
+    "RequestMatterPairing",
+    g_variant_new ("(s)",
+                   arg_setupPayload),
     G_DBUS_CALL_FLAGS_NONE,
     -1,
     cancellable,
@@ -1729,27 +1729,27 @@ _out:
 }
 
 /**
- * device_manager_method_call_request_matter_permit_join_stop:
+ * device_manager_method_call_request_matter_pairing_stop:
  * @proxy: A #DeviceManagerMethodProxy.
  * @cancellable: (nullable): A #GCancellable or %NULL.
  * @callback: A #GAsyncReadyCallback to call when the request is satisfied or %NULL.
  * @user_data: User data to pass to @callback.
  *
- * Asynchronously invokes the <link linkend="gdbus-method-com-jibi-DeviceManager-Method.RequestMatterPermitJoinStop">RequestMatterPermitJoinStop()</link> D-Bus method on @proxy.
+ * Asynchronously invokes the <link linkend="gdbus-method-com-jibi-DeviceManager-Method.RequestMatterPairingStop">RequestMatterPairingStop()</link> D-Bus method on @proxy.
  * When the operation is finished, @callback will be invoked in the thread-default main loop of the thread you are calling this method from (see g_main_context_push_thread_default()).
- * You can then call device_manager_method_call_request_matter_permit_join_stop_finish() to get the result of the operation.
+ * You can then call device_manager_method_call_request_matter_pairing_stop_finish() to get the result of the operation.
  *
- * See device_manager_method_call_request_matter_permit_join_stop_sync() for the synchronous, blocking version of this method.
+ * See device_manager_method_call_request_matter_pairing_stop_sync() for the synchronous, blocking version of this method.
  */
 void
-device_manager_method_call_request_matter_permit_join_stop (
+device_manager_method_call_request_matter_pairing_stop (
     DeviceManagerMethod *proxy,
     GCancellable *cancellable,
     GAsyncReadyCallback callback,
     gpointer user_data)
 {
   g_dbus_proxy_call (G_DBUS_PROXY (proxy),
-    "RequestMatterPermitJoinStop",
+    "RequestMatterPairingStop",
     g_variant_new ("()"),
     G_DBUS_CALL_FLAGS_NONE,
     -1,
@@ -1759,18 +1759,18 @@ device_manager_method_call_request_matter_permit_join_stop (
 }
 
 /**
- * device_manager_method_call_request_matter_permit_join_stop_finish:
+ * device_manager_method_call_request_matter_pairing_stop_finish:
  * @proxy: A #DeviceManagerMethodProxy.
  * @out_resultCode: (out) (optional): Return location for return parameter or %NULL to ignore.
- * @res: The #GAsyncResult obtained from the #GAsyncReadyCallback passed to device_manager_method_call_request_matter_permit_join_stop().
+ * @res: The #GAsyncResult obtained from the #GAsyncReadyCallback passed to device_manager_method_call_request_matter_pairing_stop().
  * @error: Return location for error or %NULL.
  *
- * Finishes an operation started with device_manager_method_call_request_matter_permit_join_stop().
+ * Finishes an operation started with device_manager_method_call_request_matter_pairing_stop().
  *
  * Returns: (skip): %TRUE if the call succeeded, %FALSE if @error is set.
  */
 gboolean
-device_manager_method_call_request_matter_permit_join_stop_finish (
+device_manager_method_call_request_matter_pairing_stop_finish (
     DeviceManagerMethod *proxy,
     gint *out_resultCode,
     GAsyncResult *res,
@@ -1789,20 +1789,20 @@ _out:
 }
 
 /**
- * device_manager_method_call_request_matter_permit_join_stop_sync:
+ * device_manager_method_call_request_matter_pairing_stop_sync:
  * @proxy: A #DeviceManagerMethodProxy.
  * @out_resultCode: (out) (optional): Return location for return parameter or %NULL to ignore.
  * @cancellable: (nullable): A #GCancellable or %NULL.
  * @error: Return location for error or %NULL.
  *
- * Synchronously invokes the <link linkend="gdbus-method-com-jibi-DeviceManager-Method.RequestMatterPermitJoinStop">RequestMatterPermitJoinStop()</link> D-Bus method on @proxy. The calling thread is blocked until a reply is received.
+ * Synchronously invokes the <link linkend="gdbus-method-com-jibi-DeviceManager-Method.RequestMatterPairingStop">RequestMatterPairingStop()</link> D-Bus method on @proxy. The calling thread is blocked until a reply is received.
  *
- * See device_manager_method_call_request_matter_permit_join_stop() for the asynchronous version of this method.
+ * See device_manager_method_call_request_matter_pairing_stop() for the asynchronous version of this method.
  *
  * Returns: (skip): %TRUE if the call succeeded, %FALSE if @error is set.
  */
 gboolean
-device_manager_method_call_request_matter_permit_join_stop_sync (
+device_manager_method_call_request_matter_pairing_stop_sync (
     DeviceManagerMethod *proxy,
     gint *out_resultCode,
     GCancellable *cancellable,
@@ -1810,7 +1810,7 @@ device_manager_method_call_request_matter_permit_join_stop_sync (
 {
   GVariant *_ret;
   _ret = g_dbus_proxy_call_sync (G_DBUS_PROXY (proxy),
-    "RequestMatterPermitJoinStop",
+    "RequestMatterPairingStop",
     g_variant_new ("()"),
     G_DBUS_CALL_FLAGS_NONE,
     -1,
@@ -1974,17 +1974,17 @@ device_manager_method_complete_request_zigbee_permit_join_stop (
 }
 
 /**
- * device_manager_method_complete_request_matter_permit_join:
+ * device_manager_method_complete_request_matter_pairing:
  * @object: A #DeviceManagerMethod.
  * @invocation: (transfer full): A #GDBusMethodInvocation.
  * @resultCode: Parameter to return.
  *
- * Helper function used in service implementations to finish handling invocations of the <link linkend="gdbus-method-com-jibi-DeviceManager-Method.RequestMatterPermitJoin">RequestMatterPermitJoin()</link> D-Bus method. If you instead want to finish handling an invocation by returning an error, use g_dbus_method_invocation_return_error() or similar.
+ * Helper function used in service implementations to finish handling invocations of the <link linkend="gdbus-method-com-jibi-DeviceManager-Method.RequestMatterPairing">RequestMatterPairing()</link> D-Bus method. If you instead want to finish handling an invocation by returning an error, use g_dbus_method_invocation_return_error() or similar.
  *
  * This method will free @invocation, you cannot use it afterwards.
  */
 void
-device_manager_method_complete_request_matter_permit_join (
+device_manager_method_complete_request_matter_pairing (
     DeviceManagerMethod *object G_GNUC_UNUSED,
     GDBusMethodInvocation *invocation,
     gint resultCode)
@@ -1995,17 +1995,17 @@ device_manager_method_complete_request_matter_permit_join (
 }
 
 /**
- * device_manager_method_complete_request_matter_permit_join_stop:
+ * device_manager_method_complete_request_matter_pairing_stop:
  * @object: A #DeviceManagerMethod.
  * @invocation: (transfer full): A #GDBusMethodInvocation.
  * @resultCode: Parameter to return.
  *
- * Helper function used in service implementations to finish handling invocations of the <link linkend="gdbus-method-com-jibi-DeviceManager-Method.RequestMatterPermitJoinStop">RequestMatterPermitJoinStop()</link> D-Bus method. If you instead want to finish handling an invocation by returning an error, use g_dbus_method_invocation_return_error() or similar.
+ * Helper function used in service implementations to finish handling invocations of the <link linkend="gdbus-method-com-jibi-DeviceManager-Method.RequestMatterPairingStop">RequestMatterPairingStop()</link> D-Bus method. If you instead want to finish handling an invocation by returning an error, use g_dbus_method_invocation_return_error() or similar.
  *
  * This method will free @invocation, you cannot use it afterwards.
  */
 void
-device_manager_method_complete_request_matter_permit_join_stop (
+device_manager_method_complete_request_matter_pairing_stop (
     DeviceManagerMethod *object G_GNUC_UNUSED,
     GDBusMethodInvocation *invocation,
     gint resultCode)

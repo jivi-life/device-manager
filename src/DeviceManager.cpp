@@ -8,6 +8,10 @@ DeviceManager::~DeviceManager() {
         delete _zigbeeController;
         _zigbeeController = nullptr;
     }
+    if (_matterController) {
+        delete _matterController;
+        _matterController = nullptr;
+    }
 }
 
 void DeviceManager::init() {
@@ -15,6 +19,8 @@ void DeviceManager::init() {
     // restoreBackup -> Controllter 생성의 순서로 해야함. 기존 등록되어 있던 device인지 판단할 데이터가 필요하기 때문.
     restoreBackup();
     _zigbeeController = new ZigbeeController(_deviceIdNameMap, [this](const std::string& deviceId) { this->deviceAdded(deviceId); }
+                                                             , [this](const std::string& deviceId) { this->deviceRemoved(deviceId); });
+    _matterController = new MatterController(_deviceIdNameMap, [this](const std::string& deviceId) { this->deviceAdded(deviceId); }
                                                              , [this](const std::string& deviceId) { this->deviceRemoved(deviceId); });
 }
 
@@ -62,16 +68,14 @@ dbus::ResultCode DeviceManager::stopZigbeePermitJoin() {
     return result;
 }
 
-dbus::ResultCode DeviceManager::startMatterPermitJoin(const int32_t& time) {
-    // TODO [matter] : start permit join
-    dbus::ResultCode result = dbus::ResultCode::SUCCESS;
+dbus::ResultCode DeviceManager::startMatterPairing(const std::string& setupPayload) {
+    dbus::ResultCode result = _matterController->startPairing(setupPayload);
     TEST("result: %s", dbus::getResultCodeString(result).c_str());
     return result;
 }
 
-dbus::ResultCode DeviceManager::stopMatterPermitJoin() {
-    // TODO [matter] : stop permit join
-    dbus::ResultCode result = dbus::ResultCode::SUCCESS;
+dbus::ResultCode DeviceManager::stopMatterPairing() {
+    dbus::ResultCode result = _matterController->stopPairing();
     TEST("result: %s", dbus::getResultCodeString(result).c_str());
     return result;
 }

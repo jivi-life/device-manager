@@ -42,7 +42,7 @@ DeviceManager는 Zigbee, Matter Device를 관리, 제어하는 프로그램입�
     - Signal Interface: `com.jibi.DeviceManager.Signal`
     - Object: `/com/jibi/DeviceManager`
     - Method: `GetDeviceIdNameList`, `GetDeviceInfo`, `RequestSetDevice`, `RequestDeviceRemove`, `RequestSetDeviceName`, `RequestZigbeePermitJoin`, `RequestZigbeePermitJoinStop`, `RequestMatterPermitJoin`, `RequestMatterPermitJoinStop`
-    - Signal: `DeviceAdded`, `DeviceInfoUpdated`, `DeviceRemoved`, `DeviceRenamed`, `DeviceStateNotify`, `DeviceStateChanged`, `ZigbeePermitJoinCountdown`, `MatterPermitJoinCountdown`, `ZigbeeStateChanged`, `MatterStateChanged`
+    - Signal: `DeviceAdded`, `DeviceInfoUpdated`, `DeviceRemoved`, `DeviceRenamed`, `DeviceStateNotify`, `DeviceStateChanged`, `ZigbeePermitJoinCountdown`, `MatterPairingCountdown`, `ZigbeeStateChanged`, `MatterStateChanged`
   - DBus 테스트 커멘드
     - Get Device ID and Name list
       - `dbus-send --session --print-reply --dest=com.jibi.DeviceManager /com/jibi/DeviceManager com.jibi.DeviceManager.Method.GetDeviceIdNameList`
@@ -60,8 +60,8 @@ DeviceManager는 Zigbee, Matter Device를 관리, 제어하는 프로그램입�
       - `dbus-send --session --print-reply --dest=com.jibi.DeviceManager /com/jibi/DeviceManager com.jibi.DeviceManager.Method.RequestZigbeePermitJoin int32:10`
     - Request Zigbee Permit join stop
       - `dbus-send --session --print-reply --dest=com.jibi.DeviceManager /com/jibi/DeviceManager com.jibi.DeviceManager.Method.RequestZigbeePermitJoinStop`
-    - Request Matter Permit join
-      - `dbus-send --session --print-reply --dest=com.jibi.DeviceManager /com/jibi/DeviceManager com.jibi.DeviceManager.Method.RequestMatterPermitJoin int32:10`
-    - Request Matter Permit join stop
-      - `dbus-send --session --print-reply --dest=com.jibi.DeviceManager /com/jibi/DeviceManager com.jibi.DeviceManager.Method.RequestMatterPermitJoinStop`
+    - Request Matter Pairing start
+      - `dbus-send --session --print-reply --dest=com.jibi.DeviceManager /com/jibi/DeviceManager com.jibi.DeviceManager.Method.RequestMatterPairing string:"MT:CKRU68QJ01F-HK5VD00"`
+    - Request Matter Pairing stop
+      - `dbus-send --session --print-reply --dest=com.jibi.DeviceManager /com/jibi/DeviceManager com.jibi.DeviceManager.Method.RequestMatterPairingStop`
     

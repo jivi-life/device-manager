@@ -20,10 +20,6 @@ public:
     {}
     virtual ~Controller() = default;
 
-    // Device join 허용 메소드
-    virtual dbus::ResultCode startPermitJoin(const int32_t& time) = 0;
-    virtual dbus::ResultCode stopPermitJoin() = 0;
-
 protected:
     const std::map<std::string, std::string>& _deviceIdNameMap; // DeviceManager에서 관리하는 deviceId, deviceName 데이터
     DeviceAddRemoveCallback _deviceAddCallback; // 새로운 Device 추가되었을때 호출.

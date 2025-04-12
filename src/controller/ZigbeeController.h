@@ -22,8 +22,8 @@ public:
     ZigbeeController& operator=(const ZigbeeController&) = delete;
 
     // Zigbee Device join 허용 메소드
-    dbus::ResultCode startPermitJoin(const int32_t& time) override;
-    dbus::ResultCode stopPermitJoin() override;
+    dbus::ResultCode startPermitJoin(const int32_t& time);
+    dbus::ResultCode stopPermitJoin();
 
     dbus::ResultCode removeDevice(const std::string& deviceId, const bool& forceRemove, const bool& block);
 

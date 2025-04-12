@@ -161,13 +161,13 @@ com.jibi.DeviceManager.Method.RequestZigbeePermitJoinStop
 
 
 
-com.jibi.DeviceManager.Method.RequestMatterPermitJoin
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+com.jibi.DeviceManager.Method.RequestMatterPairing
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 ::
 
-    RequestMatterPermitJoin (
-      IN time i,
+    RequestMatterPairing (
+      IN setupPayload s,
       OUT resultCode i
     )
 
@@ -175,17 +175,17 @@ com.jibi.DeviceManager.Method.RequestMatterPermitJoin
 
 
 
-time
+setupPayload
   
 
 
 
-com.jibi.DeviceManager.Method.RequestMatterPermitJoinStop
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+com.jibi.DeviceManager.Method.RequestMatterPairingStop
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 ::
 
-    RequestMatterPermitJoinStop (
+    RequestMatterPairingStop (
       OUT resultCode i
     )
 

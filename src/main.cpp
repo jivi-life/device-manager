@@ -47,7 +47,8 @@ int main() {
     // 정리
     LOG("Shutting down Device Manager...");
     if (dbusReceiver) {
-        g_object_unref(dbusReceiver);
+        delete dbusReceiver;
+        dbusReceiver = nullptr;
     }
     if (connection && G_IS_OBJECT(connection)) {
         g_object_unref(connection);

@@ -158,20 +158,20 @@ permitJoinCountdownSec
 
 
 
-com.jibi.DeviceManager.Signal::MatterPermitJoinCountdown
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+com.jibi.DeviceManager.Signal::MatterPairingCountdown
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 ::
 
-    MatterPermitJoinCountdown (
-      permitJoinCountdownSec i
+    MatterPairingCountdown (
+      pairingCountdownSec i
     )
 
 
 
 
 
-permitJoinCountdownSec
+pairingCountdownSec
   
 
 

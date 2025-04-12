@@ -10,6 +10,7 @@
 #include "controller/ControllerBase.h"
 #include "controller/device/DeviceBase.h"
 #include "controller/ZigbeeController.h"
+#include "controller/MatterController.h"
 #include "controller/device/ZigbeeDevice.h"
 #include "controller/database/DeviceDAO.h"
 class DeviceManager {
@@ -36,8 +37,8 @@ public:
     
     dbus::ResultCode startZigbeePermitJoin(const int32_t& time);
     dbus::ResultCode stopZigbeePermitJoin();
-    dbus::ResultCode startMatterPermitJoin(const int32_t& time);
-    dbus::ResultCode stopMatterPermitJoin();
+    dbus::ResultCode startMatterPairing(const std::string& setupPayload);
+    dbus::ResultCode stopMatterPairing();
     
 
     // Controller에서 Device 추가/삭제시 호출되는 콜백 함수
@@ -46,6 +47,7 @@ public:
 private:
     DBusSender& _dbusSender = DBusSender::getInstance();
     ZigbeeController* _zigbeeController;
+    MatterController* _matterController;
     std::map<std::string, std::string> _deviceIdNameMap;
     DeviceDAO _deviceDAO;
 

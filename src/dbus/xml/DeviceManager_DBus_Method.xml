@@ -32,11 +32,11 @@
         <method name="RequestZigbeePermitJoinStop">
             <arg name="resultCode" type="i" direction="out"/>
         </method>
-        <method name="RequestMatterPermitJoin">
-            <arg name="time" type="i" direction="in"/>
+        <method name="RequestMatterPairing">
+            <arg name="setupPayload" type="s" direction="in"/>
             <arg name="resultCode" type="i" direction="out"/>
         </method>
-        <method name="RequestMatterPermitJoinStop">
+        <method name="RequestMatterPairingStop">
             <arg name="resultCode" type="i" direction="out"/>
         </method>
     </interface>

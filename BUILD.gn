@@ -9,11 +9,21 @@ config("config") {
 
   defines = [ "CONFIG_USE_LOCAL_STORAGE" ]
 
-  cflags = [ "-Wconversion" ]
+  cflags = [ "-Wconversion"]
+}
+
+config("FOR_TEST") {
+  cflags = [
+    "-Wno-deprecated-declarations",  # GCC/Clang
+  ]
 }
 
 executable("devicemanager") {
-  cflags_cc = [ "-std=c++20" ]
+  cflags_cc = [
+    "-std=c++20",
+    "-g",           # 디버그 심볼 추가
+    "-O0",         # 최적화 비활성화
+    ]
 
   sources = [
     "src/util/log.cpp",
@@ -22,13 +32,15 @@ executable("devicemanager") {
     "src/dbus/DBusSender.cpp",
     "src/dbus/DBusReceiver.cpp",
     "src/mqtt/MqttAdapter.cpp",
-    "src/controller/database/MatterStorage.cpp",
     "src/controller/ZigbeeController.cpp",
     "src/controller/MatterController.cpp",
     "src/controller/device/ZigbeeDevice.cpp",
     "src/controller/device/ZigbeeExposesHandler.cpp",
     "src/controller/database/Database.cpp",
     "src/controller/database/DeviceDAO.cpp",
+    "src/controller/database/MatterStorage.cpp",
+    "src/controller/matter/MatterBDXTransferServer.cpp",
+    "src/controller/matter/MatterSetupPayloadParser.cpp",
   ]
 
   include_dirs = [
@@ -52,17 +64,19 @@ executable("devicemanager") {
 }
 
 static_library("chiplib") {
+  public_configs = [ ":config", ":FOR_TEST" ]
+
   public_deps = [
     # "${chip_root}/src/app/icd/client:handler",
     # "${chip_root}/src/app/icd/client:manager",
     # "${chip_root}/src/app/server",
-    # "${chip_root}/src/controller/data_model",
+    "${chip_root}/src/controller/data_model",
     # "${chip_root}/src/credentials:file_attestation_trust_store",
     # "${chip_root}/src/credentials:test_dac_revocation_delegate",
-    # "${chip_root}/src/lib",
-    # "${chip_root}/src/lib/core:types",
+    "${chip_root}/src/lib",
+    "${chip_root}/src/lib/core:types",
     # "${chip_root}/src/lib/support/jsontlv",
-    # "${chip_root}/src/platform",
+    "${chip_root}/src/platform",
     # "${chip_root}/third_party/inipp",
     # "${chip_root}/third_party/jsoncpp",
     "${chip_root}/src/lib/core",

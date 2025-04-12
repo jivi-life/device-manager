@@ -46,12 +46,12 @@ struct _DeviceManagerMethodIface
     gboolean arg_forceRemove,
     gboolean arg_block);
 
-  gboolean (*handle_request_matter_permit_join) (
+  gboolean (*handle_request_matter_pairing) (
     DeviceManagerMethod *object,
     GDBusMethodInvocation *invocation,
-    gint arg_time);
+    const gchar *arg_setupPayload);
 
-  gboolean (*handle_request_matter_permit_join_stop) (
+  gboolean (*handle_request_matter_pairing_stop) (
     DeviceManagerMethod *object,
     GDBusMethodInvocation *invocation);
 
@@ -120,12 +120,12 @@ void device_manager_method_complete_request_zigbee_permit_join_stop (
     GDBusMethodInvocation *invocation,
     gint resultCode);
 
-void device_manager_method_complete_request_matter_permit_join (
+void device_manager_method_complete_request_matter_pairing (
     DeviceManagerMethod *object,
     GDBusMethodInvocation *invocation,
     gint resultCode);
 
-void device_manager_method_complete_request_matter_permit_join_stop (
+void device_manager_method_complete_request_matter_pairing_stop (
     DeviceManagerMethod *object,
     GDBusMethodInvocation *invocation,
     gint resultCode);
@@ -277,39 +277,39 @@ gboolean device_manager_method_call_request_zigbee_permit_join_stop_sync (
     GCancellable *cancellable,
     GError **error);
 
-void device_manager_method_call_request_matter_permit_join (
+void device_manager_method_call_request_matter_pairing (
     DeviceManagerMethod *proxy,
-    gint arg_time,
+    const gchar *arg_setupPayload,
     GCancellable *cancellable,
     GAsyncReadyCallback callback,
     gpointer user_data);
 
-gboolean device_manager_method_call_request_matter_permit_join_finish (
+gboolean device_manager_method_call_request_matter_pairing_finish (
     DeviceManagerMethod *proxy,
     gint *out_resultCode,
     GAsyncResult *res,
     GError **error);
 
-gboolean device_manager_method_call_request_matter_permit_join_sync (
+gboolean device_manager_method_call_request_matter_pairing_sync (
     DeviceManagerMethod *proxy,
-    gint arg_time,
+    const gchar *arg_setupPayload,
     gint *out_resultCode,
     GCancellable *cancellable,
     GError **error);
 
-void device_manager_method_call_request_matter_permit_join_stop (
+void device_manager_method_call_request_matter_pairing_stop (
     DeviceManagerMethod *proxy,
     GCancellable *cancellable,
     GAsyncReadyCallback callback,
     gpointer user_data);
 
-gboolean device_manager_method_call_request_matter_permit_join_stop_finish (
+gboolean device_manager_method_call_request_matter_pairing_stop_finish (
     DeviceManagerMethod *proxy,
     gint *out_resultCode,
     GAsyncResult *res,
     GError **error);
 
-gboolean device_manager_method_call_request_matter_permit_join_stop_sync (
+gboolean device_manager_method_call_request_matter_pairing_stop_sync (
     DeviceManagerMethod *proxy,
     gint *out_resultCode,
     GCancellable *cancellable,

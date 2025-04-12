@@ -17,8 +17,8 @@ bool DBusReceiver::init() {
     g_signal_connect(_skeleton, "handle-request-set-device-name", G_CALLBACK(DBusReceiver::handle_request_set_device_name), this);
     g_signal_connect(_skeleton, "handle-request-zigbee-permit-join", G_CALLBACK(DBusReceiver::handle_request_zigbee_permit_join), this);
     g_signal_connect(_skeleton, "handle-request-zigbee-permit-join-stop", G_CALLBACK(DBusReceiver::handle_request_zigbee_permit_join_stop), this);
-    g_signal_connect(_skeleton, "handle-request-matter-permit-join", G_CALLBACK(DBusReceiver::handle_request_matter_permit_join), this);
-    g_signal_connect(_skeleton, "handle-request-matter-permit-join-stop", G_CALLBACK(DBusReceiver::handle_request_matter_permit_join_stop), this);
+    g_signal_connect(_skeleton, "handle-request-matter-pairing", G_CALLBACK(DBusReceiver::handle_request_matter_pairing), this);
+    g_signal_connect(_skeleton, "handle-request-matter-pairing-stop", G_CALLBACK(DBusReceiver::handle_request_matter_pairing_stop), this);
 
     GError* error = nullptr;
     _registration_id = g_dbus_interface_skeleton_export(
@@ -144,27 +144,27 @@ gboolean DBusReceiver::handle_request_zigbee_permit_join_stop(DeviceManagerMetho
     return TRUE;
 }
 
-gboolean DBusReceiver::handle_request_matter_permit_join(DeviceManagerMethod* object,
+gboolean DBusReceiver::handle_request_matter_pairing(DeviceManagerMethod* object,
                                                         GDBusMethodInvocation* invocation,
-                                                        gint time,
+                                                        const gchar* setupPayload,
                                                         gpointer user_data) {
     auto* self = static_cast<DBusReceiver*>(user_data);
 
-    LOG("[DBus] RequestMatterPermitJoin called with: %d", time);
+    LOG("[DBus] RequestMatterPairing called with: %s", setupPayload);
 
-    int32_t resultCode = self->_deviceManager->startMatterPermitJoin(time);
-    device_manager_method_complete_request_matter_permit_join(object, invocation, resultCode);
+    int32_t resultCode = self->_deviceManager->startMatterPairing(setupPayload);
+    device_manager_method_complete_request_matter_pairing(object, invocation, resultCode);
     return TRUE;
 }
 
-gboolean DBusReceiver::handle_request_matter_permit_join_stop(DeviceManagerMethod* object,
+gboolean DBusReceiver::handle_request_matter_pairing_stop(DeviceManagerMethod* object,
                                                               GDBusMethodInvocation* invocation,
                                                               gpointer user_data) {
     auto* self = static_cast<DBusReceiver*>(user_data);
 
-    LOG("[DBus] RequestMatterPermitJoinStop called");
+    LOG("[DBus] RequestMatterPairingStop called");
 
-    int32_t resultCode = self->_deviceManager->stopMatterPermitJoin();
-    device_manager_method_complete_request_matter_permit_join_stop(object, invocation, resultCode);
+    int32_t resultCode = self->_deviceManager->stopMatterPairing();
+    device_manager_method_complete_request_matter_pairing_stop(object, invocation, resultCode);
     return TRUE;
 }
