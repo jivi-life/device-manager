@@ -41,6 +41,7 @@ executable("devicemanager") {
     "src/controller/database/MatterStorage.cpp",
     "src/controller/matter/MatterBDXTransferServer.cpp",
     "src/controller/matter/MatterSetupPayloadParser.cpp",
+    "src/controller/matter/MatterPairing.cpp",
   ]
 
   include_dirs = [

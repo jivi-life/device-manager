@@ -9,6 +9,7 @@
 #include "controller/database/MatterStorage.h"
 #include "controller/matter/MatterBDXTransferServer.h"
 #include "controller/matter/MatterSetupPayloadParser.h"
+#include "controller/matter/MatterPairing.h"
 
 #include <lib/support/CodeUtils.h>
 
@@ -32,7 +33,7 @@ public:
     CHIP_ERROR init();
     
     // Matter Device join 허용 메소드
-    dbus::ResultCode startPairing(const std::string& setupPayload);
+    dbus::ResultCode startPairing(const std::string& inSetupPayload);
     dbus::ResultCode stopPairing();
 
     // Matter Device 추가/삭제 메소드
@@ -40,6 +41,8 @@ public:
     dbus::ResultCode deviceRemoved(const std::string& deviceId);
     
     CHIP_ERROR InitializeCommissioner(chip::FabricId fabricId);
+    // TODO : DBus method 추가
+    dbus::ResultCode ParseSetupPayload(const std::string& inSetupPayload);
     
 private:
     MatterStorage _persistentStorage;

@@ -129,4 +129,41 @@ else
     echo "✅ paho-mqtt-cpp is already installed."
 fi
 
+# Check if mosquitto is installed and running
+echo "🔍 Checking mosquitto MQTT broker..."
+if ! command -v mosquitto &>/dev/null; then
+    echo "❌ Mosquitto is not installed"
+    echo "Please install mosquitto using the following commands:"
+    if [ "$OS" = "Linux" ]; then
+        echo "sudo apt install -y mosquitto mosquitto-clients"
+        echo "sudo systemctl enable mosquitto"
+        echo "sudo systemctl start mosquitto"
+    elif [ "$OS" = "Darwin" ]; then
+        echo "brew install mosquitto"
+        echo "brew services start mosquitto"
+    fi
+    exit 1
+else
+    echo "✅ Mosquitto is installed"
+    if [ "$OS" = "Linux" ]; then
+        if systemctl is-active --quiet mosquitto; then
+            echo "✅ Mosquitto service is running"
+        else
+            echo "❌ Mosquitto service is not running"
+            echo "Please start mosquitto service using:"
+            echo "sudo systemctl start mosquitto"
+            exit 1
+        fi
+    elif [ "$OS" = "Darwin" ]; then
+        if brew services list | grep mosquitto | grep started > /dev/null; then
+            echo "✅ Mosquitto service is running"
+        else
+            echo "❌ Mosquitto service is not running"
+            echo "Please start mosquitto service using:"
+            echo "brew services start mosquitto"
+            exit 1
+        fi
+    fi
+fi
+
 echo "✅ All dependencies are set up successfully!"

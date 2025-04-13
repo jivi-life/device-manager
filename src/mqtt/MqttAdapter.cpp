@@ -38,7 +38,7 @@ void MqttAdapter::connect() {
         } catch (const mqtt::exception& e) {
             ERROR("Error connecting to broker: %s", e.what());
             retries--;
-            std::this_thread::sleep_for(std::chrono::seconds(5));
+            std::this_thread::sleep_for(std::chrono::seconds(1));
         }
     }
     ERROR("Failed to connect after retries");

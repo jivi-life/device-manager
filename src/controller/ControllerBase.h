@@ -1,5 +1,4 @@
-#ifndef CONTROLLER_H
-#define CONTROLLER_H
+#pragma once
 
 #include <string>
 #include <functional>
@@ -25,5 +24,3 @@ protected:
     DeviceAddRemoveCallback _deviceAddCallback; // 새로운 Device 추가되었을때 호출.
     DeviceAddRemoveCallback _deviceRemoveCallback; // Device 삭제되었을때 호출.
 };
-
-#endif // CONTROLLER_H

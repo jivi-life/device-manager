@@ -97,16 +97,15 @@ CHIP_ERROR MatterController::init() {
     return CHIP_NO_ERROR;
 }
 
-dbus::ResultCode MatterController::startPairing(const std::string& setupPayload) {
-    TEST("MatterController startPairing %s", setupPayload.c_str());
-    chip::SetupPayload setupPayloadClass;
-    MatterSetupPayloadParser parser;
-    CHIP_ERROR err = parser.ParseSetupPayload(setupPayload, setupPayloadClass);
+dbus::ResultCode MatterController::startPairing(const std::string& inSetupPayload) {
+    TEST("MatterController startPairing %s", inSetupPayload.c_str());
+    // pairing code wifi-thread.
+    MatterPairing pairing(s_commissioners[chip::kUndefinedFabricId].get());
+    CHIP_ERROR err = pairing.StartPairing(chip::kUndefinedNodeId, inSetupPayload);
     if (err != CHIP_NO_ERROR) {
-        ERROR("Failed to parse setup payload: %s", chip::ErrorStr(err));
+        ERROR("Failed to start pairing: %s", chip::ErrorStr(err));
         return dbus::ResultCode::INVALID_REQUEST;
     }
-    parser.LogSetupPayload(setupPayloadClass);
     return dbus::ResultCode::SUCCESS;
 }
 
@@ -163,4 +162,17 @@ CHIP_ERROR MatterController::InitializeCommissioner(chip::FabricId fabricId) {
     s_commissioners[fabricId] = std::move(commissioner);
     TEST("Fabric Id: %d, index: %d", fabricId, fabricIndex);
     return CHIP_NO_ERROR;
+}
+
+dbus::ResultCode MatterController::ParseSetupPayload(const std::string& inSetupPayload) {
+    chip::SetupPayload setupPayload;
+    MatterSetupPayloadParser parser;
+    CHIP_ERROR err = parser.ParseSetupPayload(inSetupPayload, setupPayload);
+    if (err != CHIP_NO_ERROR) {
+        ERROR("Failed to parse setup payload: %s", chip::ErrorStr(err));
+        return dbus::ResultCode::INVALID_REQUEST;
+    }
+    parser.LogSetupPayload(setupPayload);
+
+    return dbus::ResultCode::SUCCESS;
 }

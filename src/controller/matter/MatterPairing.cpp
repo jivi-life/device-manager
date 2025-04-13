@@ -1,0 +1,163 @@
+#include "controller/matter/MatterPairing.h"
+
+MatterPairing::MatterPairing(chip::Controller::DeviceCommissioner* commissioner) : _commissioner(commissioner) {}
+
+CHIP_ERROR MatterPairing::StartPairing(chip::NodeId remoteId, const std::string& inSetupPayload)
+{
+    chip::Controller::CommissioningParameters commissioningParams = GetCommissioningParameters();
+
+    auto discoveryType = chip::Controller::DiscoveryType::kAll;
+    // discoveryType = chip::Controller::DiscoveryType::kDiscoveryNetworkOnly;
+    // discoveryType = chip::Controller::DiscoveryType::kDiscoveryNetworkOnlyWithoutPASEAutoRetry;
+
+    // ReturnErrorOnFailure(MaybeDisplayTermsAndConditions(commissioningParams));
+    TEST("MatterPairing StartPairing remoteId: %d, setupPayload: %s", remoteId, inSetupPayload.c_str());
+    return _commissioner->PairDevice(remoteId, inSetupPayload.c_str(), commissioningParams, discoveryType);
+}
+
+chip::Controller::CommissioningParameters MatterPairing::GetCommissioningParameters()
+{
+    chip::Controller::CommissioningParameters params = chip::Controller::CommissioningParameters();
+    params.SetSkipCommissioningComplete(false);
+    // TODO : 현재 클래스에 public chip::Credentials::DeviceAttestationDelegate 구현 필요
+    // params.SetDeviceAttestationDelegate(this);
+    
+    // Wifi 네트워크 정보 설정
+    const char* ssid = "FASTFIVE_3F-C";
+    const char* password = "five0401";
+    params.SetWiFiCredentials(chip::Controller::WiFiCredentials(chip::ByteSpan(reinterpret_cast<const uint8_t*>(ssid), strlen(ssid)), 
+                                                               chip::ByteSpan(reinterpret_cast<const uint8_t*>(password), strlen(password))));
+    
+    // TODO : Thread 네트워크 구현 필요
+    // params.SetThreadOperationalDataset(mOperationalDataset);
+    
+    // 국가 코드 설정
+    // params.SetCountryCode("KR");
+
+
+    // mTCAcknowledgements and mTCAcknowledgementVersion are optional, but related. When one is missing, default the value to 0, to
+    // increase the test tools ability to test the applications.
+    // if (mTCAcknowledgements.HasValue() || mTCAcknowledgementVersion.HasValue())
+    // {
+    //     TermsAndConditionsAcknowledgement termsAndConditionsAcknowledgement = {
+    //         .acceptedTermsAndConditions        = mTCAcknowledgements.ValueOr(0),
+    //         .acceptedTermsAndConditionsVersion = mTCAcknowledgementVersion.ValueOr(0),
+    //     };
+    //     params.SetTermsAndConditionsAcknowledgement(termsAndConditionsAcknowledgement);
+    // }
+
+    // mTimeZoneList is an optional argument managed by TypedComplexArgument mComplex_TimeZones.
+    // Since optional Complex arguments are not currently supported via the <chip::Optional> class,
+    // we will use mTimeZoneList.data() value to determine if the argument was provided.
+    // if (mTimeZoneList.data())
+    // {
+    //     params.SetTimeZone(mTimeZoneList);
+    // }
+
+    // miDSTOffsetList is an optional argument managed by TypedComplexArgument mComplex_DSTOffsets.
+    // Since optional Complex arguments are not currently supported via the <chip::Optional> class,
+    // we will use mTimeZoneList.data() value to determine if the argument was provided.
+    // if (mDSTOffsetList.data())
+    // {
+    //     params.SetDSTOffsets(mDSTOffsetList);
+    // }
+
+    // if (mICDRegistration.ValueOr(false))
+    // {
+    //     params.SetICDRegistrationStrategy(ICDRegistrationStrategy::kBeforeComplete);
+
+    //     if (!mICDSymmetricKey.HasValue())
+    //     {
+    //         Crypto::DRBG_get_bytes(mRandomGeneratedICDSymmetricKey, sizeof(mRandomGeneratedICDSymmetricKey));
+    //         mICDSymmetricKey.SetValue(ByteSpan(mRandomGeneratedICDSymmetricKey));
+    //     }
+    //     if (!mICDCheckInNodeId.HasValue())
+    //     {
+    //         mICDCheckInNodeId.SetValue(CurrentCommissioner().GetNodeId());
+    //     }
+    //     if (!mICDMonitoredSubject.HasValue())
+    //     {
+    //         mICDMonitoredSubject.SetValue(mICDCheckInNodeId.Value());
+    //     }
+    //     if (!mICDClientType.HasValue())
+    //     {
+    //         mICDClientType.SetValue(app::Clusters::IcdManagement::ClientTypeEnum::kPermanent);
+    //     }
+    //     // These Optionals must have values now.
+    //     // The commissioner will verify these values.
+    //     params.SetICDSymmetricKey(mICDSymmetricKey.Value());
+    //     if (mICDStayActiveDurationMsec.HasValue())
+    //     {
+    //         params.SetICDStayActiveDurationMsec(mICDStayActiveDurationMsec.Value());
+    //     }
+    //     params.SetICDCheckInNodeId(mICDCheckInNodeId.Value());
+    //     params.SetICDMonitoredSubject(mICDMonitoredSubject.Value());
+    //     params.SetICDClientType(mICDClientType.Value());
+    // }
+
+    return params;
+}
+
+void MatterPairing::OnStatusUpdate(Status status) {
+    switch (status) {
+        case Status::SecurePairingSuccess:
+            LOG("Secure Pairing Success");
+            break;
+        case Status::SecurePairingFailed:
+            ERROR("Secure Pairing Failed");
+            break;
+    }
+}
+
+void MatterPairing::OnPairingComplete(CHIP_ERROR error) {
+    if (error == CHIP_NO_ERROR) {
+        LOG("Pairing Complete Success");
+    } else {
+        ERROR("Pairing Complete Failed: %s", chip::ErrorStr(error));
+    }
+}
+
+void MatterPairing::OnPairingDeleted(CHIP_ERROR error) {
+    if (error == CHIP_NO_ERROR) {
+        LOG("Pairing Deleted Success");
+    } else {
+        ERROR("Pairing Deleted Failed: %s", chip::ErrorStr(error));
+    }
+}
+
+void MatterPairing::OnCommissioningComplete(chip::NodeId deviceId, CHIP_ERROR error) {
+    if (error == CHIP_NO_ERROR) {
+        LOG("Commissioning Complete Success for Device ID: %" PRIu64, deviceId);
+    } else {
+        ERROR("Commissioning Complete Failed for Device ID: %" PRIu64 ", error: %s", 
+              deviceId, chip::ErrorStr(error));
+    }
+}
+
+void MatterPairing::OnCommissioningSuccess(chip::PeerId peerId) {
+    LOG("Commissioning Success for Peer ID: %" PRIu64, peerId.GetNodeId());
+}
+
+void MatterPairing::OnCommissioningFailure(chip::PeerId peerId, 
+                                         CHIP_ERROR error,
+                                         chip::Controller::CommissioningStage stageFailed,
+                                         chip::Optional<chip::Credentials::AttestationVerificationResult> additionalErrorInfo) {
+    ERROR("Commissioning Failed for Peer ID: %" PRIu64 ", Stage: %d, Error: %s",
+          peerId.GetNodeId(), static_cast<int>(stageFailed), chip::ErrorStr(error));
+    
+    if (additionalErrorInfo.HasValue()) {
+        ERROR("Additional Error Info: %d", static_cast<int>(additionalErrorInfo.Value()));
+    }
+}
+
+void MatterPairing::OnCommissioningStatusUpdate(chip::PeerId peerId,
+                                              chip::Controller::CommissioningStage stageCompleted,
+                                              CHIP_ERROR error) {
+    if (error == CHIP_NO_ERROR) {
+        LOG("Commissioning Stage %d Completed for Peer ID: %" PRIu64,
+            static_cast<int>(stageCompleted), peerId.GetNodeId());
+    } else {
+        ERROR("Commissioning Stage %d Failed for Peer ID: %" PRIu64 ", Error: %s",
+              static_cast<int>(stageCompleted), peerId.GetNodeId(), chip::ErrorStr(error));
+    }
+}
