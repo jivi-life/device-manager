@@ -32,6 +32,19 @@ else
     echo "[✅] python3-pip found"
 fi
 
+# Python3-venv 검사
+echo "🔍 Checking Python3-venv..."
+if ! python3 -c "import venv" &>/dev/null; then
+    if [[ "$OS" == "Darwin" ]]; then
+        MISSING_CMDS+=("python3")
+    else
+        MISSING_CMDS+=("python3-venv")
+    fi
+    echo "[❌] python3-venv not found"
+else
+    echo "[✅] python3-venv found"
+fi
+
 # 필수 명령어 검사
 echo "🔍 Checking required commands..."
 for cmd in "${NEED_CMDS[@]}"; do
