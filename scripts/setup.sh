@@ -19,6 +19,19 @@ else
     exit 1
 fi
 
+# Python3-pip 검사
+echo "🔍 Checking Python3-pip..."
+if ! command -v pip3 &>/dev/null; then
+    if [[ "$OS" == "Darwin" ]]; then
+        MISSING_CMDS+=("python3")
+    else
+        MISSING_CMDS+=("python3-pip")
+    fi
+    echo "[❌] python3-pip not found"
+else
+    echo "[✅] python3-pip found"
+fi
+
 # 필수 명령어 검사
 echo "🔍 Checking required commands..."
 for cmd in "${NEED_CMDS[@]}"; do
