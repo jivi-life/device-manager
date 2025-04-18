@@ -3,11 +3,13 @@
 #include "util/log.h"
 
 #include <controller/DevicePairingDelegate.h>
+#include <credentials/attestation_verifier/DeviceAttestationDelegate.h>
 #include <controller/CHIPDeviceController.h>
 #include <lib/core/CHIPError.h>
 #include <lib/core/NodeId.h>
 
-class MatterPairing : public chip::Controller::DevicePairingDelegate {
+class MatterPairing : public chip::Controller::DevicePairingDelegate
+                    , public chip::Credentials::DeviceAttestationDelegate {
 public:
     MatterPairing(chip::Controller::DeviceCommissioner* commissioner);
     ~MatterPairing() override = default;
@@ -28,6 +30,14 @@ public:
     void OnCommissioningStatusUpdate(chip::PeerId peerId,
                                     chip::Controller::CommissioningStage stageCompleted,
                                     CHIP_ERROR error) override;
+
+    // DeviceAttestationDelegate 인터페이스 구현
+    chip::Optional<uint16_t> FailSafeExpiryTimeoutSecs() const override;
+    void OnDeviceAttestationCompleted(chip::Controller::DeviceCommissioner* deviceCommissioner,
+                                    chip::DeviceProxy* device,
+                                    const chip::Credentials::DeviceAttestationVerifier::AttestationDeviceInfo& info,
+                                    chip::Credentials::AttestationVerificationResult attestationResult) override;
+    bool ShouldWaitAfterDeviceAttestation() override;
 
 private:
     chip::Controller::DeviceCommissioner* _commissioner;

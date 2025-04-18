@@ -19,12 +19,13 @@ chip::Controller::CommissioningParameters MatterPairing::GetCommissioningParamet
 {
     chip::Controller::CommissioningParameters params = chip::Controller::CommissioningParameters();
     params.SetSkipCommissioningComplete(false);
-    // TODO : 현재 클래스에 public chip::Credentials::DeviceAttestationDelegate 구현 필요
-    // params.SetDeviceAttestationDelegate(this);
+    params.SetDeviceAttestationDelegate(this);
     
     // Wifi 네트워크 정보 설정
-    const char* ssid = "FASTFIVE_3F-C";
-    const char* password = "five0401";
+    // const char* ssid = "FASTFIVE_3F-C";
+    // const char* password = "five0401";
+    const char* ssid = "kmin";
+    const char* password = "rkdgusals";
     params.SetWiFiCredentials(chip::Controller::WiFiCredentials(chip::ByteSpan(reinterpret_cast<const uint8_t*>(ssid), strlen(ssid)), 
                                                                chip::ByteSpan(reinterpret_cast<const uint8_t*>(password), strlen(password))));
     
@@ -32,7 +33,7 @@ chip::Controller::CommissioningParameters MatterPairing::GetCommissioningParamet
     // params.SetThreadOperationalDataset(mOperationalDataset);
     
     // 국가 코드 설정
-    // params.SetCountryCode("KR");
+    params.SetCountryCode(chip::CharSpan::fromCharString("KR"));
 
 
     // mTCAcknowledgements and mTCAcknowledgementVersion are optional, but related. When one is missing, default the value to 0, to
@@ -160,4 +161,45 @@ void MatterPairing::OnCommissioningStatusUpdate(chip::PeerId peerId,
         ERROR("Commissioning Stage %d Failed for Peer ID: %" PRIu64 ", Error: %s",
               static_cast<int>(stageCompleted), peerId.GetNodeId(), chip::ErrorStr(error));
     }
+}
+
+chip::Optional<uint16_t> MatterPairing::FailSafeExpiryTimeoutSecs() const
+{
+    TEST("FailSafeExpiryTimeoutSecs");
+    // No timeout
+    return chip::Optional<uint16_t>();
+}
+
+void MatterPairing::OnDeviceAttestationCompleted(
+    chip::Controller::DeviceCommissioner* deviceCommissioner,
+    chip::DeviceProxy* device,
+    const chip::Credentials::DeviceAttestationVerifier::AttestationDeviceInfo& info,
+    chip::Credentials::AttestationVerificationResult attestationResult)
+{
+    // FOR TEST : Bypass attestation verification, continue with success
+    auto err = deviceCommissioner->ContinueCommissioningAfterDeviceAttestation(device, chip::Credentials::AttestationVerificationResult::kSuccess);
+    if (CHIP_NO_ERROR != err)
+    {
+        ERROR("ContinueCommissioningAfterDeviceAttestation failed: %s", chip::ErrorStr(err));
+    }else{
+        TEST("ContinueCommissioningAfterDeviceAttestation success");
+    }
+
+    // if (attestationResult == chip::Credentials::AttestationVerificationResult::kSuccess)
+    // {
+    //     LOG("Device attestation completed successfully");
+    //     // 인증 성공 시 추가 검증 로직이 필요한 경우 여기에 구현
+    // }
+    // else
+    // {
+    //     ERROR("Device attestation failed with result: %d", static_cast<int>(attestationResult));
+    //     // 인증 실패 시 처리 로직이 필요한 경우 여기에 구현
+    // }
+}
+
+bool MatterPairing::ShouldWaitAfterDeviceAttestation()
+{
+    // 기본적으로 인증 후 대기하지 않음
+    TEST("ShouldWaitAfterDeviceAttestation");
+    return false;
 }

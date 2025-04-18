@@ -101,11 +101,12 @@ dbus::ResultCode MatterController::startPairing(const std::string& inSetupPayloa
     TEST("MatterController startPairing %s", inSetupPayload.c_str());
     // pairing code wifi-thread.
     MatterPairing pairing(s_commissioners[chip::kUndefinedFabricId].get());
-    CHIP_ERROR err = pairing.StartPairing(chip::kUndefinedNodeId, inSetupPayload);
+    CHIP_ERROR err = pairing.StartPairing(1, inSetupPayload);
     if (err != CHIP_NO_ERROR) {
         ERROR("Failed to start pairing: %s", chip::ErrorStr(err));
         return dbus::ResultCode::INVALID_REQUEST;
     }
+    TEST("Pairing end");
     return dbus::ResultCode::SUCCESS;
 }
 
