@@ -2,7 +2,7 @@ import("//build_overrides/chip.gni")
 
 config("config") {
   include_dirs = [
-    "${chip_root}/examples/common",
+    # "${chip_root}/examples/common",
     "${chip_root}/zzz_generated/app-common/app-common",
     "${chip_root}/src/lib",
   ]
@@ -19,12 +19,6 @@ config("FOR_TEST") {
 }
 
 executable("devicemanager") {
-  cflags_cc = [
-    "-std=c++20",
-    "-g",           # 디버그 심볼 추가
-    "-O0",         # 최적화 비활성화
-    ]
-
   sources = [
     "src/util/log.cpp",
     "src/main.cpp",
