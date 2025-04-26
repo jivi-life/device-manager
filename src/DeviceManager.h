@@ -27,7 +27,7 @@ public:
     DeviceManager(const DeviceManager&) = delete;
     DeviceManager& operator=(const DeviceManager&) = delete;
 
-    void init();
+    void Init();
 
     std::map<std::string, std::string> getDeviceIdNameMap();
     json getDeviceInfoJson(const std::string& deviceIdOrName);

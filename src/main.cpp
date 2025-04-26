@@ -37,8 +37,8 @@ int main() {
     DBusSender::getInstance().initialize(connection, "/com/jibi/DeviceManager");
     DeviceManager deviceManager;
     DBusReceiver *dbusReceiver = new DBusReceiver(connection, &deviceManager);
-    deviceManager.init();
-    dbusReceiver->init();
+    deviceManager.Init();
+    dbusReceiver->Init();
 
     // 메인 루프 시작
     loop = g_main_loop_new(NULL, FALSE);

@@ -71,7 +71,7 @@ dbus::ResultCode ZigbeeController::startPermitJoin(const int32_t& time) {
     }
 
     if(_permitjoinTimerThreadRunning) {
-        return dbus::ResultCode::PERMITJOIN_ALREADY_RUNNING;
+        return dbus::ResultCode::ALREADY_RUNNING;
     } else {
         std::future<std::string> response = _mqttAdapter.publishWithTransactionResponse("zigbee2mqtt/bridge/request/permit_join", payload);
         return checkResponseState(response.get());
@@ -86,7 +86,7 @@ dbus::ResultCode ZigbeeController::stopPermitJoin() {
         std::future<std::string> response = _mqttAdapter.publishWithTransactionResponse("zigbee2mqtt/bridge/request/permit_join", payload);
         return checkResponseState(response.get());
     }else{
-        return dbus::ResultCode::PERMITJOIN_NOT_RUNNING;
+        return dbus::ResultCode::NOT_RUNNING;
     }
 }
 

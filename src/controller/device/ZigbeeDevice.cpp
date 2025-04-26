@@ -150,7 +150,7 @@ dbus::ResultCode ZigbeeDevice::requestSet(const std::string& requestJson) {
             std::string response = future.get();
             // TODO : 현재 코드는 Transaction 처리를 Set 요청 이후 target device에서 상태 정보가 오면 Ok 처리하고 있음.
             // 실제 state data(response)를 확인해서 요청한 set이 적용되었는지까지 확인하려면 추가 로직 구현필요.
-            result = requestCount == 0 ? dbus::ResultCode::SUCCESS : dbus::ResultCode::SUCCESS_WITH_SOME_FAILED;
+            result = requestCount == 0 ? dbus::ResultCode::SUCCESS : dbus::ResultCode::SUCCESS_WITH_PARTIAL_FAILURE;
         }else{
             if((checkKVResult & zigbee::expose::CheckResultCode::INVALID_KEY) == zigbee::expose::CheckResultCode::INVALID_KEY) {
                 result = dbus::ResultCode::INVALID_KEY;
@@ -158,8 +158,8 @@ dbus::ResultCode ZigbeeDevice::requestSet(const std::string& requestJson) {
                 result = dbus::ResultCode::INVALID_VALUE;
             }else if((checkKVResult & zigbee::expose::CheckResultCode::NOT_SUPPORTED_FEATURE_TYPE) == zigbee::expose::CheckResultCode::NOT_SUPPORTED_FEATURE_TYPE) {
                 result = dbus::ResultCode::INVALID_REQUEST;
-            }else if((checkKVResult & zigbee::expose::CheckResultCode::NO_ACCESS_SET) == zigbee::expose::CheckResultCode::NO_ACCESS_SET) {
-                result = dbus::ResultCode::NO_ACCESS_SET;
+            }else if((checkKVResult & zigbee::expose::CheckResultCode::NO_ACCESS) == zigbee::expose::CheckResultCode::NO_ACCESS) {
+                result = dbus::ResultCode::NO_ACCESS;
             }else if((checkKVResult & zigbee::expose::CheckResultCode::CODE_ERROR) == zigbee::expose::CheckResultCode::CODE_ERROR) {
                 result = dbus::ResultCode::INVALID_REQUEST;
             }else {

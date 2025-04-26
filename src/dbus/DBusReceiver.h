@@ -15,7 +15,7 @@ public:
     explicit DBusReceiver(GDBusConnection* connection, DeviceManager* deviceManager);
     ~DBusReceiver();
 
-    bool init();
+    bool Init();
     void stop();
 
 private:

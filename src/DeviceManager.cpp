@@ -14,7 +14,7 @@ DeviceManager::~DeviceManager() {
     }
 }
 
-void DeviceManager::init() {
+void DeviceManager::Init() {
     LOG("DeviceManager initialized.");
     // restoreBackup -> Controllter 생성의 순서로 해야함. 기존 등록되어 있던 device인지 판단할 데이터가 필요하기 때문.
     restoreBackup();

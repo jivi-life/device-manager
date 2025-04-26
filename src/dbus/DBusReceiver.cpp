@@ -7,7 +7,7 @@ DBusReceiver::~DBusReceiver() {
     stop();
 }
 
-bool DBusReceiver::init() {
+bool DBusReceiver::Init() {
     _skeleton = device_manager_method_skeleton_new();
 
     g_signal_connect(_skeleton, "handle-get-device-id-name-list", G_CALLBACK(DBusReceiver::handle_get_device_id_name_list), this);
