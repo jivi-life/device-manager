@@ -158,7 +158,7 @@ dbus::ResultCode ZigbeeDevice::requestSet(const std::string& requestJson) {
                 result = dbus::ResultCode::INVALID_VALUE;
             }else if((checkKVResult & zigbee::expose::CheckResultCode::NOT_SUPPORTED_FEATURE_TYPE) == zigbee::expose::CheckResultCode::NOT_SUPPORTED_FEATURE_TYPE) {
                 result = dbus::ResultCode::INVALID_REQUEST;
-            }else if((checkKVResult & zigbee::expose::CheckResultCode::NO_ACCESS) == zigbee::expose::CheckResultCode::NO_ACCESS) {
+            }else if((checkKVResult & zigbee::expose::CheckResultCode::NO_ACCESS_SET) == zigbee::expose::CheckResultCode::NO_ACCESS_SET) {
                 result = dbus::ResultCode::NO_ACCESS;
             }else if((checkKVResult & zigbee::expose::CheckResultCode::CODE_ERROR) == zigbee::expose::CheckResultCode::CODE_ERROR) {
                 result = dbus::ResultCode::INVALID_REQUEST;
