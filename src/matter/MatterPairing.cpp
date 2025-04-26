@@ -1,18 +1,30 @@
-#include "controller/matter/MatterPairing.h"
+#include "matter/MatterPairing.h"
 
-MatterPairing::MatterPairing(chip::Controller::DeviceCommissioner* commissioner) : _commissioner(commissioner) {}
+MatterPairing::MatterPairing(){}
 
-CHIP_ERROR MatterPairing::StartPairing(chip::NodeId remoteId, const std::string& inSetupPayload)
+CHIP_ERROR MatterPairing::RunMatterCommand()
 {
+    auto commissioner = GetCurrentCommissioner();
+    if(commissioner == nullptr) {
+        ERROR("Commissioner not found");
+        return CHIP_ERROR_NOT_FOUND;
+    }
     chip::Controller::CommissioningParameters commissioningParams = GetCommissioningParameters();
-
     auto discoveryType = chip::Controller::DiscoveryType::kAll;
     // discoveryType = chip::Controller::DiscoveryType::kDiscoveryNetworkOnly;
     // discoveryType = chip::Controller::DiscoveryType::kDiscoveryNetworkOnlyWithoutPASEAutoRetry;
 
     // ReturnErrorOnFailure(MaybeDisplayTermsAndConditions(commissioningParams));
-    TEST("MatterPairing StartPairing remoteId: %d, setupPayload: %s", remoteId, inSetupPayload.c_str());
-    return _commissioner->PairDevice(remoteId, inSetupPayload.c_str(), commissioningParams, discoveryType);
+    TEST("StartPairing remoteId: %d, setupPayload: %s", _remoteId, _inSetupPayload.c_str());
+    return commissioner->PairDevice(_remoteId, _inSetupPayload.c_str(), commissioningParams, discoveryType);
+}
+
+CHIP_ERROR MatterPairing::StartPairing(chip::NodeId remoteId, const std::string& inSetupPayload)
+{
+    _remoteId = remoteId;
+    _inSetupPayload = inSetupPayload;
+    TEST("StartPairing Execute remoteId: %d, setupPayload: %s", _remoteId, _inSetupPayload.c_str());
+    return Execute();
 }
 
 chip::Controller::CommissioningParameters MatterPairing::GetCommissioningParameters()
@@ -22,10 +34,10 @@ chip::Controller::CommissioningParameters MatterPairing::GetCommissioningParamet
     params.SetDeviceAttestationDelegate(this);
     
     // Wifi 네트워크 정보 설정
-    // const char* ssid = "FASTFIVE_3F-C";
-    // const char* password = "five0401";
-    const char* ssid = "kmin";
-    const char* password = "rkdgusals";
+    const char* ssid = "FASTFIVE_3F-C";
+    const char* password = "five0401";
+    // const char* ssid = "kmin";
+    // const char* password = "rkdgusals";
     params.SetWiFiCredentials(chip::Controller::WiFiCredentials(chip::ByteSpan(reinterpret_cast<const uint8_t*>(ssid), strlen(ssid)), 
                                                                chip::ByteSpan(reinterpret_cast<const uint8_t*>(password), strlen(password))));
     

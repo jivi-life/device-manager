@@ -33,9 +33,10 @@ executable("devicemanager") {
     "src/controller/database/Database.cpp",
     "src/controller/database/DeviceDAO.cpp",
     "src/controller/database/MatterStorage.cpp",
-    "src/controller/matter/MatterBDXTransferServer.cpp",
-    "src/controller/matter/MatterSetupPayloadParser.cpp",
-    "src/controller/matter/MatterPairing.cpp",
+    "src/matter/MatterBDXTransferServer.cpp",
+    "src/matter/MatterSetupPayloadParser.cpp",
+    "src/matter/MatterPairing.cpp",
+    "src/matter/common/MatterCommand.cpp",
   ]
 
   include_dirs = [
@@ -62,7 +63,7 @@ static_library("chiplib") {
   public_configs = [ ":config", ":FOR_TEST" ]
 
   public_deps = [
-    # "${chip_root}/src/app/icd/client:handler",
+    "${chip_root}/src/app/icd/client:handler",
     # "${chip_root}/src/app/icd/client:manager",
     # "${chip_root}/src/app/server",
     "${chip_root}/src/controller/data_model",

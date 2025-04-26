@@ -162,3 +162,12 @@ bool MatterStorage::SyncDoesKeyExist(const char* key) {
     return (rc == SQLITE_ROW);
 }
 
+uint16_t MatterStorage::GetListenPort() {
+    const char listenPortKey[] = "ListenPort";
+    uint16_t listenPort = 0;
+    uint16_t size = sizeof(listenPort);
+    SyncGetKeyValue(listenPortKey, &listenPort, size);
+    // return listenPort;
+    // TODO : 리눅스에서 0~1023번 포트는 root만 사용할 수 있음. 일단 5500을 사용하도록 설정 해둠. 참고 :5540이 Matter 기본 포트라고 함.
+    return 5500;
+}

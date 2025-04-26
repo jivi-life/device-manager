@@ -1,21 +1,26 @@
 #pragma once
 
 #include "util/log.h"
-
+#include "matter/common/MatterCommand.h"
 #include <controller/DevicePairingDelegate.h>
 #include <credentials/attestation_verifier/DeviceAttestationDelegate.h>
 #include <controller/CHIPDeviceController.h>
 #include <lib/core/CHIPError.h>
 #include <lib/core/NodeId.h>
 
-class MatterPairing : public chip::Controller::DevicePairingDelegate
+class MatterPairing : public MatterCommand
+                    , public chip::Controller::DevicePairingDelegate
                     , public chip::Credentials::DeviceAttestationDelegate {
 public:
-    MatterPairing(chip::Controller::DeviceCommissioner* commissioner);
+    MatterPairing();
     ~MatterPairing() override = default;
 
     CHIP_ERROR StartPairing(chip::NodeId remoteId, const std::string& inSetupPayload);
     chip::Controller::CommissioningParameters GetCommissioningParameters();
+
+    // MatterCommand 인터페이스 구현
+    CHIP_ERROR RunMatterCommand() override;
+    chip::System::Clock::Timeout GetWaitDuration() const override { return chip::System::Clock::Seconds16(120); }
 
     // DevicePairingDelegate 인터페이스 구현
     void OnStatusUpdate(Status status) override;
@@ -40,6 +45,7 @@ public:
     bool ShouldWaitAfterDeviceAttestation() override;
 
 private:
-    chip::Controller::DeviceCommissioner* _commissioner;
     chip::Controller::CommissioningParameters _commissioningParameters;
+    chip::NodeId _remoteId;
+    std::string _inSetupPayload;
 };
