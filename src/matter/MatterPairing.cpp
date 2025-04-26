@@ -9,21 +9,25 @@ CHIP_ERROR MatterPairing::RunMatterCommand()
         ERROR("Commissioner not found");
         return CHIP_ERROR_NOT_FOUND;
     }
+
+    commissioner->RegisterPairingDelegate(this);
+    _deviceIsICD = false;
+
     chip::Controller::CommissioningParameters commissioningParams = GetCommissioningParameters();
     auto discoveryType = chip::Controller::DiscoveryType::kAll;
     // discoveryType = chip::Controller::DiscoveryType::kDiscoveryNetworkOnly;
     // discoveryType = chip::Controller::DiscoveryType::kDiscoveryNetworkOnlyWithoutPASEAutoRetry;
 
     // ReturnErrorOnFailure(MaybeDisplayTermsAndConditions(commissioningParams));
-    TEST("StartPairing remoteId: %d, setupPayload: %s", _remoteId, _inSetupPayload.c_str());
-    return commissioner->PairDevice(_remoteId, _inSetupPayload.c_str(), commissioningParams, discoveryType);
+    TEST("StartPairing remoteId: %d, setupPayload: %s", _deviceNodeId, _inSetupPayload.c_str());
+    return commissioner->PairDevice(_deviceNodeId, _inSetupPayload.c_str(), commissioningParams, discoveryType);
 }
 
 CHIP_ERROR MatterPairing::StartPairing(chip::NodeId remoteId, const std::string& inSetupPayload)
 {
-    _remoteId = remoteId;
+    _deviceNodeId = remoteId;
     _inSetupPayload = inSetupPayload;
-    TEST("StartPairing Execute remoteId: %d, setupPayload: %s", _remoteId, _inSetupPayload.c_str());
+    TEST("StartPairing Execute remoteId: %d, setupPayload: %s", _deviceNodeId, _inSetupPayload.c_str());
     return Execute();
 }
 
@@ -31,9 +35,11 @@ chip::Controller::CommissioningParameters MatterPairing::GetCommissioningParamet
 {
     chip::Controller::CommissioningParameters params = chip::Controller::CommissioningParameters();
     params.SetSkipCommissioningComplete(false);
+    
+    // FOR TEST : 현재 테스트 환경 bypass attestation verification 인 경우만 아래 코드 적용함. bypass 아닐때는 제외하도록 수정 필요.
     params.SetDeviceAttestationDelegate(this);
     
-    // Wifi 네트워크 정보 설정
+    // FOR TEST : Wifi 네트워크 정보 설정
     const char* ssid = "FASTFIVE_3F-C";
     const char* password = "five0401";
     // const char* ssid = "kmin";
@@ -118,6 +124,7 @@ void MatterPairing::OnStatusUpdate(Status status) {
             break;
         case Status::SecurePairingFailed:
             ERROR("Secure Pairing Failed");
+            SetCommandExitStatus(CHIP_ERROR_INCORRECT_STATE);
             break;
     }
 }
@@ -127,6 +134,7 @@ void MatterPairing::OnPairingComplete(CHIP_ERROR error) {
         LOG("Pairing Complete Success");
     } else {
         ERROR("Pairing Complete Failed: %s", chip::ErrorStr(error));
+        SetCommandExitStatus(error);
     }
 }
 
@@ -136,15 +144,57 @@ void MatterPairing::OnPairingDeleted(CHIP_ERROR error) {
     } else {
         ERROR("Pairing Deleted Failed: %s", chip::ErrorStr(error));
     }
+    SetCommandExitStatus(error);
 }
+
 
 void MatterPairing::OnCommissioningComplete(chip::NodeId deviceId, CHIP_ERROR error) {
     if (error == CHIP_NO_ERROR) {
         LOG("Commissioning Complete Success for Device ID: %" PRIu64, deviceId);
     } else {
-        ERROR("Commissioning Complete Failed for Device ID: %" PRIu64 ", error: %s", 
-              deviceId, chip::ErrorStr(error));
+        // When ICD device commissioning fails, the ICDClientInfo stored in OnICDRegistrationComplete needs to be removed.
+        if (_deviceIsICD)
+        {
+            CHIP_ERROR deleteEntryError = MatterCommand::s_ICDClientStorage.DeleteEntry(chip::ScopedNodeId(_deviceNodeId, GetCurrentCommissioner()->GetFabricIndex()));
+            if (deleteEntryError != CHIP_NO_ERROR)
+            {
+                ERROR("Failed to delete ICD entry: %s", chip::ErrorStr(deleteEntryError));
+            }
+        }
+        ERROR("Commissioning Complete Failed for Device ID: %" PRIu64 ", error: %s", deviceId, chip::ErrorStr(error));
     }
+}
+
+void MatterPairing::OnReadCommissioningInfo(const chip::Controller::ReadCommissioningInfo & info) {
+    LOG("OnReadCommissioningInfo - vendorId=0x%04X productId=0x%04X", info.basic.vendorId, info.basic.productId);
+
+    // The string in CharSpan received from the device is not null-terminated, we use std::string here for coping and
+    // appending a numm-terminator at the end of the string.
+    std::string userActiveModeTriggerInstruction;
+
+    // Note: the callback doesn't own the buffer, should make a copy if it will be used it later.
+    if (info.icd.userActiveModeTriggerInstruction.size() != 0)
+    {
+        userActiveModeTriggerInstruction = std::string(info.icd.userActiveModeTriggerInstruction.data(), info.icd.userActiveModeTriggerInstruction.size());
+    }
+
+    if (info.icd.userActiveModeTriggerHint.HasAny())
+    {
+        LOG("OnReadCommissioningInfo - LIT UserActiveModeTriggerHint=0x%08x", info.icd.userActiveModeTriggerHint.Raw());
+        LOG("OnReadCommissioningInfo - LIT UserActiveModeTriggerInstruction=%s", userActiveModeTriggerInstruction.c_str());
+    }
+    LOG("OnReadCommissioningInfo ICD - IdleModeDuration=%u activeModeDuration=%u activeModeThreshold=%u",
+        info.icd.idleModeDuration, info.icd.activeModeDuration, info.icd.activeModeThreshold);
+}
+
+void MatterPairing::OnICDRegistrationComplete(chip::ScopedNodeId deviceId, uint32_t icdCounter)
+{
+    LOG("OnICDRegistrationComplete - deviceId: %" PRIu64, deviceId.GetNodeId());
+}
+
+void MatterPairing::OnICDStayActiveComplete(chip::ScopedNodeId deviceId, uint32_t promisedActiveDuration)
+{
+    LOG("OnICDStayActiveComplete - deviceId: %" PRIu64, deviceId.GetNodeId());
 }
 
 void MatterPairing::OnCommissioningSuccess(chip::PeerId peerId) {
@@ -197,16 +247,16 @@ void MatterPairing::OnDeviceAttestationCompleted(
         TEST("ContinueCommissioningAfterDeviceAttestation success");
     }
 
-    // if (attestationResult == chip::Credentials::AttestationVerificationResult::kSuccess)
-    // {
-    //     LOG("Device attestation completed successfully");
-    //     // 인증 성공 시 추가 검증 로직이 필요한 경우 여기에 구현
-    // }
-    // else
-    // {
-    //     ERROR("Device attestation failed with result: %d", static_cast<int>(attestationResult));
-    //     // 인증 실패 시 처리 로직이 필요한 경우 여기에 구현
-    // }
+    if (attestationResult == chip::Credentials::AttestationVerificationResult::kSuccess)
+    {
+        LOG("Device attestation completed successfully");
+        // 인증 성공 시 추가 검증 로직이 필요한 경우 여기에 구현
+    }
+    else
+    {
+        ERROR("Device attestation failed with result: %d", static_cast<int>(attestationResult));
+        // 인증 실패 시 처리 로직이 필요한 경우 여기에 구현
+    }
 }
 
 bool MatterPairing::ShouldWaitAfterDeviceAttestation()
