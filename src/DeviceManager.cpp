@@ -1,6 +1,16 @@
 #include "DeviceManager.h"
 
 DeviceManager::DeviceManager() {
+    LOG("DeviceManager initialized.");
+    // restoreBackup -> Controllter 생성의 순서로 해야함. 기존 등록되어 있던 device인지 판단할 데이터가 필요하기 때문.
+    restoreBackup();
+    BaseController::SetDeviceIdNameMap(&_deviceIdNameMap);
+    BaseController::SetCallback(std::bind(&DeviceManager::DeviceAdded, this, std::placeholders::_1)
+                                , std::bind(&DeviceManager::DeviceRemoved, this, std::placeholders::_1));
+    _zigbeeController = new ZigbeeController();
+    _matterController = new MatterController();
+    _zigbeeController->StartWorkerThread();
+    _matterController->StartWorkerThread();
 }
 
 DeviceManager::~DeviceManager() {
@@ -14,16 +24,6 @@ DeviceManager::~DeviceManager() {
     }
 }
 
-void DeviceManager::Init() {
-    LOG("DeviceManager initialized.");
-    // restoreBackup -> Controllter 생성의 순서로 해야함. 기존 등록되어 있던 device인지 판단할 데이터가 필요하기 때문.
-    restoreBackup();
-    _zigbeeController = new ZigbeeController(_deviceIdNameMap, [this](const std::string& deviceId) { this->deviceAdded(deviceId); }
-                                                             , [this](const std::string& deviceId) { this->deviceRemoved(deviceId); });
-    _matterController = new MatterController(_deviceIdNameMap, [this](const std::string& deviceId) { this->deviceAdded(deviceId); }
-                                                             , [this](const std::string& deviceId) { this->deviceRemoved(deviceId); });
-}
-
 void DeviceManager::restoreBackup() {
     // deviceId, deviceName 데이터를 읽어와서 _deviceIdNameMap에 저장
     _deviceIdNameMap = _deviceDAO.readAllDevicesIdName();
@@ -33,12 +33,12 @@ std::map<std::string, std::string> DeviceManager::getDeviceIdNameMap() {
     return _deviceIdNameMap;
 }
 
-void DeviceManager::deviceAdded(const std::string& deviceId) {
+void DeviceManager::DeviceAdded(const std::string& deviceId) {
     _deviceIdNameMap[deviceId] = deviceId;
     _deviceDAO.insertOrUpdateDeviceIdName(deviceId, deviceId);
 }
 
-void DeviceManager::deviceRemoved(const std::string& deviceId) {
+void DeviceManager::DeviceRemoved(const std::string& deviceId) {
     _deviceIdNameMap.erase(deviceId);
     _deviceDAO.deleteDevice(deviceId);
 }
@@ -57,27 +57,33 @@ json DeviceManager::getDeviceInfoJson(const std::string& deviceIdOrName) {
 }
 
 dbus::ResultCode DeviceManager::startZigbeePermitJoin(const int32_t& time) {
-    dbus::ResultCode result = _zigbeeController->startPermitJoin(time);
-    TEST("result: %s", dbus::getResultCodeString(result).c_str());
-    return result;
+    dbus::ControllerTask task;
+    task.type = dbus::ControllerTaskType::PermitJoin;
+    task.data = dbus::PermitJoinInput{time};
+    _zigbeeController->AddTask(task);
+    return dbus::ResultCode::RECEIVED;
 }
 
 dbus::ResultCode DeviceManager::stopZigbeePermitJoin() {
-    dbus::ResultCode result = _zigbeeController->stopPermitJoin();
-    TEST("result: %s", dbus::getResultCodeString(result).c_str());
-    return result;
+    dbus::ControllerTask task;
+    task.type = dbus::ControllerTaskType::PermitJoinStop;
+    _zigbeeController->AddTask(task);
+    return dbus::ResultCode::RECEIVED;
 }
 
 dbus::ResultCode DeviceManager::startMatterPairing(const std::string& setupPayload) {
-    dbus::ResultCode result = _matterController->startPairing(setupPayload);
-    TEST("result: %s", dbus::getResultCodeString(result).c_str());
-    return result;
+    dbus::ControllerTask task;
+    task.type = dbus::ControllerTaskType::PairDevice;
+    task.data = dbus::PairDeviceInput{setupPayload};
+    _matterController->AddTask(task);
+    return dbus::ResultCode::RECEIVED;
 }
 
 dbus::ResultCode DeviceManager::stopMatterPairing() {
-    dbus::ResultCode result = _matterController->stopPairing();
-    TEST("result: %s", dbus::getResultCodeString(result).c_str());
-    return result;
+    dbus::ControllerTask task;
+    task.type = dbus::ControllerTaskType::PairDeviceStop;
+    _matterController->AddTask(task);
+    return dbus::ResultCode::RECEIVED;
 }
 
 dbus::ResultCode DeviceManager::removeDevice(const std::string& deviceIdOrName, const bool& forceRemove, const bool& block) {
@@ -85,16 +91,22 @@ dbus::ResultCode DeviceManager::removeDevice(const std::string& deviceIdOrName, 
     Device* targetDevice = getDevice(deviceIdOrName);
     if(targetDevice != nullptr) {
         std::string deviceId = targetDevice->getDeviceId();
+        dbus::ControllerTask task;
+        task.type = dbus::ControllerTaskType::RemoveDevice;
+        task.data = dbus::RemoveDeviceInput{deviceId, forceRemove, block};
         if(targetDevice->getProtocolType() == "Zigbee") {
-            result = _zigbeeController->removeDevice(deviceId, forceRemove, block);
+            _zigbeeController->AddTask(task);
+            result = dbus::ResultCode::RECEIVED;
+        }else if(targetDevice->getProtocolType() == "Matter"){
+            _matterController->AddTask(task);
+            result = dbus::ResultCode::RECEIVED;
         }else{
-            // TODO [matter] : remove device
-            result = dbus::ResultCode::UNKNOWN_ERROR;
+            result = dbus::ResultCode::DEVICE_NOT_FOUND;
         }
     }else{
         result = dbus::ResultCode::DEVICE_NOT_FOUND;
     }
-    TEST("result: %s", dbus::getResultCodeString(result).c_str());
+    TEST("result: %s", dbus::GetResultCodeString(result).c_str());
     return result;
 }
 
@@ -132,11 +144,22 @@ dbus::ResultCode DeviceManager::requestSetDevice(const std::string& deviceIdOrNa
     dbus::ResultCode result = dbus::ResultCode::SUCCESS;
     Device* device = getDevice(deviceIdOrName);
     if(device != nullptr) {
-        result = device->requestSet(requestJson);
+        dbus::ControllerTask task;
+        task.type = dbus::ControllerTaskType::SetDevice;
+        task.data = dbus::SetDeviceInput{device->getDeviceId(), requestJson};
+        if(device->getProtocolType() == "Zigbee") {
+            _zigbeeController->AddTask(task);
+            result = dbus::ResultCode::RECEIVED;
+        }else if(device->getProtocolType() == "Matter"){
+            _matterController->AddTask(task);
+            result = dbus::ResultCode::RECEIVED;
+        }else{
+            result = dbus::ResultCode::DEVICE_NOT_FOUND;
+        }
     }else {
         result = dbus::ResultCode::DEVICE_NOT_FOUND;
     }
-    TEST("result: %s", dbus::getResultCodeString(result).c_str());
+    TEST("result: %s", dbus::GetResultCodeString(result).c_str());
     return result;
 }
 
@@ -154,6 +177,6 @@ dbus::ResultCode DeviceManager::setDeviceName(const std::string& deviceId, const
     }else{
         result = dbus::ResultCode::DEVICE_NOT_FOUND;
     }
-    TEST("result: %s", dbus::getResultCodeString(result).c_str());
+    TEST("result: %s", dbus::GetResultCodeString(result).c_str());
     return result;
 }

@@ -26,6 +26,7 @@ executable("devicemanager") {
     "src/dbus/DBusSender.cpp",
     "src/dbus/DBusReceiver.cpp",
     "src/mqtt/MqttAdapter.cpp",
+    "src/controller/BaseController.cpp",
     "src/controller/ZigbeeController.cpp",
     "src/controller/MatterController.cpp",
     "src/controller/device/ZigbeeDevice.cpp",

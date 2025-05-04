@@ -1,6 +1,6 @@
 #include "matter/MatterPairing.h"
 
-MatterPairing::MatterPairing(){}
+MatterPairing::MatterPairing(PairingMode pairingMode) : _pairingMode(pairingMode) {}
 
 CHIP_ERROR MatterPairing::RunMatterCommand()
 {
@@ -243,20 +243,21 @@ void MatterPairing::OnDeviceAttestationCompleted(
     if (CHIP_NO_ERROR != err)
     {
         ERROR("ContinueCommissioningAfterDeviceAttestation failed: %s", chip::ErrorStr(err));
+        SetCommandExitStatus(err);
     }else{
         TEST("ContinueCommissioningAfterDeviceAttestation success");
     }
 
-    if (attestationResult == chip::Credentials::AttestationVerificationResult::kSuccess)
-    {
-        LOG("Device attestation completed successfully");
-        // 인증 성공 시 추가 검증 로직이 필요한 경우 여기에 구현
-    }
-    else
-    {
-        ERROR("Device attestation failed with result: %d", static_cast<int>(attestationResult));
-        // 인증 실패 시 처리 로직이 필요한 경우 여기에 구현
-    }
+    // if (attestationResult == chip::Credentials::AttestationVerificationResult::kSuccess)
+    // {
+    //     LOG("Device attestation completed successfully");
+    //     // 인증 성공 시 추가 검증 로직이 필요한 경우 여기에 구현
+    // }
+    // else
+    // {
+    //     ERROR("Device attestation failed with result: %d", static_cast<int>(attestationResult));
+    //     // 인증 실패 시 처리 로직이 필요한 경우 여기에 구현
+    // }
 }
 
 bool MatterPairing::ShouldWaitAfterDeviceAttestation()
@@ -264,4 +265,39 @@ bool MatterPairing::ShouldWaitAfterDeviceAttestation()
     // 기본적으로 인증 후 대기하지 않음
     TEST("ShouldWaitAfterDeviceAttestation");
     return false;
+}
+
+void MatterPairing::OnDiscoveredDevice(const chip::Dnssd::CommissionNodeData & nodeData) 
+{
+    TEST("OnDiscoveredDevice");
+    // Ignore nodes with closed commissioning window
+    VerifyOrReturn(nodeData.commissioningMode != 0);
+
+    auto & resolutionData = nodeData;
+
+    const uint16_t port = resolutionData.port;
+    char buf[chip::Inet::IPAddress::kMaxStringLength];
+    resolutionData.ipAddress[0].ToString(buf);
+    LOG("Discovered Device: %s:%u", buf, port);
+
+    // Stop Mdns discovery.
+    auto err = GetCurrentCommissioner()->StopCommissionableDiscovery();
+
+    // Some platforms does not implement a mechanism to stop mdns browse, so
+    // we just ignore CHIP_ERROR_NOT_IMPLEMENTED instead of bailing out.
+    if (CHIP_NO_ERROR != err && CHIP_ERROR_NOT_IMPLEMENTED != err)
+    {
+        SetCommandExitStatus(err);
+        return;
+    }
+
+    GetCurrentCommissioner()->RegisterDeviceDiscoveryDelegate(nullptr);
+
+    auto interfaceId = resolutionData.ipAddress[0].IsIPv6LinkLocal() ? resolutionData.interfaceId : chip::Inet::InterfaceId::Null();
+    auto peerAddress = chip::Transport::PeerAddress::UDP(resolutionData.ipAddress[0], port, interfaceId);
+    // err              = Pair(_deviceNodeId, peerAddress);
+    if (CHIP_NO_ERROR != err)
+    {
+        SetCommandExitStatus(err);
+    }
 }

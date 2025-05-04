@@ -37,7 +37,6 @@ int main() {
     DBusSender::getInstance().initialize(connection, "/com/jibi/DeviceManager");
     DeviceManager deviceManager;
     DBusReceiver *dbusReceiver = new DBusReceiver(connection, &deviceManager);
-    deviceManager.Init();
     dbusReceiver->Init();
 
     // 메인 루프 시작

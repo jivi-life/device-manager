@@ -1,12 +1,13 @@
-#ifndef DBUS_ENUMS_H
-#define DBUS_ENUMS_H
+#pragma once
+#include <variant>
 
 namespace dbus {
     enum ResultCode : int {
         // 일반 성공/실패
         FAILED = 0,
         SUCCESS = 1,
-        SUCCESS_WITH_PARTIAL_FAILURE = 2,
+        RECEIVED = 2, // 수신 성공, 처리 완료는 아님
+        SUCCESS_WITH_PARTIAL_FAILURE = 3,
 
         // 클라이언트 요청 오류 (100 ~ 199)
         INVALID_REQUEST = 100,
@@ -48,9 +49,11 @@ namespace dbus {
         UNKNOWN_ERROR = 999
     };
 
-    inline std::string getResultCodeString(const ResultCode& resultCode) {
+    inline std::string GetResultCodeString(const ResultCode& resultCode) {
         switch (resultCode) {
+            case FAILED: return "FAILED";
             case SUCCESS: return "SUCCESS";
+            case RECEIVED: return "RECEIVED";
             case SUCCESS_WITH_PARTIAL_FAILURE: return "SUCCESS_WITH_PARTIAL_FAILURE";
 
             case INVALID_REQUEST: return "INVALID_REQUEST";
@@ -86,7 +89,41 @@ namespace dbus {
             case UNKNOWN_ERROR: return "UNKNOWN_ERROR";
             default: return "UNDEFINED_ERROR";
         }
-    }
-}
+    };
 
-#endif // DBUS_ENUMS_H
+    // 컨트롤러 작업 타입. 필요시 추가하면서 관리하면 됨.
+    enum class ControllerTaskType {
+        PermitJoin, // Zigbee
+        PermitJoinStop, // Zigbee
+        PairDevice, // Matter
+        PairDeviceStop, // Matter
+        RemoveDevice, // Zigbee, Matter
+        SetDevice, // Zigbee, Matter
+    };
+    struct PermitJoinInput {
+        int time;
+    };
+    struct PairDeviceInput {
+        std::string setupPayload;
+    };
+    struct RemoveDeviceInput {
+        std::string deviceId;
+        bool forceRemove;
+        bool block;
+    };
+    struct SetDeviceInput {
+        std::string deviceId;
+        std::string setCommandJson;
+    };
+    using ControllerTaskData = std::variant<
+        std::monostate,          // 기본값
+        PermitJoinInput,
+        PairDeviceInput,
+        RemoveDeviceInput,
+        SetDeviceInput
+    >;
+    struct ControllerTask {
+        ControllerTaskType type;
+        ControllerTaskData data;
+    };
+};
