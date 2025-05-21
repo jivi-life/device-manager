@@ -1,14 +1,14 @@
-.. _com.jibi.DeviceManager.Signal:
+.. _com.jivi.DeviceManager.Signal:
 
 =============================
-com.jibi.DeviceManager.Signal
+com.jivi.DeviceManager.Signal
 =============================
 
 -----------
 Description
 -----------
 
-.. _com.jibi.DeviceManager.Signal Description:
+.. _com.jivi.DeviceManager.Signal Description:
 
 
 
@@ -18,9 +18,9 @@ Description
 Signals
 -------
 
-.. com.jibi.DeviceManager.Signal Signals:
+.. com.jivi.DeviceManager.Signal Signals:
 
-com.jibi.DeviceManager.Signal::DeviceAdded
+com.jivi.DeviceManager.Signal::DeviceAdded
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 ::
@@ -38,7 +38,7 @@ deviceInfoJson
 
 
 
-com.jibi.DeviceManager.Signal::DeviceInfoUpdated
+com.jivi.DeviceManager.Signal::DeviceInfoUpdated
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 ::
@@ -56,7 +56,7 @@ deviceInfoJson
 
 
 
-com.jibi.DeviceManager.Signal::DeviceRemoved
+com.jivi.DeviceManager.Signal::DeviceRemoved
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 ::
@@ -74,7 +74,7 @@ deviceId
 
 
 
-com.jibi.DeviceManager.Signal::DeviceRenamed
+com.jivi.DeviceManager.Signal::DeviceRenamed
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 ::
@@ -96,7 +96,7 @@ deviceName
 
 
 
-com.jibi.DeviceManager.Signal::DeviceStateNotify
+com.jivi.DeviceManager.Signal::DeviceStateNotify
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 ::
@@ -118,7 +118,7 @@ deviceStateJson
 
 
 
-com.jibi.DeviceManager.Signal::DeviceStateChanged
+com.jivi.DeviceManager.Signal::DeviceStateChanged
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 ::
@@ -140,7 +140,7 @@ deviceStateJson
 
 
 
-com.jibi.DeviceManager.Signal::ZigbeePermitJoinCountdown
+com.jivi.DeviceManager.Signal::ZigbeePermitJoinCountdown
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 ::
@@ -158,7 +158,7 @@ permitJoinCountdownSec
 
 
 
-com.jibi.DeviceManager.Signal::MatterPairingCountdown
+com.jivi.DeviceManager.Signal::MatterPairingCountdown
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 ::
@@ -176,7 +176,7 @@ pairingCountdownSec
 
 
 
-com.jibi.DeviceManager.Signal::ZigbeeStateChanged
+com.jivi.DeviceManager.Signal::ZigbeeStateChanged
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 ::
@@ -194,7 +194,7 @@ state
 
 
 
-com.jibi.DeviceManager.Signal::MatterStateChanged
+com.jivi.DeviceManager.Signal::MatterStateChanged
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 ::

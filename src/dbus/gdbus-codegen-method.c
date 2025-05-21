@@ -152,19 +152,19 @@ _g_value_equal (const GValue *a, const GValue *b)
 }
 
 /* ------------------------------------------------------------------------
- * Code for interface com.jibi.DeviceManager.Method
+ * Code for interface com.jivi.DeviceManager.Method
  * ------------------------------------------------------------------------
  */
 
 /**
  * SECTION:DeviceManagerMethod
  * @title: DeviceManagerMethod
- * @short_description: Generated C code for the com.jibi.DeviceManager.Method D-Bus interface
+ * @short_description: Generated C code for the com.jivi.DeviceManager.Method D-Bus interface
  *
- * This section contains code for working with the <link linkend="gdbus-interface-com-jibi-DeviceManager-Method.top_of_page">com.jibi.DeviceManager.Method</link> D-Bus interface in C.
+ * This section contains code for working with the <link linkend="gdbus-interface-com-jivi-DeviceManager-Method.top_of_page">com.jivi.DeviceManager.Method</link> D-Bus interface in C.
  */
 
-/* ---- Introspection data for com.jibi.DeviceManager.Method ---- */
+/* ---- Introspection data for com.jivi.DeviceManager.Method ---- */
 
 static const _ExtendedGDBusArgInfo _device_manager_method_method_info_get_device_id_name_list_OUT_ARG_deviceIdNameList =
 {
@@ -183,6 +183,20 @@ static const GDBusArgInfo * const _device_manager_method_method_info_get_device_
   NULL
 };
 
+static const GDBusAnnotationInfo _device_manager_method_method_get_device_id_name_list_annotation_info_0 =
+{
+  -1,
+  (gchar *) "comment",
+  (gchar *) "디바이스 ID와 NAME 목록 가져오기",
+  NULL
+};
+
+static const GDBusAnnotationInfo * const _device_manager_method_method_get_device_id_name_list_annotation_info_pointers[] =
+{
+  &_device_manager_method_method_get_device_id_name_list_annotation_info_0,
+  NULL
+};
+
 static const _ExtendedGDBusMethodInfo _device_manager_method_method_info_get_device_id_name_list =
 {
   {
@@ -190,7 +204,7 @@ static const _ExtendedGDBusMethodInfo _device_manager_method_method_info_get_dev
     (gchar *) "GetDeviceIdNameList",
     NULL,
     (GDBusArgInfo **) &_device_manager_method_method_info_get_device_id_name_list_OUT_ARG_pointers,
-    NULL
+    (GDBusAnnotationInfo **) &_device_manager_method_method_get_device_id_name_list_annotation_info_pointers
   },
   "handle-get-device-id-name-list",
   FALSE
@@ -230,6 +244,20 @@ static const GDBusArgInfo * const _device_manager_method_method_info_get_device_
   NULL
 };
 
+static const GDBusAnnotationInfo _device_manager_method_method_get_device_info_annotation_info_0 =
+{
+  -1,
+  (gchar *) "comment",
+  (gchar *) "디바이스 정보 가져오기",
+  NULL
+};
+
+static const GDBusAnnotationInfo * const _device_manager_method_method_get_device_info_annotation_info_pointers[] =
+{
+  &_device_manager_method_method_get_device_info_annotation_info_0,
+  NULL
+};
+
 static const _ExtendedGDBusMethodInfo _device_manager_method_method_info_get_device_info =
 {
   {
@@ -237,7 +265,7 @@ static const _ExtendedGDBusMethodInfo _device_manager_method_method_info_get_dev
     (gchar *) "GetDeviceInfo",
     (GDBusArgInfo **) &_device_manager_method_method_info_get_device_info_IN_ARG_pointers,
     (GDBusArgInfo **) &_device_manager_method_method_info_get_device_info_OUT_ARG_pointers,
-    NULL
+    (GDBusAnnotationInfo **) &_device_manager_method_method_get_device_info_annotation_info_pointers
   },
   "handle-get-device-info",
   FALSE
@@ -289,6 +317,20 @@ static const GDBusArgInfo * const _device_manager_method_method_info_request_set
   NULL
 };
 
+static const GDBusAnnotationInfo _device_manager_method_method_request_set_device_annotation_info_0 =
+{
+  -1,
+  (gchar *) "comment",
+  (gchar *) "디바이스 제어(set) 요청. 제어 요청 성공/실패 결과가 아닌 요청을 접수했음에 대한 return 값 반환",
+  NULL
+};
+
+static const GDBusAnnotationInfo * const _device_manager_method_method_request_set_device_annotation_info_pointers[] =
+{
+  &_device_manager_method_method_request_set_device_annotation_info_0,
+  NULL
+};
+
 static const _ExtendedGDBusMethodInfo _device_manager_method_method_info_request_set_device =
 {
   {
@@ -296,7 +338,7 @@ static const _ExtendedGDBusMethodInfo _device_manager_method_method_info_request
     (gchar *) "RequestSetDevice",
     (GDBusArgInfo **) &_device_manager_method_method_info_request_set_device_IN_ARG_pointers,
     (GDBusArgInfo **) &_device_manager_method_method_info_request_set_device_OUT_ARG_pointers,
-    NULL
+    (GDBusAnnotationInfo **) &_device_manager_method_method_request_set_device_annotation_info_pointers
   },
   "handle-request-set-device",
   FALSE
@@ -360,6 +402,20 @@ static const GDBusArgInfo * const _device_manager_method_method_info_request_dev
   NULL
 };
 
+static const GDBusAnnotationInfo _device_manager_method_method_request_device_remove_annotation_info_0 =
+{
+  -1,
+  (gchar *) "comment",
+  (gchar *) "디바이스 제거 요청",
+  NULL
+};
+
+static const GDBusAnnotationInfo * const _device_manager_method_method_request_device_remove_annotation_info_pointers[] =
+{
+  &_device_manager_method_method_request_device_remove_annotation_info_0,
+  NULL
+};
+
 static const _ExtendedGDBusMethodInfo _device_manager_method_method_info_request_device_remove =
 {
   {
@@ -367,7 +423,7 @@ static const _ExtendedGDBusMethodInfo _device_manager_method_method_info_request
     (gchar *) "RequestDeviceRemove",
     (GDBusArgInfo **) &_device_manager_method_method_info_request_device_remove_IN_ARG_pointers,
     (GDBusArgInfo **) &_device_manager_method_method_info_request_device_remove_OUT_ARG_pointers,
-    NULL
+    (GDBusAnnotationInfo **) &_device_manager_method_method_request_device_remove_annotation_info_pointers
   },
   "handle-request-device-remove",
   FALSE
@@ -419,6 +475,20 @@ static const GDBusArgInfo * const _device_manager_method_method_info_request_set
   NULL
 };
 
+static const GDBusAnnotationInfo _device_manager_method_method_request_set_device_name_annotation_info_0 =
+{
+  -1,
+  (gchar *) "comment",
+  (gchar *) "디바이스 이름 변경 요청",
+  NULL
+};
+
+static const GDBusAnnotationInfo * const _device_manager_method_method_request_set_device_name_annotation_info_pointers[] =
+{
+  &_device_manager_method_method_request_set_device_name_annotation_info_0,
+  NULL
+};
+
 static const _ExtendedGDBusMethodInfo _device_manager_method_method_info_request_set_device_name =
 {
   {
@@ -426,7 +496,7 @@ static const _ExtendedGDBusMethodInfo _device_manager_method_method_info_request
     (gchar *) "RequestSetDeviceName",
     (GDBusArgInfo **) &_device_manager_method_method_info_request_set_device_name_IN_ARG_pointers,
     (GDBusArgInfo **) &_device_manager_method_method_info_request_set_device_name_OUT_ARG_pointers,
-    NULL
+    (GDBusAnnotationInfo **) &_device_manager_method_method_request_set_device_name_annotation_info_pointers
   },
   "handle-request-set-device-name",
   FALSE
@@ -466,6 +536,20 @@ static const GDBusArgInfo * const _device_manager_method_method_info_request_zig
   NULL
 };
 
+static const GDBusAnnotationInfo _device_manager_method_method_request_zigbee_permit_join_annotation_info_0 =
+{
+  -1,
+  (gchar *) "comment",
+  (gchar *) "Zigbee 페어링 요청",
+  NULL
+};
+
+static const GDBusAnnotationInfo * const _device_manager_method_method_request_zigbee_permit_join_annotation_info_pointers[] =
+{
+  &_device_manager_method_method_request_zigbee_permit_join_annotation_info_0,
+  NULL
+};
+
 static const _ExtendedGDBusMethodInfo _device_manager_method_method_info_request_zigbee_permit_join =
 {
   {
@@ -473,7 +557,7 @@ static const _ExtendedGDBusMethodInfo _device_manager_method_method_info_request
     (gchar *) "RequestZigbeePermitJoin",
     (GDBusArgInfo **) &_device_manager_method_method_info_request_zigbee_permit_join_IN_ARG_pointers,
     (GDBusArgInfo **) &_device_manager_method_method_info_request_zigbee_permit_join_OUT_ARG_pointers,
-    NULL
+    (GDBusAnnotationInfo **) &_device_manager_method_method_request_zigbee_permit_join_annotation_info_pointers
   },
   "handle-request-zigbee-permit-join",
   FALSE
@@ -604,7 +688,7 @@ static const _ExtendedGDBusInterfaceInfo _device_manager_method_interface_info =
 {
   {
     -1,
-    (gchar *) "com.jibi.DeviceManager.Method",
+    (gchar *) "com.jivi.DeviceManager.Method",
     (GDBusMethodInfo **) &_device_manager_method_method_info_pointers,
     NULL,
     NULL,
@@ -617,7 +701,7 @@ static const _ExtendedGDBusInterfaceInfo _device_manager_method_interface_info =
 /**
  * device_manager_method_interface_info:
  *
- * Gets a machine-readable description of the <link linkend="gdbus-interface-com-jibi-DeviceManager-Method.top_of_page">com.jibi.DeviceManager.Method</link> D-Bus interface.
+ * Gets a machine-readable description of the <link linkend="gdbus-interface-com-jivi-DeviceManager-Method.top_of_page">com.jivi.DeviceManager.Method</link> D-Bus interface.
  *
  * Returns: (transfer none): A #GDBusInterfaceInfo. Do not free.
  */
@@ -648,7 +732,7 @@ device_manager_method_override_properties (GObjectClass *klass G_GNUC_UNUSED, gu
 /**
  * DeviceManagerMethod:
  *
- * Abstract interface type for the D-Bus interface <link linkend="gdbus-interface-com-jibi-DeviceManager-Method.top_of_page">com.jibi.DeviceManager.Method</link>.
+ * Abstract interface type for the D-Bus interface <link linkend="gdbus-interface-com-jivi-DeviceManager-Method.top_of_page">com.jivi.DeviceManager.Method</link>.
  */
 
 /**
@@ -664,7 +748,7 @@ device_manager_method_override_properties (GObjectClass *klass G_GNUC_UNUSED, gu
  * @handle_request_zigbee_permit_join: Handler for the #DeviceManagerMethod::handle-request-zigbee-permit-join signal.
  * @handle_request_zigbee_permit_join_stop: Handler for the #DeviceManagerMethod::handle-request-zigbee-permit-join-stop signal.
  *
- * Virtual table for the D-Bus interface <link linkend="gdbus-interface-com-jibi-DeviceManager-Method.top_of_page">com.jibi.DeviceManager.Method</link>.
+ * Virtual table for the D-Bus interface <link linkend="gdbus-interface-com-jivi-DeviceManager-Method.top_of_page">com.jivi.DeviceManager.Method</link>.
  */
 
 typedef DeviceManagerMethodIface DeviceManagerMethodInterface;
@@ -679,7 +763,7 @@ device_manager_method_default_init (DeviceManagerMethodIface *iface)
    * @object: A #DeviceManagerMethod.
    * @invocation: A #GDBusMethodInvocation.
    *
-   * Signal emitted when a remote caller is invoking the <link linkend="gdbus-method-com-jibi-DeviceManager-Method.GetDeviceIdNameList">GetDeviceIdNameList()</link> D-Bus method.
+   * Signal emitted when a remote caller is invoking the <link linkend="gdbus-method-com-jivi-DeviceManager-Method.GetDeviceIdNameList">GetDeviceIdNameList()</link> D-Bus method.
    *
    * If a signal handler returns %TRUE, it means the signal handler will handle the invocation (e.g. take a reference to @invocation and eventually call device_manager_method_complete_get_device_id_name_list() or e.g. g_dbus_method_invocation_return_error() on it) and no other signal handlers will run. If no signal handler handles the invocation, the %G_DBUS_ERROR_UNKNOWN_METHOD error is returned.
    *
@@ -702,7 +786,7 @@ device_manager_method_default_init (DeviceManagerMethodIface *iface)
    * @invocation: A #GDBusMethodInvocation.
    * @arg_deviceIdOrName: Argument passed by remote caller.
    *
-   * Signal emitted when a remote caller is invoking the <link linkend="gdbus-method-com-jibi-DeviceManager-Method.GetDeviceInfo">GetDeviceInfo()</link> D-Bus method.
+   * Signal emitted when a remote caller is invoking the <link linkend="gdbus-method-com-jivi-DeviceManager-Method.GetDeviceInfo">GetDeviceInfo()</link> D-Bus method.
    *
    * If a signal handler returns %TRUE, it means the signal handler will handle the invocation (e.g. take a reference to @invocation and eventually call device_manager_method_complete_get_device_info() or e.g. g_dbus_method_invocation_return_error() on it) and no other signal handlers will run. If no signal handler handles the invocation, the %G_DBUS_ERROR_UNKNOWN_METHOD error is returned.
    *
@@ -726,7 +810,7 @@ device_manager_method_default_init (DeviceManagerMethodIface *iface)
    * @arg_deviceIdOrName: Argument passed by remote caller.
    * @arg_setCommandJson: Argument passed by remote caller.
    *
-   * Signal emitted when a remote caller is invoking the <link linkend="gdbus-method-com-jibi-DeviceManager-Method.RequestSetDevice">RequestSetDevice()</link> D-Bus method.
+   * Signal emitted when a remote caller is invoking the <link linkend="gdbus-method-com-jivi-DeviceManager-Method.RequestSetDevice">RequestSetDevice()</link> D-Bus method.
    *
    * If a signal handler returns %TRUE, it means the signal handler will handle the invocation (e.g. take a reference to @invocation and eventually call device_manager_method_complete_request_set_device() or e.g. g_dbus_method_invocation_return_error() on it) and no other signal handlers will run. If no signal handler handles the invocation, the %G_DBUS_ERROR_UNKNOWN_METHOD error is returned.
    *
@@ -751,7 +835,7 @@ device_manager_method_default_init (DeviceManagerMethodIface *iface)
    * @arg_forceRemove: Argument passed by remote caller.
    * @arg_block: Argument passed by remote caller.
    *
-   * Signal emitted when a remote caller is invoking the <link linkend="gdbus-method-com-jibi-DeviceManager-Method.RequestDeviceRemove">RequestDeviceRemove()</link> D-Bus method.
+   * Signal emitted when a remote caller is invoking the <link linkend="gdbus-method-com-jivi-DeviceManager-Method.RequestDeviceRemove">RequestDeviceRemove()</link> D-Bus method.
    *
    * If a signal handler returns %TRUE, it means the signal handler will handle the invocation (e.g. take a reference to @invocation and eventually call device_manager_method_complete_request_device_remove() or e.g. g_dbus_method_invocation_return_error() on it) and no other signal handlers will run. If no signal handler handles the invocation, the %G_DBUS_ERROR_UNKNOWN_METHOD error is returned.
    *
@@ -775,7 +859,7 @@ device_manager_method_default_init (DeviceManagerMethodIface *iface)
    * @arg_deviceId: Argument passed by remote caller.
    * @arg_deviceName: Argument passed by remote caller.
    *
-   * Signal emitted when a remote caller is invoking the <link linkend="gdbus-method-com-jibi-DeviceManager-Method.RequestSetDeviceName">RequestSetDeviceName()</link> D-Bus method.
+   * Signal emitted when a remote caller is invoking the <link linkend="gdbus-method-com-jivi-DeviceManager-Method.RequestSetDeviceName">RequestSetDeviceName()</link> D-Bus method.
    *
    * If a signal handler returns %TRUE, it means the signal handler will handle the invocation (e.g. take a reference to @invocation and eventually call device_manager_method_complete_request_set_device_name() or e.g. g_dbus_method_invocation_return_error() on it) and no other signal handlers will run. If no signal handler handles the invocation, the %G_DBUS_ERROR_UNKNOWN_METHOD error is returned.
    *
@@ -798,7 +882,7 @@ device_manager_method_default_init (DeviceManagerMethodIface *iface)
    * @invocation: A #GDBusMethodInvocation.
    * @arg_time: Argument passed by remote caller.
    *
-   * Signal emitted when a remote caller is invoking the <link linkend="gdbus-method-com-jibi-DeviceManager-Method.RequestZigbeePermitJoin">RequestZigbeePermitJoin()</link> D-Bus method.
+   * Signal emitted when a remote caller is invoking the <link linkend="gdbus-method-com-jivi-DeviceManager-Method.RequestZigbeePermitJoin">RequestZigbeePermitJoin()</link> D-Bus method.
    *
    * If a signal handler returns %TRUE, it means the signal handler will handle the invocation (e.g. take a reference to @invocation and eventually call device_manager_method_complete_request_zigbee_permit_join() or e.g. g_dbus_method_invocation_return_error() on it) and no other signal handlers will run. If no signal handler handles the invocation, the %G_DBUS_ERROR_UNKNOWN_METHOD error is returned.
    *
@@ -820,7 +904,7 @@ device_manager_method_default_init (DeviceManagerMethodIface *iface)
    * @object: A #DeviceManagerMethod.
    * @invocation: A #GDBusMethodInvocation.
    *
-   * Signal emitted when a remote caller is invoking the <link linkend="gdbus-method-com-jibi-DeviceManager-Method.RequestZigbeePermitJoinStop">RequestZigbeePermitJoinStop()</link> D-Bus method.
+   * Signal emitted when a remote caller is invoking the <link linkend="gdbus-method-com-jivi-DeviceManager-Method.RequestZigbeePermitJoinStop">RequestZigbeePermitJoinStop()</link> D-Bus method.
    *
    * If a signal handler returns %TRUE, it means the signal handler will handle the invocation (e.g. take a reference to @invocation and eventually call device_manager_method_complete_request_zigbee_permit_join_stop() or e.g. g_dbus_method_invocation_return_error() on it) and no other signal handlers will run. If no signal handler handles the invocation, the %G_DBUS_ERROR_UNKNOWN_METHOD error is returned.
    *
@@ -843,7 +927,7 @@ device_manager_method_default_init (DeviceManagerMethodIface *iface)
    * @invocation: A #GDBusMethodInvocation.
    * @arg_setupPayload: Argument passed by remote caller.
    *
-   * Signal emitted when a remote caller is invoking the <link linkend="gdbus-method-com-jibi-DeviceManager-Method.RequestMatterPairing">RequestMatterPairing()</link> D-Bus method.
+   * Signal emitted when a remote caller is invoking the <link linkend="gdbus-method-com-jivi-DeviceManager-Method.RequestMatterPairing">RequestMatterPairing()</link> D-Bus method.
    *
    * If a signal handler returns %TRUE, it means the signal handler will handle the invocation (e.g. take a reference to @invocation and eventually call device_manager_method_complete_request_matter_pairing() or e.g. g_dbus_method_invocation_return_error() on it) and no other signal handlers will run. If no signal handler handles the invocation, the %G_DBUS_ERROR_UNKNOWN_METHOD error is returned.
    *
@@ -865,7 +949,7 @@ device_manager_method_default_init (DeviceManagerMethodIface *iface)
    * @object: A #DeviceManagerMethod.
    * @invocation: A #GDBusMethodInvocation.
    *
-   * Signal emitted when a remote caller is invoking the <link linkend="gdbus-method-com-jibi-DeviceManager-Method.RequestMatterPairingStop">RequestMatterPairingStop()</link> D-Bus method.
+   * Signal emitted when a remote caller is invoking the <link linkend="gdbus-method-com-jivi-DeviceManager-Method.RequestMatterPairingStop">RequestMatterPairingStop()</link> D-Bus method.
    *
    * If a signal handler returns %TRUE, it means the signal handler will handle the invocation (e.g. take a reference to @invocation and eventually call device_manager_method_complete_request_matter_pairing_stop() or e.g. g_dbus_method_invocation_return_error() on it) and no other signal handlers will run. If no signal handler handles the invocation, the %G_DBUS_ERROR_UNKNOWN_METHOD error is returned.
    *
@@ -891,7 +975,7 @@ device_manager_method_default_init (DeviceManagerMethodIface *iface)
  * @callback: A #GAsyncReadyCallback to call when the request is satisfied or %NULL.
  * @user_data: User data to pass to @callback.
  *
- * Asynchronously invokes the <link linkend="gdbus-method-com-jibi-DeviceManager-Method.GetDeviceIdNameList">GetDeviceIdNameList()</link> D-Bus method on @proxy.
+ * Asynchronously invokes the <link linkend="gdbus-method-com-jivi-DeviceManager-Method.GetDeviceIdNameList">GetDeviceIdNameList()</link> D-Bus method on @proxy.
  * When the operation is finished, @callback will be invoked in the thread-default main loop of the thread you are calling this method from (see g_main_context_push_thread_default()).
  * You can then call device_manager_method_call_get_device_id_name_list_finish() to get the result of the operation.
  *
@@ -951,7 +1035,7 @@ _out:
  * @cancellable: (nullable): A #GCancellable or %NULL.
  * @error: Return location for error or %NULL.
  *
- * Synchronously invokes the <link linkend="gdbus-method-com-jibi-DeviceManager-Method.GetDeviceIdNameList">GetDeviceIdNameList()</link> D-Bus method on @proxy. The calling thread is blocked until a reply is received.
+ * Synchronously invokes the <link linkend="gdbus-method-com-jivi-DeviceManager-Method.GetDeviceIdNameList">GetDeviceIdNameList()</link> D-Bus method on @proxy. The calling thread is blocked until a reply is received.
  *
  * See device_manager_method_call_get_device_id_name_list() for the asynchronous version of this method.
  *
@@ -990,7 +1074,7 @@ _out:
  * @callback: A #GAsyncReadyCallback to call when the request is satisfied or %NULL.
  * @user_data: User data to pass to @callback.
  *
- * Asynchronously invokes the <link linkend="gdbus-method-com-jibi-DeviceManager-Method.GetDeviceInfo">GetDeviceInfo()</link> D-Bus method on @proxy.
+ * Asynchronously invokes the <link linkend="gdbus-method-com-jivi-DeviceManager-Method.GetDeviceInfo">GetDeviceInfo()</link> D-Bus method on @proxy.
  * When the operation is finished, @callback will be invoked in the thread-default main loop of the thread you are calling this method from (see g_main_context_push_thread_default()).
  * You can then call device_manager_method_call_get_device_info_finish() to get the result of the operation.
  *
@@ -1053,7 +1137,7 @@ _out:
  * @cancellable: (nullable): A #GCancellable or %NULL.
  * @error: Return location for error or %NULL.
  *
- * Synchronously invokes the <link linkend="gdbus-method-com-jibi-DeviceManager-Method.GetDeviceInfo">GetDeviceInfo()</link> D-Bus method on @proxy. The calling thread is blocked until a reply is received.
+ * Synchronously invokes the <link linkend="gdbus-method-com-jivi-DeviceManager-Method.GetDeviceInfo">GetDeviceInfo()</link> D-Bus method on @proxy. The calling thread is blocked until a reply is received.
  *
  * See device_manager_method_call_get_device_info() for the asynchronous version of this method.
  *
@@ -1095,7 +1179,7 @@ _out:
  * @callback: A #GAsyncReadyCallback to call when the request is satisfied or %NULL.
  * @user_data: User data to pass to @callback.
  *
- * Asynchronously invokes the <link linkend="gdbus-method-com-jibi-DeviceManager-Method.RequestSetDevice">RequestSetDevice()</link> D-Bus method on @proxy.
+ * Asynchronously invokes the <link linkend="gdbus-method-com-jivi-DeviceManager-Method.RequestSetDevice">RequestSetDevice()</link> D-Bus method on @proxy.
  * When the operation is finished, @callback will be invoked in the thread-default main loop of the thread you are calling this method from (see g_main_context_push_thread_default()).
  * You can then call device_manager_method_call_request_set_device_finish() to get the result of the operation.
  *
@@ -1161,7 +1245,7 @@ _out:
  * @cancellable: (nullable): A #GCancellable or %NULL.
  * @error: Return location for error or %NULL.
  *
- * Synchronously invokes the <link linkend="gdbus-method-com-jibi-DeviceManager-Method.RequestSetDevice">RequestSetDevice()</link> D-Bus method on @proxy. The calling thread is blocked until a reply is received.
+ * Synchronously invokes the <link linkend="gdbus-method-com-jivi-DeviceManager-Method.RequestSetDevice">RequestSetDevice()</link> D-Bus method on @proxy. The calling thread is blocked until a reply is received.
  *
  * See device_manager_method_call_request_set_device() for the asynchronous version of this method.
  *
@@ -1206,7 +1290,7 @@ _out:
  * @callback: A #GAsyncReadyCallback to call when the request is satisfied or %NULL.
  * @user_data: User data to pass to @callback.
  *
- * Asynchronously invokes the <link linkend="gdbus-method-com-jibi-DeviceManager-Method.RequestDeviceRemove">RequestDeviceRemove()</link> D-Bus method on @proxy.
+ * Asynchronously invokes the <link linkend="gdbus-method-com-jivi-DeviceManager-Method.RequestDeviceRemove">RequestDeviceRemove()</link> D-Bus method on @proxy.
  * When the operation is finished, @callback will be invoked in the thread-default main loop of the thread you are calling this method from (see g_main_context_push_thread_default()).
  * You can then call device_manager_method_call_request_device_remove_finish() to get the result of the operation.
  *
@@ -1275,7 +1359,7 @@ _out:
  * @cancellable: (nullable): A #GCancellable or %NULL.
  * @error: Return location for error or %NULL.
  *
- * Synchronously invokes the <link linkend="gdbus-method-com-jibi-DeviceManager-Method.RequestDeviceRemove">RequestDeviceRemove()</link> D-Bus method on @proxy. The calling thread is blocked until a reply is received.
+ * Synchronously invokes the <link linkend="gdbus-method-com-jivi-DeviceManager-Method.RequestDeviceRemove">RequestDeviceRemove()</link> D-Bus method on @proxy. The calling thread is blocked until a reply is received.
  *
  * See device_manager_method_call_request_device_remove() for the asynchronous version of this method.
  *
@@ -1321,7 +1405,7 @@ _out:
  * @callback: A #GAsyncReadyCallback to call when the request is satisfied or %NULL.
  * @user_data: User data to pass to @callback.
  *
- * Asynchronously invokes the <link linkend="gdbus-method-com-jibi-DeviceManager-Method.RequestSetDeviceName">RequestSetDeviceName()</link> D-Bus method on @proxy.
+ * Asynchronously invokes the <link linkend="gdbus-method-com-jivi-DeviceManager-Method.RequestSetDeviceName">RequestSetDeviceName()</link> D-Bus method on @proxy.
  * When the operation is finished, @callback will be invoked in the thread-default main loop of the thread you are calling this method from (see g_main_context_push_thread_default()).
  * You can then call device_manager_method_call_request_set_device_name_finish() to get the result of the operation.
  *
@@ -1387,7 +1471,7 @@ _out:
  * @cancellable: (nullable): A #GCancellable or %NULL.
  * @error: Return location for error or %NULL.
  *
- * Synchronously invokes the <link linkend="gdbus-method-com-jibi-DeviceManager-Method.RequestSetDeviceName">RequestSetDeviceName()</link> D-Bus method on @proxy. The calling thread is blocked until a reply is received.
+ * Synchronously invokes the <link linkend="gdbus-method-com-jivi-DeviceManager-Method.RequestSetDeviceName">RequestSetDeviceName()</link> D-Bus method on @proxy. The calling thread is blocked until a reply is received.
  *
  * See device_manager_method_call_request_set_device_name() for the asynchronous version of this method.
  *
@@ -1430,7 +1514,7 @@ _out:
  * @callback: A #GAsyncReadyCallback to call when the request is satisfied or %NULL.
  * @user_data: User data to pass to @callback.
  *
- * Asynchronously invokes the <link linkend="gdbus-method-com-jibi-DeviceManager-Method.RequestZigbeePermitJoin">RequestZigbeePermitJoin()</link> D-Bus method on @proxy.
+ * Asynchronously invokes the <link linkend="gdbus-method-com-jivi-DeviceManager-Method.RequestZigbeePermitJoin">RequestZigbeePermitJoin()</link> D-Bus method on @proxy.
  * When the operation is finished, @callback will be invoked in the thread-default main loop of the thread you are calling this method from (see g_main_context_push_thread_default()).
  * You can then call device_manager_method_call_request_zigbee_permit_join_finish() to get the result of the operation.
  *
@@ -1493,7 +1577,7 @@ _out:
  * @cancellable: (nullable): A #GCancellable or %NULL.
  * @error: Return location for error or %NULL.
  *
- * Synchronously invokes the <link linkend="gdbus-method-com-jibi-DeviceManager-Method.RequestZigbeePermitJoin">RequestZigbeePermitJoin()</link> D-Bus method on @proxy. The calling thread is blocked until a reply is received.
+ * Synchronously invokes the <link linkend="gdbus-method-com-jivi-DeviceManager-Method.RequestZigbeePermitJoin">RequestZigbeePermitJoin()</link> D-Bus method on @proxy. The calling thread is blocked until a reply is received.
  *
  * See device_manager_method_call_request_zigbee_permit_join() for the asynchronous version of this method.
  *
@@ -1533,7 +1617,7 @@ _out:
  * @callback: A #GAsyncReadyCallback to call when the request is satisfied or %NULL.
  * @user_data: User data to pass to @callback.
  *
- * Asynchronously invokes the <link linkend="gdbus-method-com-jibi-DeviceManager-Method.RequestZigbeePermitJoinStop">RequestZigbeePermitJoinStop()</link> D-Bus method on @proxy.
+ * Asynchronously invokes the <link linkend="gdbus-method-com-jivi-DeviceManager-Method.RequestZigbeePermitJoinStop">RequestZigbeePermitJoinStop()</link> D-Bus method on @proxy.
  * When the operation is finished, @callback will be invoked in the thread-default main loop of the thread you are calling this method from (see g_main_context_push_thread_default()).
  * You can then call device_manager_method_call_request_zigbee_permit_join_stop_finish() to get the result of the operation.
  *
@@ -1593,7 +1677,7 @@ _out:
  * @cancellable: (nullable): A #GCancellable or %NULL.
  * @error: Return location for error or %NULL.
  *
- * Synchronously invokes the <link linkend="gdbus-method-com-jibi-DeviceManager-Method.RequestZigbeePermitJoinStop">RequestZigbeePermitJoinStop()</link> D-Bus method on @proxy. The calling thread is blocked until a reply is received.
+ * Synchronously invokes the <link linkend="gdbus-method-com-jivi-DeviceManager-Method.RequestZigbeePermitJoinStop">RequestZigbeePermitJoinStop()</link> D-Bus method on @proxy. The calling thread is blocked until a reply is received.
  *
  * See device_manager_method_call_request_zigbee_permit_join_stop() for the asynchronous version of this method.
  *
@@ -1632,7 +1716,7 @@ _out:
  * @callback: A #GAsyncReadyCallback to call when the request is satisfied or %NULL.
  * @user_data: User data to pass to @callback.
  *
- * Asynchronously invokes the <link linkend="gdbus-method-com-jibi-DeviceManager-Method.RequestMatterPairing">RequestMatterPairing()</link> D-Bus method on @proxy.
+ * Asynchronously invokes the <link linkend="gdbus-method-com-jivi-DeviceManager-Method.RequestMatterPairing">RequestMatterPairing()</link> D-Bus method on @proxy.
  * When the operation is finished, @callback will be invoked in the thread-default main loop of the thread you are calling this method from (see g_main_context_push_thread_default()).
  * You can then call device_manager_method_call_request_matter_pairing_finish() to get the result of the operation.
  *
@@ -1695,7 +1779,7 @@ _out:
  * @cancellable: (nullable): A #GCancellable or %NULL.
  * @error: Return location for error or %NULL.
  *
- * Synchronously invokes the <link linkend="gdbus-method-com-jibi-DeviceManager-Method.RequestMatterPairing">RequestMatterPairing()</link> D-Bus method on @proxy. The calling thread is blocked until a reply is received.
+ * Synchronously invokes the <link linkend="gdbus-method-com-jivi-DeviceManager-Method.RequestMatterPairing">RequestMatterPairing()</link> D-Bus method on @proxy. The calling thread is blocked until a reply is received.
  *
  * See device_manager_method_call_request_matter_pairing() for the asynchronous version of this method.
  *
@@ -1735,7 +1819,7 @@ _out:
  * @callback: A #GAsyncReadyCallback to call when the request is satisfied or %NULL.
  * @user_data: User data to pass to @callback.
  *
- * Asynchronously invokes the <link linkend="gdbus-method-com-jibi-DeviceManager-Method.RequestMatterPairingStop">RequestMatterPairingStop()</link> D-Bus method on @proxy.
+ * Asynchronously invokes the <link linkend="gdbus-method-com-jivi-DeviceManager-Method.RequestMatterPairingStop">RequestMatterPairingStop()</link> D-Bus method on @proxy.
  * When the operation is finished, @callback will be invoked in the thread-default main loop of the thread you are calling this method from (see g_main_context_push_thread_default()).
  * You can then call device_manager_method_call_request_matter_pairing_stop_finish() to get the result of the operation.
  *
@@ -1795,7 +1879,7 @@ _out:
  * @cancellable: (nullable): A #GCancellable or %NULL.
  * @error: Return location for error or %NULL.
  *
- * Synchronously invokes the <link linkend="gdbus-method-com-jibi-DeviceManager-Method.RequestMatterPairingStop">RequestMatterPairingStop()</link> D-Bus method on @proxy. The calling thread is blocked until a reply is received.
+ * Synchronously invokes the <link linkend="gdbus-method-com-jivi-DeviceManager-Method.RequestMatterPairingStop">RequestMatterPairingStop()</link> D-Bus method on @proxy. The calling thread is blocked until a reply is received.
  *
  * See device_manager_method_call_request_matter_pairing_stop() for the asynchronous version of this method.
  *
@@ -1832,7 +1916,7 @@ _out:
  * @invocation: (transfer full): A #GDBusMethodInvocation.
  * @deviceIdNameList: Parameter to return.
  *
- * Helper function used in service implementations to finish handling invocations of the <link linkend="gdbus-method-com-jibi-DeviceManager-Method.GetDeviceIdNameList">GetDeviceIdNameList()</link> D-Bus method. If you instead want to finish handling an invocation by returning an error, use g_dbus_method_invocation_return_error() or similar.
+ * Helper function used in service implementations to finish handling invocations of the <link linkend="gdbus-method-com-jivi-DeviceManager-Method.GetDeviceIdNameList">GetDeviceIdNameList()</link> D-Bus method. If you instead want to finish handling an invocation by returning an error, use g_dbus_method_invocation_return_error() or similar.
  *
  * This method will free @invocation, you cannot use it afterwards.
  */
@@ -1853,7 +1937,7 @@ device_manager_method_complete_get_device_id_name_list (
  * @invocation: (transfer full): A #GDBusMethodInvocation.
  * @deviceInfoJson: Parameter to return.
  *
- * Helper function used in service implementations to finish handling invocations of the <link linkend="gdbus-method-com-jibi-DeviceManager-Method.GetDeviceInfo">GetDeviceInfo()</link> D-Bus method. If you instead want to finish handling an invocation by returning an error, use g_dbus_method_invocation_return_error() or similar.
+ * Helper function used in service implementations to finish handling invocations of the <link linkend="gdbus-method-com-jivi-DeviceManager-Method.GetDeviceInfo">GetDeviceInfo()</link> D-Bus method. If you instead want to finish handling an invocation by returning an error, use g_dbus_method_invocation_return_error() or similar.
  *
  * This method will free @invocation, you cannot use it afterwards.
  */
@@ -1874,7 +1958,7 @@ device_manager_method_complete_get_device_info (
  * @invocation: (transfer full): A #GDBusMethodInvocation.
  * @resultCode: Parameter to return.
  *
- * Helper function used in service implementations to finish handling invocations of the <link linkend="gdbus-method-com-jibi-DeviceManager-Method.RequestSetDevice">RequestSetDevice()</link> D-Bus method. If you instead want to finish handling an invocation by returning an error, use g_dbus_method_invocation_return_error() or similar.
+ * Helper function used in service implementations to finish handling invocations of the <link linkend="gdbus-method-com-jivi-DeviceManager-Method.RequestSetDevice">RequestSetDevice()</link> D-Bus method. If you instead want to finish handling an invocation by returning an error, use g_dbus_method_invocation_return_error() or similar.
  *
  * This method will free @invocation, you cannot use it afterwards.
  */
@@ -1895,7 +1979,7 @@ device_manager_method_complete_request_set_device (
  * @invocation: (transfer full): A #GDBusMethodInvocation.
  * @resultCode: Parameter to return.
  *
- * Helper function used in service implementations to finish handling invocations of the <link linkend="gdbus-method-com-jibi-DeviceManager-Method.RequestDeviceRemove">RequestDeviceRemove()</link> D-Bus method. If you instead want to finish handling an invocation by returning an error, use g_dbus_method_invocation_return_error() or similar.
+ * Helper function used in service implementations to finish handling invocations of the <link linkend="gdbus-method-com-jivi-DeviceManager-Method.RequestDeviceRemove">RequestDeviceRemove()</link> D-Bus method. If you instead want to finish handling an invocation by returning an error, use g_dbus_method_invocation_return_error() or similar.
  *
  * This method will free @invocation, you cannot use it afterwards.
  */
@@ -1916,7 +2000,7 @@ device_manager_method_complete_request_device_remove (
  * @invocation: (transfer full): A #GDBusMethodInvocation.
  * @resultCode: Parameter to return.
  *
- * Helper function used in service implementations to finish handling invocations of the <link linkend="gdbus-method-com-jibi-DeviceManager-Method.RequestSetDeviceName">RequestSetDeviceName()</link> D-Bus method. If you instead want to finish handling an invocation by returning an error, use g_dbus_method_invocation_return_error() or similar.
+ * Helper function used in service implementations to finish handling invocations of the <link linkend="gdbus-method-com-jivi-DeviceManager-Method.RequestSetDeviceName">RequestSetDeviceName()</link> D-Bus method. If you instead want to finish handling an invocation by returning an error, use g_dbus_method_invocation_return_error() or similar.
  *
  * This method will free @invocation, you cannot use it afterwards.
  */
@@ -1937,7 +2021,7 @@ device_manager_method_complete_request_set_device_name (
  * @invocation: (transfer full): A #GDBusMethodInvocation.
  * @resultCode: Parameter to return.
  *
- * Helper function used in service implementations to finish handling invocations of the <link linkend="gdbus-method-com-jibi-DeviceManager-Method.RequestZigbeePermitJoin">RequestZigbeePermitJoin()</link> D-Bus method. If you instead want to finish handling an invocation by returning an error, use g_dbus_method_invocation_return_error() or similar.
+ * Helper function used in service implementations to finish handling invocations of the <link linkend="gdbus-method-com-jivi-DeviceManager-Method.RequestZigbeePermitJoin">RequestZigbeePermitJoin()</link> D-Bus method. If you instead want to finish handling an invocation by returning an error, use g_dbus_method_invocation_return_error() or similar.
  *
  * This method will free @invocation, you cannot use it afterwards.
  */
@@ -1958,7 +2042,7 @@ device_manager_method_complete_request_zigbee_permit_join (
  * @invocation: (transfer full): A #GDBusMethodInvocation.
  * @resultCode: Parameter to return.
  *
- * Helper function used in service implementations to finish handling invocations of the <link linkend="gdbus-method-com-jibi-DeviceManager-Method.RequestZigbeePermitJoinStop">RequestZigbeePermitJoinStop()</link> D-Bus method. If you instead want to finish handling an invocation by returning an error, use g_dbus_method_invocation_return_error() or similar.
+ * Helper function used in service implementations to finish handling invocations of the <link linkend="gdbus-method-com-jivi-DeviceManager-Method.RequestZigbeePermitJoinStop">RequestZigbeePermitJoinStop()</link> D-Bus method. If you instead want to finish handling an invocation by returning an error, use g_dbus_method_invocation_return_error() or similar.
  *
  * This method will free @invocation, you cannot use it afterwards.
  */
@@ -1979,7 +2063,7 @@ device_manager_method_complete_request_zigbee_permit_join_stop (
  * @invocation: (transfer full): A #GDBusMethodInvocation.
  * @resultCode: Parameter to return.
  *
- * Helper function used in service implementations to finish handling invocations of the <link linkend="gdbus-method-com-jibi-DeviceManager-Method.RequestMatterPairing">RequestMatterPairing()</link> D-Bus method. If you instead want to finish handling an invocation by returning an error, use g_dbus_method_invocation_return_error() or similar.
+ * Helper function used in service implementations to finish handling invocations of the <link linkend="gdbus-method-com-jivi-DeviceManager-Method.RequestMatterPairing">RequestMatterPairing()</link> D-Bus method. If you instead want to finish handling an invocation by returning an error, use g_dbus_method_invocation_return_error() or similar.
  *
  * This method will free @invocation, you cannot use it afterwards.
  */
@@ -2000,7 +2084,7 @@ device_manager_method_complete_request_matter_pairing (
  * @invocation: (transfer full): A #GDBusMethodInvocation.
  * @resultCode: Parameter to return.
  *
- * Helper function used in service implementations to finish handling invocations of the <link linkend="gdbus-method-com-jibi-DeviceManager-Method.RequestMatterPairingStop">RequestMatterPairingStop()</link> D-Bus method. If you instead want to finish handling an invocation by returning an error, use g_dbus_method_invocation_return_error() or similar.
+ * Helper function used in service implementations to finish handling invocations of the <link linkend="gdbus-method-com-jivi-DeviceManager-Method.RequestMatterPairingStop">RequestMatterPairingStop()</link> D-Bus method. If you instead want to finish handling an invocation by returning an error, use g_dbus_method_invocation_return_error() or similar.
  *
  * This method will free @invocation, you cannot use it afterwards.
  */
@@ -2188,7 +2272,7 @@ device_manager_method_proxy_iface_init (DeviceManagerMethodIface *iface G_GNUC_U
  * @callback: A #GAsyncReadyCallback to call when the request is satisfied.
  * @user_data: User data to pass to @callback.
  *
- * Asynchronously creates a proxy for the D-Bus interface <link linkend="gdbus-interface-com-jibi-DeviceManager-Method.top_of_page">com.jibi.DeviceManager.Method</link>. See g_dbus_proxy_new() for more details.
+ * Asynchronously creates a proxy for the D-Bus interface <link linkend="gdbus-interface-com-jivi-DeviceManager-Method.top_of_page">com.jivi.DeviceManager.Method</link>. See g_dbus_proxy_new() for more details.
  *
  * When the operation is finished, @callback will be invoked in the thread-default main loop of the thread you are calling this method from (see g_main_context_push_thread_default()).
  * You can then call device_manager_method_proxy_new_finish() to get the result of the operation.
@@ -2205,7 +2289,7 @@ device_manager_method_proxy_new (
     GAsyncReadyCallback  callback,
     gpointer             user_data)
 {
-  g_async_initable_new_async (TYPE_DEVICE_MANAGER_METHOD_PROXY, G_PRIORITY_DEFAULT, cancellable, callback, user_data, "g-flags", flags, "g-name", name, "g-connection", connection, "g-object-path", object_path, "g-interface-name", "com.jibi.DeviceManager.Method", NULL);
+  g_async_initable_new_async (TYPE_DEVICE_MANAGER_METHOD_PROXY, G_PRIORITY_DEFAULT, cancellable, callback, user_data, "g-flags", flags, "g-name", name, "g-connection", connection, "g-object-path", object_path, "g-interface-name", "com.jivi.DeviceManager.Method", NULL);
 }
 
 /**
@@ -2242,7 +2326,7 @@ device_manager_method_proxy_new_finish (
  * @cancellable: (nullable): A #GCancellable or %NULL.
  * @error: Return location for error or %NULL
  *
- * Synchronously creates a proxy for the D-Bus interface <link linkend="gdbus-interface-com-jibi-DeviceManager-Method.top_of_page">com.jibi.DeviceManager.Method</link>. See g_dbus_proxy_new_sync() for more details.
+ * Synchronously creates a proxy for the D-Bus interface <link linkend="gdbus-interface-com-jivi-DeviceManager-Method.top_of_page">com.jivi.DeviceManager.Method</link>. See g_dbus_proxy_new_sync() for more details.
  *
  * The calling thread is blocked until a reply is received.
  *
@@ -2260,7 +2344,7 @@ device_manager_method_proxy_new_sync (
     GError             **error)
 {
   GInitable *ret;
-  ret = g_initable_new (TYPE_DEVICE_MANAGER_METHOD_PROXY, cancellable, error, "g-flags", flags, "g-name", name, "g-connection", connection, "g-object-path", object_path, "g-interface-name", "com.jibi.DeviceManager.Method", NULL);
+  ret = g_initable_new (TYPE_DEVICE_MANAGER_METHOD_PROXY, cancellable, error, "g-flags", flags, "g-name", name, "g-connection", connection, "g-object-path", object_path, "g-interface-name", "com.jivi.DeviceManager.Method", NULL);
   if (ret != NULL)
     return DEVICE_MANAGER_METHOD (ret);
   else
@@ -2295,7 +2379,7 @@ device_manager_method_proxy_new_for_bus (
     GAsyncReadyCallback  callback,
     gpointer             user_data)
 {
-  g_async_initable_new_async (TYPE_DEVICE_MANAGER_METHOD_PROXY, G_PRIORITY_DEFAULT, cancellable, callback, user_data, "g-flags", flags, "g-name", name, "g-bus-type", bus_type, "g-object-path", object_path, "g-interface-name", "com.jibi.DeviceManager.Method", NULL);
+  g_async_initable_new_async (TYPE_DEVICE_MANAGER_METHOD_PROXY, G_PRIORITY_DEFAULT, cancellable, callback, user_data, "g-flags", flags, "g-name", name, "g-bus-type", bus_type, "g-object-path", object_path, "g-interface-name", "com.jivi.DeviceManager.Method", NULL);
 }
 
 /**
@@ -2350,7 +2434,7 @@ device_manager_method_proxy_new_for_bus_sync (
     GError             **error)
 {
   GInitable *ret;
-  ret = g_initable_new (TYPE_DEVICE_MANAGER_METHOD_PROXY, cancellable, error, "g-flags", flags, "g-name", name, "g-bus-type", bus_type, "g-object-path", object_path, "g-interface-name", "com.jibi.DeviceManager.Method", NULL);
+  ret = g_initable_new (TYPE_DEVICE_MANAGER_METHOD_PROXY, cancellable, error, "g-flags", flags, "g-name", name, "g-bus-type", bus_type, "g-object-path", object_path, "g-interface-name", "com.jivi.DeviceManager.Method", NULL);
   if (ret != NULL)
     return DEVICE_MANAGER_METHOD (ret);
   else
@@ -2552,7 +2636,7 @@ device_manager_method_skeleton_dbus_interface_get_properties (GDBusInterfaceSkel
       if (info->flags & G_DBUS_PROPERTY_INFO_FLAGS_READABLE)
         {
           GVariant *value;
-          value = _device_manager_method_skeleton_handle_get_property (g_dbus_interface_skeleton_get_connection (G_DBUS_INTERFACE_SKELETON (skeleton)), NULL, g_dbus_interface_skeleton_get_object_path (G_DBUS_INTERFACE_SKELETON (skeleton)), "com.jibi.DeviceManager.Method", info->name, NULL, skeleton);
+          value = _device_manager_method_skeleton_handle_get_property (g_dbus_interface_skeleton_get_connection (G_DBUS_INTERFACE_SKELETON (skeleton)), NULL, g_dbus_interface_skeleton_get_object_path (G_DBUS_INTERFACE_SKELETON (skeleton)), "com.jivi.DeviceManager.Method", info->name, NULL, skeleton);
           if (value != NULL)
             {
               g_variant_take_ref (value);
@@ -2634,7 +2718,7 @@ device_manager_method_skeleton_iface_init (DeviceManagerMethodIface *iface G_GNU
 /**
  * device_manager_method_skeleton_new:
  *
- * Creates a skeleton object for the D-Bus interface <link linkend="gdbus-interface-com-jibi-DeviceManager-Method.top_of_page">com.jibi.DeviceManager.Method</link>.
+ * Creates a skeleton object for the D-Bus interface <link linkend="gdbus-interface-com-jivi-DeviceManager-Method.top_of_page">com.jivi.DeviceManager.Method</link>.
  *
  * Returns: (transfer full) (type DeviceManagerMethodSkeleton): The skeleton object.
  */

@@ -15,7 +15,7 @@ G_BEGIN_DECLS
 
 
 /* ------------------------------------------------------------------------ */
-/* Declarations for com.jibi.DeviceManager.Method */
+/* Declarations for com.jivi.DeviceManager.Method */
 
 #define TYPE_DEVICE_MANAGER_METHOD (device_manager_method_get_type ())
 #define DEVICE_MANAGER_METHOD(o) (G_TYPE_CHECK_INSTANCE_CAST ((o), TYPE_DEVICE_MANAGER_METHOD, DeviceManagerMethod))

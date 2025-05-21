@@ -15,7 +15,7 @@ G_BEGIN_DECLS
 
 
 /* ------------------------------------------------------------------------ */
-/* Declarations for com.jibi.DeviceManager.Signal */
+/* Declarations for com.jivi.DeviceManager.Signal */
 
 #define TYPE_DEVICE_MANAGER_SIGNAL (device_manager_signal_get_type ())
 #define DEVICE_MANAGER_SIGNAL(o) (G_TYPE_CHECK_INSTANCE_CAST ((o), TYPE_DEVICE_MANAGER_SIGNAL, DeviceManagerSignal))

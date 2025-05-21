@@ -24,7 +24,7 @@ bool DBusReceiver::Init() {
     _registration_id = g_dbus_interface_skeleton_export(
         G_DBUS_INTERFACE_SKELETON(_skeleton),
         _connection,
-        "/com/jibi/DeviceManager",
+        "/com/jivi/DeviceManager",
         &error
     );
 

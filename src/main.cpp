@@ -30,11 +30,11 @@ int main() {
     }
 
     // D-Bus 객체 등록
-    g_bus_own_name_on_connection(connection, "com.jibi.DeviceManager",
+    g_bus_own_name_on_connection(connection, "com.jivi.DeviceManager",
                                G_BUS_NAME_OWNER_FLAGS_NONE, NULL, NULL, NULL, NULL);
 
     // DBusSender와 DBusReceiver 초기화
-    DBusSender::getInstance().initialize(connection, "/com/jibi/DeviceManager");
+    DBusSender::getInstance().initialize(connection, "/com/jivi/DeviceManager");
     DeviceManager deviceManager;
     DBusReceiver *dbusReceiver = new DBusReceiver(connection, &deviceManager);
     dbusReceiver->Init();

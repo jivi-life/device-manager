@@ -1,14 +1,14 @@
-.. _com.jibi.DeviceManager.Method:
+.. _com.jivi.DeviceManager.Method:
 
 =============================
-com.jibi.DeviceManager.Method
+com.jivi.DeviceManager.Method
 =============================
 
 -----------
 Description
 -----------
 
-.. _com.jibi.DeviceManager.Method Description:
+.. _com.jivi.DeviceManager.Method Description:
 
 
 
@@ -18,9 +18,9 @@ Description
 Methods
 -------
 
-.. com.jibi.DeviceManager.Method Methods:
+.. com.jivi.DeviceManager.Method Methods:
 
-com.jibi.DeviceManager.Method.GetDeviceIdNameList
+com.jivi.DeviceManager.Method.GetDeviceIdNameList
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 ::
@@ -35,7 +35,7 @@ com.jibi.DeviceManager.Method.GetDeviceIdNameList
 
 
 
-com.jibi.DeviceManager.Method.GetDeviceInfo
+com.jivi.DeviceManager.Method.GetDeviceInfo
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 ::
@@ -54,7 +54,7 @@ deviceIdOrName
 
 
 
-com.jibi.DeviceManager.Method.RequestSetDevice
+com.jivi.DeviceManager.Method.RequestSetDevice
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 ::
@@ -77,7 +77,7 @@ setCommandJson
 
 
 
-com.jibi.DeviceManager.Method.RequestDeviceRemove
+com.jivi.DeviceManager.Method.RequestDeviceRemove
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 ::
@@ -104,7 +104,7 @@ block
 
 
 
-com.jibi.DeviceManager.Method.RequestSetDeviceName
+com.jivi.DeviceManager.Method.RequestSetDeviceName
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 ::
@@ -127,7 +127,7 @@ deviceName
 
 
 
-com.jibi.DeviceManager.Method.RequestZigbeePermitJoin
+com.jivi.DeviceManager.Method.RequestZigbeePermitJoin
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 ::
@@ -146,7 +146,7 @@ time
 
 
 
-com.jibi.DeviceManager.Method.RequestZigbeePermitJoinStop
+com.jivi.DeviceManager.Method.RequestZigbeePermitJoinStop
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 ::
@@ -161,7 +161,7 @@ com.jibi.DeviceManager.Method.RequestZigbeePermitJoinStop
 
 
 
-com.jibi.DeviceManager.Method.RequestMatterPairing
+com.jivi.DeviceManager.Method.RequestMatterPairing
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 ::
@@ -180,7 +180,7 @@ setupPayload
 
 
 
-com.jibi.DeviceManager.Method.RequestMatterPairingStop
+com.jivi.DeviceManager.Method.RequestMatterPairingStop
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 ::
