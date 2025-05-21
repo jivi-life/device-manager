@@ -69,9 +69,9 @@ void DBusSender::EmitZigbeePermitJoinCountdown(const int32_t& permitJoinCountdow
     LOG("EmitZigbeePermitJoinCountdown: %d", permitJoinCountdownSec);
     device_manager_signal_emit_zigbee_permit_join_countdown(DEVICE_MANAGER_SIGNAL(_skeleton), permitJoinCountdownSec);
 }
-void DBusSender::EmitMatterPermitJoinCountdown(const int32_t& permitJoinCountdownSec) {
-    LOG("EmitMatterPermitJoinCountdown: %d", permitJoinCountdownSec);
-    device_manager_signal_emit_matter_permit_join_countdown(DEVICE_MANAGER_SIGNAL(_skeleton), permitJoinCountdownSec);
+void DBusSender::EmitMatterPairingCountdown(const int32_t& pairingCountdownSec) {
+    LOG("EmitMatterPairingCountdown: %d", pairingCountdownSec);
+    device_manager_signal_emit_matter_pairing_countdown(DEVICE_MANAGER_SIGNAL(_skeleton), pairingCountdownSec);
 }
 void DBusSender::EmitZigbeeStateChanged(const bool& state) {
     LOG("EmitZigbeeStateChanged: %d", state);

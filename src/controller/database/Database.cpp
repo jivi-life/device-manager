@@ -2,7 +2,14 @@
 #include "util/log.h"
 
 Database::Database() : _database(nullptr) {
-    initialize("jibi.db3");
+    initialize("devicemanager.db");
+}
+
+Database::~Database() {
+    if (_database) {
+        sqlite3_close(_database);
+        _database = nullptr;
+    }
 }
 
 Database::~Database() {

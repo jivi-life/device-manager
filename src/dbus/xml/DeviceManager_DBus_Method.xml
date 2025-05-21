@@ -1,42 +1,48 @@
 <!DOCTYPE node PUBLIC "-//freedesktop//DTD D-Bus Object Introspection 1.0//EN"
                       "http://www.freedesktop.org/standards/dbus/1.0/introspect.dtd">
 <node>
-    <interface name="com.jibi.DeviceManager.Method">
+    <interface name="com.jivi.DeviceManager.Method">
         <method name="GetDeviceIdNameList">
+            <annotation name="comment" value="디바이스 ID와 NAME 목록 가져오기"/>
             <arg name="deviceIdNameList" type="a{ss}" direction="out"/>
         </method>
         <method name="GetDeviceInfo">
+            <annotation name="comment" value="디바이스 정보 가져오기"/>
             <arg name="deviceIdOrName" type="s" direction="in"/>
             <arg name="deviceInfoJson" type="s" direction="out"/>
         </method>
         <method name="RequestSetDevice">
+            <annotation name="comment" value="디바이스 제어(set) 요청. 제어 요청 성공/실패 결과가 아닌 요청을 접수했음에 대한 return 값 반환"/>
             <arg name="deviceIdOrName" type="s" direction="in"/>
             <arg name="setCommandJson" type="s" direction="in"/>
             <arg name="resultCode" type="i" direction="out"/>
         </method>
         <method name="RequestDeviceRemove">
+            <annotation name="comment" value="디바이스 제거 요청"/>
             <arg name="deviceIdOrName" type="s" direction="in"/>
             <arg name="forceRemove" type="b" direction="in"/>
             <arg name="block" type="b" direction="in"/>
             <arg name="resultCode" type="i" direction="out"/>
         </method>
         <method name="RequestSetDeviceName">
+            <annotation name="comment" value="디바이스 이름 변경 요청"/>
             <arg name="deviceId" type="s" direction="in"/>
             <arg name="deviceName" type="s" direction="in"/>
             <arg name="resultCode" type="i" direction="out"/>
         </method>
         <method name="RequestZigbeePermitJoin">
+            <annotation name="comment" value="Zigbee 페어링 요청"/>
             <arg name="time" type="i" direction="in"/>
             <arg name="resultCode" type="i" direction="out"/>
         </method>
         <method name="RequestZigbeePermitJoinStop">
             <arg name="resultCode" type="i" direction="out"/>
         </method>
-        <method name="RequestMatterPermitJoin">
-            <arg name="time" type="i" direction="in"/>
+        <method name="RequestMatterPairing">
+            <arg name="setupPayload" type="s" direction="in"/>
             <arg name="resultCode" type="i" direction="out"/>
         </method>
-        <method name="RequestMatterPermitJoinStop">
+        <method name="RequestMatterPairingStop">
             <arg name="resultCode" type="i" direction="out"/>
         </method>
     </interface>

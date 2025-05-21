@@ -152,19 +152,19 @@ _g_value_equal (const GValue *a, const GValue *b)
 }
 
 /* ------------------------------------------------------------------------
- * Code for interface com.jibi.DeviceManager.Signal
+ * Code for interface com.jivi.DeviceManager.Signal
  * ------------------------------------------------------------------------
  */
 
 /**
  * SECTION:DeviceManagerSignal
  * @title: DeviceManagerSignal
- * @short_description: Generated C code for the com.jibi.DeviceManager.Signal D-Bus interface
+ * @short_description: Generated C code for the com.jivi.DeviceManager.Signal D-Bus interface
  *
- * This section contains code for working with the <link linkend="gdbus-interface-com-jibi-DeviceManager-Signal.top_of_page">com.jibi.DeviceManager.Signal</link> D-Bus interface in C.
+ * This section contains code for working with the <link linkend="gdbus-interface-com-jivi-DeviceManager-Signal.top_of_page">com.jivi.DeviceManager.Signal</link> D-Bus interface in C.
  */
 
-/* ---- Introspection data for com.jibi.DeviceManager.Signal ---- */
+/* ---- Introspection data for com.jivi.DeviceManager.Signal ---- */
 
 static const _ExtendedGDBusArgInfo _device_manager_signal_signal_info_device_added_ARG_deviceInfoJson =
 {
@@ -398,32 +398,32 @@ static const _ExtendedGDBusSignalInfo _device_manager_signal_signal_info_zigbee_
   "zigbee-permit-join-countdown"
 };
 
-static const _ExtendedGDBusArgInfo _device_manager_signal_signal_info_matter_permit_join_countdown_ARG_permitJoinCountdownSec =
+static const _ExtendedGDBusArgInfo _device_manager_signal_signal_info_matter_pairing_countdown_ARG_pairingCountdownSec =
 {
   {
     -1,
-    (gchar *) "permitJoinCountdownSec",
+    (gchar *) "pairingCountdownSec",
     (gchar *) "i",
     NULL
   },
   FALSE
 };
 
-static const GDBusArgInfo * const _device_manager_signal_signal_info_matter_permit_join_countdown_ARG_pointers[] =
+static const GDBusArgInfo * const _device_manager_signal_signal_info_matter_pairing_countdown_ARG_pointers[] =
 {
-  &_device_manager_signal_signal_info_matter_permit_join_countdown_ARG_permitJoinCountdownSec.parent_struct,
+  &_device_manager_signal_signal_info_matter_pairing_countdown_ARG_pairingCountdownSec.parent_struct,
   NULL
 };
 
-static const _ExtendedGDBusSignalInfo _device_manager_signal_signal_info_matter_permit_join_countdown =
+static const _ExtendedGDBusSignalInfo _device_manager_signal_signal_info_matter_pairing_countdown =
 {
   {
     -1,
-    (gchar *) "MatterPermitJoinCountdown",
-    (GDBusArgInfo **) &_device_manager_signal_signal_info_matter_permit_join_countdown_ARG_pointers,
+    (gchar *) "MatterPairingCountdown",
+    (GDBusArgInfo **) &_device_manager_signal_signal_info_matter_pairing_countdown_ARG_pointers,
     NULL
   },
-  "matter-permit-join-countdown"
+  "matter-pairing-countdown"
 };
 
 static const _ExtendedGDBusArgInfo _device_manager_signal_signal_info_zigbee_state_changed_ARG_state =
@@ -491,7 +491,7 @@ static const GDBusSignalInfo * const _device_manager_signal_signal_info_pointers
   &_device_manager_signal_signal_info_device_state_notify.parent_struct,
   &_device_manager_signal_signal_info_device_state_changed.parent_struct,
   &_device_manager_signal_signal_info_zigbee_permit_join_countdown.parent_struct,
-  &_device_manager_signal_signal_info_matter_permit_join_countdown.parent_struct,
+  &_device_manager_signal_signal_info_matter_pairing_countdown.parent_struct,
   &_device_manager_signal_signal_info_zigbee_state_changed.parent_struct,
   &_device_manager_signal_signal_info_matter_state_changed.parent_struct,
   NULL
@@ -501,7 +501,7 @@ static const _ExtendedGDBusInterfaceInfo _device_manager_signal_interface_info =
 {
   {
     -1,
-    (gchar *) "com.jibi.DeviceManager.Signal",
+    (gchar *) "com.jivi.DeviceManager.Signal",
     NULL,
     (GDBusSignalInfo **) &_device_manager_signal_signal_info_pointers,
     NULL,
@@ -514,7 +514,7 @@ static const _ExtendedGDBusInterfaceInfo _device_manager_signal_interface_info =
 /**
  * device_manager_signal_interface_info:
  *
- * Gets a machine-readable description of the <link linkend="gdbus-interface-com-jibi-DeviceManager-Signal.top_of_page">com.jibi.DeviceManager.Signal</link> D-Bus interface.
+ * Gets a machine-readable description of the <link linkend="gdbus-interface-com-jivi-DeviceManager-Signal.top_of_page">com.jivi.DeviceManager.Signal</link> D-Bus interface.
  *
  * Returns: (transfer none): A #GDBusInterfaceInfo. Do not free.
  */
@@ -545,7 +545,7 @@ device_manager_signal_override_properties (GObjectClass *klass G_GNUC_UNUSED, gu
 /**
  * DeviceManagerSignal:
  *
- * Abstract interface type for the D-Bus interface <link linkend="gdbus-interface-com-jibi-DeviceManager-Signal.top_of_page">com.jibi.DeviceManager.Signal</link>.
+ * Abstract interface type for the D-Bus interface <link linkend="gdbus-interface-com-jivi-DeviceManager-Signal.top_of_page">com.jivi.DeviceManager.Signal</link>.
  */
 
 /**
@@ -557,12 +557,12 @@ device_manager_signal_override_properties (GObjectClass *klass G_GNUC_UNUSED, gu
  * @device_renamed: Handler for the #DeviceManagerSignal::device-renamed signal.
  * @device_state_changed: Handler for the #DeviceManagerSignal::device-state-changed signal.
  * @device_state_notify: Handler for the #DeviceManagerSignal::device-state-notify signal.
- * @matter_permit_join_countdown: Handler for the #DeviceManagerSignal::matter-permit-join-countdown signal.
+ * @matter_pairing_countdown: Handler for the #DeviceManagerSignal::matter-pairing-countdown signal.
  * @matter_state_changed: Handler for the #DeviceManagerSignal::matter-state-changed signal.
  * @zigbee_permit_join_countdown: Handler for the #DeviceManagerSignal::zigbee-permit-join-countdown signal.
  * @zigbee_state_changed: Handler for the #DeviceManagerSignal::zigbee-state-changed signal.
  *
- * Virtual table for the D-Bus interface <link linkend="gdbus-interface-com-jibi-DeviceManager-Signal.top_of_page">com.jibi.DeviceManager.Signal</link>.
+ * Virtual table for the D-Bus interface <link linkend="gdbus-interface-com-jivi-DeviceManager-Signal.top_of_page">com.jivi.DeviceManager.Signal</link>.
  */
 
 typedef DeviceManagerSignalIface DeviceManagerSignalInterface;
@@ -577,7 +577,7 @@ device_manager_signal_default_init (DeviceManagerSignalIface *iface)
    * @object: A #DeviceManagerSignal.
    * @arg_deviceInfoJson: Argument.
    *
-   * On the client-side, this signal is emitted whenever the D-Bus signal <link linkend="gdbus-signal-com-jibi-DeviceManager-Signal.DeviceAdded">"DeviceAdded"</link> is received.
+   * On the client-side, this signal is emitted whenever the D-Bus signal <link linkend="gdbus-signal-com-jivi-DeviceManager-Signal.DeviceAdded">"DeviceAdded"</link> is received.
    *
    * On the service-side, this signal can be used with e.g. g_signal_emit_by_name() to make the object emit the D-Bus signal.
    */
@@ -596,7 +596,7 @@ device_manager_signal_default_init (DeviceManagerSignalIface *iface)
    * @object: A #DeviceManagerSignal.
    * @arg_deviceInfoJson: Argument.
    *
-   * On the client-side, this signal is emitted whenever the D-Bus signal <link linkend="gdbus-signal-com-jibi-DeviceManager-Signal.DeviceInfoUpdated">"DeviceInfoUpdated"</link> is received.
+   * On the client-side, this signal is emitted whenever the D-Bus signal <link linkend="gdbus-signal-com-jivi-DeviceManager-Signal.DeviceInfoUpdated">"DeviceInfoUpdated"</link> is received.
    *
    * On the service-side, this signal can be used with e.g. g_signal_emit_by_name() to make the object emit the D-Bus signal.
    */
@@ -615,7 +615,7 @@ device_manager_signal_default_init (DeviceManagerSignalIface *iface)
    * @object: A #DeviceManagerSignal.
    * @arg_deviceId: Argument.
    *
-   * On the client-side, this signal is emitted whenever the D-Bus signal <link linkend="gdbus-signal-com-jibi-DeviceManager-Signal.DeviceRemoved">"DeviceRemoved"</link> is received.
+   * On the client-side, this signal is emitted whenever the D-Bus signal <link linkend="gdbus-signal-com-jivi-DeviceManager-Signal.DeviceRemoved">"DeviceRemoved"</link> is received.
    *
    * On the service-side, this signal can be used with e.g. g_signal_emit_by_name() to make the object emit the D-Bus signal.
    */
@@ -635,7 +635,7 @@ device_manager_signal_default_init (DeviceManagerSignalIface *iface)
    * @arg_deviceId: Argument.
    * @arg_deviceName: Argument.
    *
-   * On the client-side, this signal is emitted whenever the D-Bus signal <link linkend="gdbus-signal-com-jibi-DeviceManager-Signal.DeviceRenamed">"DeviceRenamed"</link> is received.
+   * On the client-side, this signal is emitted whenever the D-Bus signal <link linkend="gdbus-signal-com-jivi-DeviceManager-Signal.DeviceRenamed">"DeviceRenamed"</link> is received.
    *
    * On the service-side, this signal can be used with e.g. g_signal_emit_by_name() to make the object emit the D-Bus signal.
    */
@@ -655,7 +655,7 @@ device_manager_signal_default_init (DeviceManagerSignalIface *iface)
    * @arg_deviceId: Argument.
    * @arg_deviceStateJson: Argument.
    *
-   * On the client-side, this signal is emitted whenever the D-Bus signal <link linkend="gdbus-signal-com-jibi-DeviceManager-Signal.DeviceStateNotify">"DeviceStateNotify"</link> is received.
+   * On the client-side, this signal is emitted whenever the D-Bus signal <link linkend="gdbus-signal-com-jivi-DeviceManager-Signal.DeviceStateNotify">"DeviceStateNotify"</link> is received.
    *
    * On the service-side, this signal can be used with e.g. g_signal_emit_by_name() to make the object emit the D-Bus signal.
    */
@@ -675,7 +675,7 @@ device_manager_signal_default_init (DeviceManagerSignalIface *iface)
    * @arg_deviceId: Argument.
    * @arg_deviceStateJson: Argument.
    *
-   * On the client-side, this signal is emitted whenever the D-Bus signal <link linkend="gdbus-signal-com-jibi-DeviceManager-Signal.DeviceStateChanged">"DeviceStateChanged"</link> is received.
+   * On the client-side, this signal is emitted whenever the D-Bus signal <link linkend="gdbus-signal-com-jivi-DeviceManager-Signal.DeviceStateChanged">"DeviceStateChanged"</link> is received.
    *
    * On the service-side, this signal can be used with e.g. g_signal_emit_by_name() to make the object emit the D-Bus signal.
    */
@@ -694,7 +694,7 @@ device_manager_signal_default_init (DeviceManagerSignalIface *iface)
    * @object: A #DeviceManagerSignal.
    * @arg_permitJoinCountdownSec: Argument.
    *
-   * On the client-side, this signal is emitted whenever the D-Bus signal <link linkend="gdbus-signal-com-jibi-DeviceManager-Signal.ZigbeePermitJoinCountdown">"ZigbeePermitJoinCountdown"</link> is received.
+   * On the client-side, this signal is emitted whenever the D-Bus signal <link linkend="gdbus-signal-com-jivi-DeviceManager-Signal.ZigbeePermitJoinCountdown">"ZigbeePermitJoinCountdown"</link> is received.
    *
    * On the service-side, this signal can be used with e.g. g_signal_emit_by_name() to make the object emit the D-Bus signal.
    */
@@ -709,18 +709,18 @@ device_manager_signal_default_init (DeviceManagerSignalIface *iface)
     1, G_TYPE_INT);
 
   /**
-   * DeviceManagerSignal::matter-permit-join-countdown:
+   * DeviceManagerSignal::matter-pairing-countdown:
    * @object: A #DeviceManagerSignal.
-   * @arg_permitJoinCountdownSec: Argument.
+   * @arg_pairingCountdownSec: Argument.
    *
-   * On the client-side, this signal is emitted whenever the D-Bus signal <link linkend="gdbus-signal-com-jibi-DeviceManager-Signal.MatterPermitJoinCountdown">"MatterPermitJoinCountdown"</link> is received.
+   * On the client-side, this signal is emitted whenever the D-Bus signal <link linkend="gdbus-signal-com-jivi-DeviceManager-Signal.MatterPairingCountdown">"MatterPairingCountdown"</link> is received.
    *
    * On the service-side, this signal can be used with e.g. g_signal_emit_by_name() to make the object emit the D-Bus signal.
    */
-  g_signal_new ("matter-permit-join-countdown",
+  g_signal_new ("matter-pairing-countdown",
     G_TYPE_FROM_INTERFACE (iface),
     G_SIGNAL_RUN_LAST,
-    G_STRUCT_OFFSET (DeviceManagerSignalIface, matter_permit_join_countdown),
+    G_STRUCT_OFFSET (DeviceManagerSignalIface, matter_pairing_countdown),
     NULL,
     NULL,
     g_cclosure_marshal_generic,
@@ -732,7 +732,7 @@ device_manager_signal_default_init (DeviceManagerSignalIface *iface)
    * @object: A #DeviceManagerSignal.
    * @arg_state: Argument.
    *
-   * On the client-side, this signal is emitted whenever the D-Bus signal <link linkend="gdbus-signal-com-jibi-DeviceManager-Signal.ZigbeeStateChanged">"ZigbeeStateChanged"</link> is received.
+   * On the client-side, this signal is emitted whenever the D-Bus signal <link linkend="gdbus-signal-com-jivi-DeviceManager-Signal.ZigbeeStateChanged">"ZigbeeStateChanged"</link> is received.
    *
    * On the service-side, this signal can be used with e.g. g_signal_emit_by_name() to make the object emit the D-Bus signal.
    */
@@ -751,7 +751,7 @@ device_manager_signal_default_init (DeviceManagerSignalIface *iface)
    * @object: A #DeviceManagerSignal.
    * @arg_state: Argument.
    *
-   * On the client-side, this signal is emitted whenever the D-Bus signal <link linkend="gdbus-signal-com-jibi-DeviceManager-Signal.MatterStateChanged">"MatterStateChanged"</link> is received.
+   * On the client-side, this signal is emitted whenever the D-Bus signal <link linkend="gdbus-signal-com-jivi-DeviceManager-Signal.MatterStateChanged">"MatterStateChanged"</link> is received.
    *
    * On the service-side, this signal can be used with e.g. g_signal_emit_by_name() to make the object emit the D-Bus signal.
    */
@@ -772,7 +772,7 @@ device_manager_signal_default_init (DeviceManagerSignalIface *iface)
  * @object: A #DeviceManagerSignal.
  * @arg_deviceInfoJson: Argument to pass with the signal.
  *
- * Emits the <link linkend="gdbus-signal-com-jibi-DeviceManager-Signal.DeviceAdded">"DeviceAdded"</link> D-Bus signal.
+ * Emits the <link linkend="gdbus-signal-com-jivi-DeviceManager-Signal.DeviceAdded">"DeviceAdded"</link> D-Bus signal.
  */
 void
 device_manager_signal_emit_device_added (
@@ -787,7 +787,7 @@ device_manager_signal_emit_device_added (
  * @object: A #DeviceManagerSignal.
  * @arg_deviceInfoJson: Argument to pass with the signal.
  *
- * Emits the <link linkend="gdbus-signal-com-jibi-DeviceManager-Signal.DeviceInfoUpdated">"DeviceInfoUpdated"</link> D-Bus signal.
+ * Emits the <link linkend="gdbus-signal-com-jivi-DeviceManager-Signal.DeviceInfoUpdated">"DeviceInfoUpdated"</link> D-Bus signal.
  */
 void
 device_manager_signal_emit_device_info_updated (
@@ -802,7 +802,7 @@ device_manager_signal_emit_device_info_updated (
  * @object: A #DeviceManagerSignal.
  * @arg_deviceId: Argument to pass with the signal.
  *
- * Emits the <link linkend="gdbus-signal-com-jibi-DeviceManager-Signal.DeviceRemoved">"DeviceRemoved"</link> D-Bus signal.
+ * Emits the <link linkend="gdbus-signal-com-jivi-DeviceManager-Signal.DeviceRemoved">"DeviceRemoved"</link> D-Bus signal.
  */
 void
 device_manager_signal_emit_device_removed (
@@ -818,7 +818,7 @@ device_manager_signal_emit_device_removed (
  * @arg_deviceId: Argument to pass with the signal.
  * @arg_deviceName: Argument to pass with the signal.
  *
- * Emits the <link linkend="gdbus-signal-com-jibi-DeviceManager-Signal.DeviceRenamed">"DeviceRenamed"</link> D-Bus signal.
+ * Emits the <link linkend="gdbus-signal-com-jivi-DeviceManager-Signal.DeviceRenamed">"DeviceRenamed"</link> D-Bus signal.
  */
 void
 device_manager_signal_emit_device_renamed (
@@ -835,7 +835,7 @@ device_manager_signal_emit_device_renamed (
  * @arg_deviceId: Argument to pass with the signal.
  * @arg_deviceStateJson: Argument to pass with the signal.
  *
- * Emits the <link linkend="gdbus-signal-com-jibi-DeviceManager-Signal.DeviceStateNotify">"DeviceStateNotify"</link> D-Bus signal.
+ * Emits the <link linkend="gdbus-signal-com-jivi-DeviceManager-Signal.DeviceStateNotify">"DeviceStateNotify"</link> D-Bus signal.
  */
 void
 device_manager_signal_emit_device_state_notify (
@@ -852,7 +852,7 @@ device_manager_signal_emit_device_state_notify (
  * @arg_deviceId: Argument to pass with the signal.
  * @arg_deviceStateJson: Argument to pass with the signal.
  *
- * Emits the <link linkend="gdbus-signal-com-jibi-DeviceManager-Signal.DeviceStateChanged">"DeviceStateChanged"</link> D-Bus signal.
+ * Emits the <link linkend="gdbus-signal-com-jivi-DeviceManager-Signal.DeviceStateChanged">"DeviceStateChanged"</link> D-Bus signal.
  */
 void
 device_manager_signal_emit_device_state_changed (
@@ -868,7 +868,7 @@ device_manager_signal_emit_device_state_changed (
  * @object: A #DeviceManagerSignal.
  * @arg_permitJoinCountdownSec: Argument to pass with the signal.
  *
- * Emits the <link linkend="gdbus-signal-com-jibi-DeviceManager-Signal.ZigbeePermitJoinCountdown">"ZigbeePermitJoinCountdown"</link> D-Bus signal.
+ * Emits the <link linkend="gdbus-signal-com-jivi-DeviceManager-Signal.ZigbeePermitJoinCountdown">"ZigbeePermitJoinCountdown"</link> D-Bus signal.
  */
 void
 device_manager_signal_emit_zigbee_permit_join_countdown (
@@ -879,18 +879,18 @@ device_manager_signal_emit_zigbee_permit_join_countdown (
 }
 
 /**
- * device_manager_signal_emit_matter_permit_join_countdown:
+ * device_manager_signal_emit_matter_pairing_countdown:
  * @object: A #DeviceManagerSignal.
- * @arg_permitJoinCountdownSec: Argument to pass with the signal.
+ * @arg_pairingCountdownSec: Argument to pass with the signal.
  *
- * Emits the <link linkend="gdbus-signal-com-jibi-DeviceManager-Signal.MatterPermitJoinCountdown">"MatterPermitJoinCountdown"</link> D-Bus signal.
+ * Emits the <link linkend="gdbus-signal-com-jivi-DeviceManager-Signal.MatterPairingCountdown">"MatterPairingCountdown"</link> D-Bus signal.
  */
 void
-device_manager_signal_emit_matter_permit_join_countdown (
+device_manager_signal_emit_matter_pairing_countdown (
     DeviceManagerSignal *object,
-    gint arg_permitJoinCountdownSec)
+    gint arg_pairingCountdownSec)
 {
-  g_signal_emit_by_name (object, "matter-permit-join-countdown", arg_permitJoinCountdownSec);
+  g_signal_emit_by_name (object, "matter-pairing-countdown", arg_pairingCountdownSec);
 }
 
 /**
@@ -898,7 +898,7 @@ device_manager_signal_emit_matter_permit_join_countdown (
  * @object: A #DeviceManagerSignal.
  * @arg_state: Argument to pass with the signal.
  *
- * Emits the <link linkend="gdbus-signal-com-jibi-DeviceManager-Signal.ZigbeeStateChanged">"ZigbeeStateChanged"</link> D-Bus signal.
+ * Emits the <link linkend="gdbus-signal-com-jivi-DeviceManager-Signal.ZigbeeStateChanged">"ZigbeeStateChanged"</link> D-Bus signal.
  */
 void
 device_manager_signal_emit_zigbee_state_changed (
@@ -913,7 +913,7 @@ device_manager_signal_emit_zigbee_state_changed (
  * @object: A #DeviceManagerSignal.
  * @arg_state: Argument to pass with the signal.
  *
- * Emits the <link linkend="gdbus-signal-com-jibi-DeviceManager-Signal.MatterStateChanged">"MatterStateChanged"</link> D-Bus signal.
+ * Emits the <link linkend="gdbus-signal-com-jivi-DeviceManager-Signal.MatterStateChanged">"MatterStateChanged"</link> D-Bus signal.
  */
 void
 device_manager_signal_emit_matter_state_changed (
@@ -1096,7 +1096,7 @@ device_manager_signal_proxy_iface_init (DeviceManagerSignalIface *iface G_GNUC_U
  * @callback: A #GAsyncReadyCallback to call when the request is satisfied.
  * @user_data: User data to pass to @callback.
  *
- * Asynchronously creates a proxy for the D-Bus interface <link linkend="gdbus-interface-com-jibi-DeviceManager-Signal.top_of_page">com.jibi.DeviceManager.Signal</link>. See g_dbus_proxy_new() for more details.
+ * Asynchronously creates a proxy for the D-Bus interface <link linkend="gdbus-interface-com-jivi-DeviceManager-Signal.top_of_page">com.jivi.DeviceManager.Signal</link>. See g_dbus_proxy_new() for more details.
  *
  * When the operation is finished, @callback will be invoked in the thread-default main loop of the thread you are calling this method from (see g_main_context_push_thread_default()).
  * You can then call device_manager_signal_proxy_new_finish() to get the result of the operation.
@@ -1113,7 +1113,7 @@ device_manager_signal_proxy_new (
     GAsyncReadyCallback  callback,
     gpointer             user_data)
 {
-  g_async_initable_new_async (TYPE_DEVICE_MANAGER_SIGNAL_PROXY, G_PRIORITY_DEFAULT, cancellable, callback, user_data, "g-flags", flags, "g-name", name, "g-connection", connection, "g-object-path", object_path, "g-interface-name", "com.jibi.DeviceManager.Signal", NULL);
+  g_async_initable_new_async (TYPE_DEVICE_MANAGER_SIGNAL_PROXY, G_PRIORITY_DEFAULT, cancellable, callback, user_data, "g-flags", flags, "g-name", name, "g-connection", connection, "g-object-path", object_path, "g-interface-name", "com.jivi.DeviceManager.Signal", NULL);
 }
 
 /**
@@ -1150,7 +1150,7 @@ device_manager_signal_proxy_new_finish (
  * @cancellable: (nullable): A #GCancellable or %NULL.
  * @error: Return location for error or %NULL
  *
- * Synchronously creates a proxy for the D-Bus interface <link linkend="gdbus-interface-com-jibi-DeviceManager-Signal.top_of_page">com.jibi.DeviceManager.Signal</link>. See g_dbus_proxy_new_sync() for more details.
+ * Synchronously creates a proxy for the D-Bus interface <link linkend="gdbus-interface-com-jivi-DeviceManager-Signal.top_of_page">com.jivi.DeviceManager.Signal</link>. See g_dbus_proxy_new_sync() for more details.
  *
  * The calling thread is blocked until a reply is received.
  *
@@ -1168,7 +1168,7 @@ device_manager_signal_proxy_new_sync (
     GError             **error)
 {
   GInitable *ret;
-  ret = g_initable_new (TYPE_DEVICE_MANAGER_SIGNAL_PROXY, cancellable, error, "g-flags", flags, "g-name", name, "g-connection", connection, "g-object-path", object_path, "g-interface-name", "com.jibi.DeviceManager.Signal", NULL);
+  ret = g_initable_new (TYPE_DEVICE_MANAGER_SIGNAL_PROXY, cancellable, error, "g-flags", flags, "g-name", name, "g-connection", connection, "g-object-path", object_path, "g-interface-name", "com.jivi.DeviceManager.Signal", NULL);
   if (ret != NULL)
     return DEVICE_MANAGER_SIGNAL (ret);
   else
@@ -1203,7 +1203,7 @@ device_manager_signal_proxy_new_for_bus (
     GAsyncReadyCallback  callback,
     gpointer             user_data)
 {
-  g_async_initable_new_async (TYPE_DEVICE_MANAGER_SIGNAL_PROXY, G_PRIORITY_DEFAULT, cancellable, callback, user_data, "g-flags", flags, "g-name", name, "g-bus-type", bus_type, "g-object-path", object_path, "g-interface-name", "com.jibi.DeviceManager.Signal", NULL);
+  g_async_initable_new_async (TYPE_DEVICE_MANAGER_SIGNAL_PROXY, G_PRIORITY_DEFAULT, cancellable, callback, user_data, "g-flags", flags, "g-name", name, "g-bus-type", bus_type, "g-object-path", object_path, "g-interface-name", "com.jivi.DeviceManager.Signal", NULL);
 }
 
 /**
@@ -1258,7 +1258,7 @@ device_manager_signal_proxy_new_for_bus_sync (
     GError             **error)
 {
   GInitable *ret;
-  ret = g_initable_new (TYPE_DEVICE_MANAGER_SIGNAL_PROXY, cancellable, error, "g-flags", flags, "g-name", name, "g-bus-type", bus_type, "g-object-path", object_path, "g-interface-name", "com.jibi.DeviceManager.Signal", NULL);
+  ret = g_initable_new (TYPE_DEVICE_MANAGER_SIGNAL_PROXY, cancellable, error, "g-flags", flags, "g-name", name, "g-bus-type", bus_type, "g-object-path", object_path, "g-interface-name", "com.jivi.DeviceManager.Signal", NULL);
   if (ret != NULL)
     return DEVICE_MANAGER_SIGNAL (ret);
   else
@@ -1460,7 +1460,7 @@ device_manager_signal_skeleton_dbus_interface_get_properties (GDBusInterfaceSkel
       if (info->flags & G_DBUS_PROPERTY_INFO_FLAGS_READABLE)
         {
           GVariant *value;
-          value = _device_manager_signal_skeleton_handle_get_property (g_dbus_interface_skeleton_get_connection (G_DBUS_INTERFACE_SKELETON (skeleton)), NULL, g_dbus_interface_skeleton_get_object_path (G_DBUS_INTERFACE_SKELETON (skeleton)), "com.jibi.DeviceManager.Signal", info->name, NULL, skeleton);
+          value = _device_manager_signal_skeleton_handle_get_property (g_dbus_interface_skeleton_get_connection (G_DBUS_INTERFACE_SKELETON (skeleton)), NULL, g_dbus_interface_skeleton_get_object_path (G_DBUS_INTERFACE_SKELETON (skeleton)), "com.jivi.DeviceManager.Signal", info->name, NULL, skeleton);
           if (value != NULL)
             {
               g_variant_take_ref (value);
@@ -1495,7 +1495,7 @@ _device_manager_signal_on_signal_device_added (
     {
       GDBusConnection *connection = l->data;
       g_dbus_connection_emit_signal (connection,
-        NULL, g_dbus_interface_skeleton_get_object_path (G_DBUS_INTERFACE_SKELETON (skeleton)), "com.jibi.DeviceManager.Signal", "DeviceAdded",
+        NULL, g_dbus_interface_skeleton_get_object_path (G_DBUS_INTERFACE_SKELETON (skeleton)), "com.jivi.DeviceManager.Signal", "DeviceAdded",
         signal_variant, NULL);
     }
   g_variant_unref (signal_variant);
@@ -1519,7 +1519,7 @@ _device_manager_signal_on_signal_device_info_updated (
     {
       GDBusConnection *connection = l->data;
       g_dbus_connection_emit_signal (connection,
-        NULL, g_dbus_interface_skeleton_get_object_path (G_DBUS_INTERFACE_SKELETON (skeleton)), "com.jibi.DeviceManager.Signal", "DeviceInfoUpdated",
+        NULL, g_dbus_interface_skeleton_get_object_path (G_DBUS_INTERFACE_SKELETON (skeleton)), "com.jivi.DeviceManager.Signal", "DeviceInfoUpdated",
         signal_variant, NULL);
     }
   g_variant_unref (signal_variant);
@@ -1543,7 +1543,7 @@ _device_manager_signal_on_signal_device_removed (
     {
       GDBusConnection *connection = l->data;
       g_dbus_connection_emit_signal (connection,
-        NULL, g_dbus_interface_skeleton_get_object_path (G_DBUS_INTERFACE_SKELETON (skeleton)), "com.jibi.DeviceManager.Signal", "DeviceRemoved",
+        NULL, g_dbus_interface_skeleton_get_object_path (G_DBUS_INTERFACE_SKELETON (skeleton)), "com.jivi.DeviceManager.Signal", "DeviceRemoved",
         signal_variant, NULL);
     }
   g_variant_unref (signal_variant);
@@ -1569,7 +1569,7 @@ _device_manager_signal_on_signal_device_renamed (
     {
       GDBusConnection *connection = l->data;
       g_dbus_connection_emit_signal (connection,
-        NULL, g_dbus_interface_skeleton_get_object_path (G_DBUS_INTERFACE_SKELETON (skeleton)), "com.jibi.DeviceManager.Signal", "DeviceRenamed",
+        NULL, g_dbus_interface_skeleton_get_object_path (G_DBUS_INTERFACE_SKELETON (skeleton)), "com.jivi.DeviceManager.Signal", "DeviceRenamed",
         signal_variant, NULL);
     }
   g_variant_unref (signal_variant);
@@ -1595,7 +1595,7 @@ _device_manager_signal_on_signal_device_state_notify (
     {
       GDBusConnection *connection = l->data;
       g_dbus_connection_emit_signal (connection,
-        NULL, g_dbus_interface_skeleton_get_object_path (G_DBUS_INTERFACE_SKELETON (skeleton)), "com.jibi.DeviceManager.Signal", "DeviceStateNotify",
+        NULL, g_dbus_interface_skeleton_get_object_path (G_DBUS_INTERFACE_SKELETON (skeleton)), "com.jivi.DeviceManager.Signal", "DeviceStateNotify",
         signal_variant, NULL);
     }
   g_variant_unref (signal_variant);
@@ -1621,7 +1621,7 @@ _device_manager_signal_on_signal_device_state_changed (
     {
       GDBusConnection *connection = l->data;
       g_dbus_connection_emit_signal (connection,
-        NULL, g_dbus_interface_skeleton_get_object_path (G_DBUS_INTERFACE_SKELETON (skeleton)), "com.jibi.DeviceManager.Signal", "DeviceStateChanged",
+        NULL, g_dbus_interface_skeleton_get_object_path (G_DBUS_INTERFACE_SKELETON (skeleton)), "com.jivi.DeviceManager.Signal", "DeviceStateChanged",
         signal_variant, NULL);
     }
   g_variant_unref (signal_variant);
@@ -1645,7 +1645,7 @@ _device_manager_signal_on_signal_zigbee_permit_join_countdown (
     {
       GDBusConnection *connection = l->data;
       g_dbus_connection_emit_signal (connection,
-        NULL, g_dbus_interface_skeleton_get_object_path (G_DBUS_INTERFACE_SKELETON (skeleton)), "com.jibi.DeviceManager.Signal", "ZigbeePermitJoinCountdown",
+        NULL, g_dbus_interface_skeleton_get_object_path (G_DBUS_INTERFACE_SKELETON (skeleton)), "com.jivi.DeviceManager.Signal", "ZigbeePermitJoinCountdown",
         signal_variant, NULL);
     }
   g_variant_unref (signal_variant);
@@ -1653,9 +1653,9 @@ _device_manager_signal_on_signal_zigbee_permit_join_countdown (
 }
 
 static void
-_device_manager_signal_on_signal_matter_permit_join_countdown (
+_device_manager_signal_on_signal_matter_pairing_countdown (
     DeviceManagerSignal *object,
-    gint arg_permitJoinCountdownSec)
+    gint arg_pairingCountdownSec)
 {
   DeviceManagerSignalSkeleton *skeleton = DEVICE_MANAGER_SIGNAL_SKELETON (object);
 
@@ -1664,12 +1664,12 @@ _device_manager_signal_on_signal_matter_permit_join_countdown (
   connections = g_dbus_interface_skeleton_get_connections (G_DBUS_INTERFACE_SKELETON (skeleton));
 
   signal_variant = g_variant_ref_sink (g_variant_new ("(i)",
-                   arg_permitJoinCountdownSec));
+                   arg_pairingCountdownSec));
   for (l = connections; l != NULL; l = l->next)
     {
       GDBusConnection *connection = l->data;
       g_dbus_connection_emit_signal (connection,
-        NULL, g_dbus_interface_skeleton_get_object_path (G_DBUS_INTERFACE_SKELETON (skeleton)), "com.jibi.DeviceManager.Signal", "MatterPermitJoinCountdown",
+        NULL, g_dbus_interface_skeleton_get_object_path (G_DBUS_INTERFACE_SKELETON (skeleton)), "com.jivi.DeviceManager.Signal", "MatterPairingCountdown",
         signal_variant, NULL);
     }
   g_variant_unref (signal_variant);
@@ -1693,7 +1693,7 @@ _device_manager_signal_on_signal_zigbee_state_changed (
     {
       GDBusConnection *connection = l->data;
       g_dbus_connection_emit_signal (connection,
-        NULL, g_dbus_interface_skeleton_get_object_path (G_DBUS_INTERFACE_SKELETON (skeleton)), "com.jibi.DeviceManager.Signal", "ZigbeeStateChanged",
+        NULL, g_dbus_interface_skeleton_get_object_path (G_DBUS_INTERFACE_SKELETON (skeleton)), "com.jivi.DeviceManager.Signal", "ZigbeeStateChanged",
         signal_variant, NULL);
     }
   g_variant_unref (signal_variant);
@@ -1717,7 +1717,7 @@ _device_manager_signal_on_signal_matter_state_changed (
     {
       GDBusConnection *connection = l->data;
       g_dbus_connection_emit_signal (connection,
-        NULL, g_dbus_interface_skeleton_get_object_path (G_DBUS_INTERFACE_SKELETON (skeleton)), "com.jibi.DeviceManager.Signal", "MatterStateChanged",
+        NULL, g_dbus_interface_skeleton_get_object_path (G_DBUS_INTERFACE_SKELETON (skeleton)), "com.jivi.DeviceManager.Signal", "MatterStateChanged",
         signal_variant, NULL);
     }
   g_variant_unref (signal_variant);
@@ -1790,7 +1790,7 @@ device_manager_signal_skeleton_iface_init (DeviceManagerSignalIface *iface)
   iface->device_state_notify = _device_manager_signal_on_signal_device_state_notify;
   iface->device_state_changed = _device_manager_signal_on_signal_device_state_changed;
   iface->zigbee_permit_join_countdown = _device_manager_signal_on_signal_zigbee_permit_join_countdown;
-  iface->matter_permit_join_countdown = _device_manager_signal_on_signal_matter_permit_join_countdown;
+  iface->matter_pairing_countdown = _device_manager_signal_on_signal_matter_pairing_countdown;
   iface->zigbee_state_changed = _device_manager_signal_on_signal_zigbee_state_changed;
   iface->matter_state_changed = _device_manager_signal_on_signal_matter_state_changed;
 }
@@ -1798,7 +1798,7 @@ device_manager_signal_skeleton_iface_init (DeviceManagerSignalIface *iface)
 /**
  * device_manager_signal_skeleton_new:
  *
- * Creates a skeleton object for the D-Bus interface <link linkend="gdbus-interface-com-jibi-DeviceManager-Signal.top_of_page">com.jibi.DeviceManager.Signal</link>.
+ * Creates a skeleton object for the D-Bus interface <link linkend="gdbus-interface-com-jivi-DeviceManager-Signal.top_of_page">com.jivi.DeviceManager.Signal</link>.
  *
  * Returns: (transfer full) (type DeviceManagerSignalSkeleton): The skeleton object.
  */

@@ -1,7 +1,7 @@
 <!DOCTYPE node PUBLIC "-//freedesktop//DTD D-Bus Object Introspection 1.0//EN"
                       "http://www.freedesktop.org/standards/dbus/1.0/introspect.dtd">
 <node>
-    <interface name="com.jibi.DeviceManager.Signal">
+    <interface name="com.jivi.DeviceManager.Signal">
         <signal name="DeviceAdded">
             <arg name="deviceInfoJson" type="s"/>
         </signal>
@@ -16,18 +16,20 @@
             <arg name="deviceName" type="s"/>
         </signal>
         <signal name="DeviceStateNotify">
+            <annotation name="comment" value="상태 값 변경이 없어도 디바이스로부터 상태 수신 시 발생"/>
             <arg name="deviceId" type="s"/>
             <arg name="deviceStateJson" type="s"/>
         </signal>
         <signal name="DeviceStateChanged">
+            <annotation name="comment" value="상태 값 변경이 있을 때만 발생"/>
             <arg name="deviceId" type="s"/>
             <arg name="deviceStateJson" type="s"/>
         </signal>
         <signal name="ZigbeePermitJoinCountdown">
             <arg name="permitJoinCountdownSec" type="i"/>
         </signal>
-        <signal name="MatterPermitJoinCountdown">
-            <arg name="permitJoinCountdownSec" type="i"/>
+        <signal name="MatterPairingCountdown">
+            <arg name="pairingCountdownSec" type="i"/>
         </signal>
         <signal name="ZigbeeStateChanged">
             <arg name="state" type="b"/>

@@ -15,7 +15,7 @@ public:
     explicit DBusReceiver(GDBusConnection* connection, DeviceManager* deviceManager);
     ~DBusReceiver();
 
-    bool init();
+    bool Init();
     void stop();
 
 private:
@@ -61,12 +61,12 @@ private:
                                                             GDBusMethodInvocation* invocation,
                                                             gpointer user_data);
 
-    static gboolean handle_request_matter_permit_join(DeviceManagerMethod* object,
+    static gboolean handle_request_matter_pairing(DeviceManagerMethod* object,
                                                       GDBusMethodInvocation* invocation,
-                                                      gint time,
+                                                      const gchar* setupPayload,
                                                       gpointer user_data);
                                                       
-    static gboolean handle_request_matter_permit_join_stop(DeviceManagerMethod* object,
+    static gboolean handle_request_matter_pairing_stop(DeviceManagerMethod* object,
                                                             GDBusMethodInvocation* invocation,
                                                             gpointer user_data);
 };

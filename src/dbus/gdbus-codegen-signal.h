@@ -15,7 +15,7 @@ G_BEGIN_DECLS
 
 
 /* ------------------------------------------------------------------------ */
-/* Declarations for com.jibi.DeviceManager.Signal */
+/* Declarations for com.jivi.DeviceManager.Signal */
 
 #define TYPE_DEVICE_MANAGER_SIGNAL (device_manager_signal_get_type ())
 #define DEVICE_MANAGER_SIGNAL(o) (G_TYPE_CHECK_INSTANCE_CAST ((o), TYPE_DEVICE_MANAGER_SIGNAL, DeviceManagerSignal))
@@ -57,9 +57,9 @@ struct _DeviceManagerSignalIface
     const gchar *arg_deviceId,
     const gchar *arg_deviceStateJson);
 
-  void (*matter_permit_join_countdown) (
+  void (*matter_pairing_countdown) (
     DeviceManagerSignal *object,
-    gint arg_permitJoinCountdownSec);
+    gint arg_pairingCountdownSec);
 
   void (*matter_state_changed) (
     DeviceManagerSignal *object,
@@ -113,9 +113,9 @@ void device_manager_signal_emit_zigbee_permit_join_countdown (
     DeviceManagerSignal *object,
     gint arg_permitJoinCountdownSec);
 
-void device_manager_signal_emit_matter_permit_join_countdown (
+void device_manager_signal_emit_matter_pairing_countdown (
     DeviceManagerSignal *object,
-    gint arg_permitJoinCountdownSec);
+    gint arg_pairingCountdownSec);
 
 void device_manager_signal_emit_zigbee_state_changed (
     DeviceManagerSignal *object,

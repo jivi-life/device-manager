@@ -35,12 +35,12 @@ done
 # codegen 파일 처리 
 gdbus-codegen \
     --generate-c-code gdbus-codegen-method \
-    --interface-prefix com.jibi. \
+    --interface-prefix com.jivi. \
     --output-directory $SCRIPT_DIR/.. \
     $SCRIPT_DIR/DeviceManager_DBus_Method.xml
 gdbus-codegen \
     --generate-c-code gdbus-codegen-signal \
-    --interface-prefix com.jibi. \
+    --interface-prefix com.jivi. \
     --output-directory $SCRIPT_DIR/.. \
     $SCRIPT_DIR/DeviceManager_DBus_Signal.xml
 
@@ -48,11 +48,11 @@ gdbus-codegen \
 # gdbus rst 생성
 gdbus-codegen \
     --generate-rst "$SCRIPT_DIR/rst-method" \
-    --interface-prefix com.jibi. \
+    --interface-prefix com.jivi. \
     "$SCRIPT_DIR/DeviceManager_DBus_Method.xml"
 gdbus-codegen \
     --generate-rst "$SCRIPT_DIR/rst-signal" \
-    --interface-prefix com.jibi. \
+    --interface-prefix com.jivi. \
     "$SCRIPT_DIR/DeviceManager_DBus_Signal.xml"
 
 echo "gdbus inferfase code 생성 완료"

@@ -2,19 +2,23 @@ import("//build_overrides/chip.gni")
 
 config("config") {
   include_dirs = [
-    "${chip_root}/examples/common",
+    # "${chip_root}/examples/common",
     "${chip_root}/zzz_generated/app-common/app-common",
     "${chip_root}/src/lib",
   ]
 
   defines = [ "CONFIG_USE_LOCAL_STORAGE" ]
 
-  cflags = [ "-Wconversion" ]
+  cflags = [ "-Wconversion"]
+}
+
+config("FOR_TEST") {
+  cflags = [
+    "-Wno-deprecated-declarations",  # GCC/Clang
+  ]
 }
 
 executable("devicemanager") {
-  cflags_cc = [ "-std=c++20" ]
-
   sources = [
     "src/util/log.cpp",
     "src/main.cpp",
@@ -22,13 +26,18 @@ executable("devicemanager") {
     "src/dbus/DBusSender.cpp",
     "src/dbus/DBusReceiver.cpp",
     "src/mqtt/MqttAdapter.cpp",
-    "src/controller/database/MatterStorage.cpp",
+    "src/controller/BaseController.cpp",
     "src/controller/ZigbeeController.cpp",
     "src/controller/MatterController.cpp",
     "src/controller/device/ZigbeeDevice.cpp",
     "src/controller/device/ZigbeeExposesHandler.cpp",
     "src/controller/database/Database.cpp",
     "src/controller/database/DeviceDAO.cpp",
+    "src/controller/database/MatterStorage.cpp",
+    "src/matter/MatterBDXTransferServer.cpp",
+    "src/matter/MatterSetupPayloadParser.cpp",
+    "src/matter/MatterPairing.cpp",
+    "src/matter/common/MatterCommand.cpp",
   ]
 
   include_dirs = [
@@ -52,17 +61,19 @@ executable("devicemanager") {
 }
 
 static_library("chiplib") {
+  public_configs = [ ":config", ":FOR_TEST" ]
+
   public_deps = [
-    # "${chip_root}/src/app/icd/client:handler",
+    "${chip_root}/src/app/icd/client:handler",
     # "${chip_root}/src/app/icd/client:manager",
     # "${chip_root}/src/app/server",
-    # "${chip_root}/src/controller/data_model",
+    "${chip_root}/src/controller/data_model",
     # "${chip_root}/src/credentials:file_attestation_trust_store",
     # "${chip_root}/src/credentials:test_dac_revocation_delegate",
-    # "${chip_root}/src/lib",
-    # "${chip_root}/src/lib/core:types",
+    "${chip_root}/src/lib",
+    "${chip_root}/src/lib/core:types",
     # "${chip_root}/src/lib/support/jsontlv",
-    # "${chip_root}/src/platform",
+    "${chip_root}/src/platform",
     # "${chip_root}/third_party/inipp",
     # "${chip_root}/third_party/jsoncpp",
     "${chip_root}/src/lib/core",

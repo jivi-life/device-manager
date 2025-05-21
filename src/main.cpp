@@ -30,15 +30,14 @@ int main() {
     }
 
     // D-Bus 객체 등록
-    g_bus_own_name_on_connection(connection, "com.jibi.DeviceManager",
+    g_bus_own_name_on_connection(connection, "com.jivi.DeviceManager",
                                G_BUS_NAME_OWNER_FLAGS_NONE, NULL, NULL, NULL, NULL);
 
     // DBusSender와 DBusReceiver 초기화
-    DBusSender::getInstance().initialize(connection, "/com/jibi/DeviceManager");
+    DBusSender::getInstance().initialize(connection, "/com/jivi/DeviceManager");
     DeviceManager deviceManager;
     DBusReceiver *dbusReceiver = new DBusReceiver(connection, &deviceManager);
-    deviceManager.init();
-    dbusReceiver->init();
+    dbusReceiver->Init();
 
     // 메인 루프 시작
     loop = g_main_loop_new(NULL, FALSE);
@@ -47,7 +46,8 @@ int main() {
     // 정리
     LOG("Shutting down Device Manager...");
     if (dbusReceiver) {
-        g_object_unref(dbusReceiver);
+        delete dbusReceiver;
+        dbusReceiver = nullptr;
     }
     if (connection && G_IS_OBJECT(connection)) {
         g_object_unref(connection);

@@ -13,3 +13,10 @@
 # limitations under the License.
 
 import("//build_overrides/chip.gni")
+
+chip_device_project_config_include = "<CHIPProjectAppConfig.h>"
+chip_project_config_include = "<CHIPProjectAppConfig.h>"
+chip_system_project_config_include = "<SystemProjectConfig.h>"
+
+chip_project_config_include_dirs = [ "//src/matter/" ]
+chip_project_config_include_dirs += [ "${chip_root}/config/standalone" ]

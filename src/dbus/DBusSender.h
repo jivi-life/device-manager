@@ -17,7 +17,7 @@ public:
     void EmitDeviceStateNotify(const std::string& deviceId, const std::string& deviceStateJson);
     void EmitDeviceStateChanged(const std::string& deviceId, const std::string& deviceStateJson);
     void EmitZigbeePermitJoinCountdown(const int32_t& permitJoinCountdownSec);
-    void EmitMatterPermitJoinCountdown(const int32_t& permitJoinCountdownSec);
+    void EmitMatterPairingCountdown(const int32_t& pairingCountdownSec);
     void EmitZigbeeStateChanged(const bool& state);
     void EmitMatterStateChanged(const bool& state);
 
