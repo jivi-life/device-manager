@@ -2,7 +2,7 @@
 #include "util/log.h"
 
 Database::Database() : _database(nullptr) {
-    initialize("jibi.db3");
+    initialize("devicemanager.db");
 }
 
 Database::~Database() {
