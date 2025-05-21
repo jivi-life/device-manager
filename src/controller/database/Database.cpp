@@ -12,13 +12,6 @@ Database::~Database() {
     }
 }
 
-Database::~Database() {
-    if (_database) {
-        sqlite3_close(_database);
-        _database = nullptr;
-    }
-}
-
 Database& Database::getInstance() {
     static Database instance;
     return instance;
