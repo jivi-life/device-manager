@@ -1,0 +1,56 @@
+---
+description: 
+globs: 
+alwaysApply: false
+---
+# Development Guidelines
+
+## Project Organization
+
+- Source code should be placed in appropriate directories under `src/`
+- Third-party dependencies must be added to `third_party/`
+- Documentation should be maintained in `docs/`
+- Build configuration changes should be made in GN files
+
+## Build System Usage
+
+1. Configure build arguments in [args.gni](mdc:args.gni)
+2. Add new targets to [BUILD.gn](mdc:BUILD.gn)
+3. Run GN to generate build files
+4. Use Ninja to build the project
+
+## Documentation
+
+- Keep [README.md](mdc:README.md) up to date
+- Document new features in `docs/`
+- Include build instructions for new components
+
+## Version Control
+
+- Follow `.gitignore` rules
+- Update `.gitmodules` for new submodules
+- Keep third-party dependencies in `third_party/`
+
+## Code Style Guidelines
+
+### File Naming Conventions
+- Class files: Upper CamelCase (예: `DeviceManager.cpp`)
+- Namespace/Enum/Constants files: Lower snake case with '_defs' suffix (예: `device_types_defs.h`)
+
+### Naming Conventions
+
+#### Classes and Methods
+- Class names: Upper CamelCase (예: `DeviceManager`)
+- Method names: Upper CamelCase (예: `HandleRequest`)
+
+#### Variables
+- Member variables: Prefix '_' + lower camelCase (예: `_deviceList`)
+- Static variables: Prefix 's_' + lower camelCase (예: `s_instanceCount`)
+- **주의**: '_' + UPPERCASE는 사용 금지 (C++ 예약어와 충돌 가능)
+
+#### Other Identifiers
+- Constants: UPPER_SNAKE_CASE (예: `MAX_DEVICE_COUNT`)
+- DBus Signal/Method names: Upper CamelCase (예: `DeviceAdded`, `GetDeviceList`)
+- Namespace: lower camelCase, preferably single word (예: `device`, `manager`)
+- Enum names: Upper CamelCase (예: `DeviceType`, `ConnectionState`)
+
