@@ -12,7 +12,7 @@ Database::~Database() {
     }
 }
 
-Database& Database::getInstance() {
+Database& Database::GetInstance() {
     static Database instance;
     return instance;
 }

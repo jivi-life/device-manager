@@ -76,7 +76,7 @@ void ZigbeeDevice::update(const json& z2mDeviceJsonData) {
     if((previousInterviewCompleted != _interviewCompleted && _interviewCompleted)
     || (previousInterviewing != _interviewing && !_interviewing)) {
         updateProperties(z2mDeviceJsonData);
-        _dbusSender.EmitDeviceInfoUpdated(getDeviceInfoJson().dump());
+        _dbusSender.EmitDeviceInfoUpdated(GetDeviceInfoJson().dump());
     }
 }
 
@@ -84,7 +84,7 @@ zigbee::device::Type ZigbeeDevice::getType() {
     return _type;
 }
 
-json ZigbeeDevice::getDeviceInfoJson() const {
+json ZigbeeDevice::GetDeviceInfoJson() const {
     json deviceInfoJson;
     deviceInfoJson["protocolType"] = _protocolType;
     deviceInfoJson["deviceId"] = _deviceId;
@@ -95,9 +95,22 @@ json ZigbeeDevice::getDeviceInfoJson() const {
         deviceInfoJson["definition"] = _definition;
     }
     if(_powerSource.has_value()) {
-        deviceInfoJson["powerSource"] = *_powerSource;
+        deviceInfoJson["powerSource"] = _powerSource.value();
     }
     return deviceInfoJson;
+}
+
+Json::Value ZigbeeDevice::GetDeviceStateJson() const {
+    Json::Value deviceStateJson;
+    deviceStateJson["deviceId"] = _deviceId;    
+    // nlohmann::json _state를 jsoncpp Json::Value로 변환
+    Json::Reader reader;
+    Json::Value stateValue;
+    reader.parse(_state.dump(), stateValue);
+    deviceStateJson["deviceState"] = stateValue;
+    deviceStateJson["lastSeen"] = static_cast<Json::UInt64>(_lastSeen);
+    deviceStateJson["linkQuality"] = static_cast<Json::UInt>(_linkQuality);
+    return deviceStateJson;
 }
 
 void ZigbeeDevice::setNetworkAddress(uint16_t networkAddress) {
@@ -128,7 +141,7 @@ void ZigbeeDevice::setInterviewing(bool interviewing) {
     }
 }
 
-dbus::ResultCode ZigbeeDevice::requestSet(const std::string& requestJson) {
+dbus::ResultCode ZigbeeDevice::RequestSet(const std::string& requestJson) {
     dbus::ResultCode result = dbus::ResultCode::SUCCESS;
     try{
         json request = json::parse(requestJson);
@@ -187,7 +200,7 @@ void ZigbeeDevice::updateState(const std::string& stateJsonString) {
 
     // 변경된 상태가 있으면 DBus 시그널 발생
     if(!updatedStates.empty()) {
-        DBusSender::getInstance().EmitDeviceStateChanged(_friendlyName, updatedStates.dump());
+        DBusSignalEmitter::GetInstance().EmitDeviceStateChanged(_friendlyName, updatedStates.dump());
     }
     _linkQuality = jsonHasValue(_state, "linkquality") ? _state["linkquality"].get<uint8_t>() : 0;
     _lastSeen = static_cast<uint32_t>(std::time(nullptr));

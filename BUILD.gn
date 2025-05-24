@@ -23,8 +23,8 @@ executable("devicemanager") {
     "src/util/log.cpp",
     "src/main.cpp",
     "src/DeviceManager.cpp",
-    "src/dbus/DBusSender.cpp",
-    "src/dbus/DBusReceiver.cpp",
+    "src/dbus/DBusSignalEmitter.cpp",
+    "src/dbus/DBusMethodHandler.cpp",
     "src/mqtt/MqttAdapter.cpp",
     "src/controller/BaseController.cpp",
     "src/controller/ZigbeeController.cpp",
@@ -51,6 +51,7 @@ executable("devicemanager") {
   deps = [
     "//build/third_party/gdbus",
     ":chiplib",
+    "${chip_root}/third_party/jsoncpp",
   ]
 
   libs = [

@@ -1,7 +1,7 @@
 #include "controller/database/DeviceDAO.h"
 
 void DeviceDAO::insertOrUpdateDeviceIdName(const std::string& deviceId, const std::string& deviceName) {
-    sqlite3* db = Database::getInstance().getConnection();
+    sqlite3* db = Database::GetInstance().getConnection();
     if (!db) {
         ERROR("Database connection is not available");
         return;
@@ -31,7 +31,7 @@ void DeviceDAO::insertOrUpdateDeviceIdName(const std::string& deviceId, const st
 
 std::map<std::string, std::string> DeviceDAO::readAllDevicesIdName() {
     std::map<std::string, std::string> devices;
-    sqlite3* db = Database::getInstance().getConnection();
+    sqlite3* db = Database::GetInstance().getConnection();
     if (!db) {
         ERROR("Database connection is not available");
         return devices;
@@ -58,7 +58,7 @@ std::map<std::string, std::string> DeviceDAO::readAllDevicesIdName() {
 }
 
 void DeviceDAO::deleteDevice(const std::string& deviceId) {
-    sqlite3* db = Database::getInstance().getConnection();
+    sqlite3* db = Database::GetInstance().getConnection();
     if (!db) {
         ERROR("Database connection is not available");
         return;

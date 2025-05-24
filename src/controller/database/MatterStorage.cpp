@@ -4,7 +4,7 @@ MatterStorage::MatterStorage() {
 }
 
 CHIP_ERROR MatterStorage::Init() {
-    if (!Database::getInstance().getConnection()) {
+    if (!Database::GetInstance().getConnection()) {
         ERROR("Database connection is not available");
         return CHIP_ERROR_INTERNAL;
     }
@@ -22,7 +22,7 @@ CHIP_ERROR MatterStorage::SyncSetKeyValueImpl(const char* key, const void* value
         return CHIP_ERROR_INVALID_ARGUMENT;
     }
 
-    sqlite3* db = Database::getInstance().getConnection();
+    sqlite3* db = Database::GetInstance().getConnection();
     if (!db) {
         ERROR("Database connection is not available");
         return CHIP_ERROR_INTERNAL;
@@ -63,7 +63,7 @@ CHIP_ERROR MatterStorage::SyncGetKeyValue(const char* key, void* buffer, uint16_
         return CHIP_ERROR_INVALID_ARGUMENT;
     }
 
-    sqlite3* db = Database::getInstance().getConnection();
+    sqlite3* db = Database::GetInstance().getConnection();
     if (!db) {
         ERROR("Database connection is not available");
         return CHIP_ERROR_INTERNAL;
@@ -108,7 +108,7 @@ CHIP_ERROR MatterStorage::SyncDeleteKeyValue(const char* key) {
         return CHIP_ERROR_INVALID_ARGUMENT;
     }
 
-    sqlite3* db = Database::getInstance().getConnection();
+    sqlite3* db = Database::GetInstance().getConnection();
     if (!db) {
         ERROR("Database connection is not available");
         return CHIP_ERROR_INTERNAL;
@@ -139,7 +139,7 @@ CHIP_ERROR MatterStorage::SyncDeleteKeyValue(const char* key) {
 bool MatterStorage::SyncDoesKeyExist(const char* key) {
     if (!key) return false;
 
-    sqlite3* db = Database::getInstance().getConnection();
+    sqlite3* db = Database::GetInstance().getConnection();
     if (!db) {
         ERROR("Database connection is not available");
         return false;

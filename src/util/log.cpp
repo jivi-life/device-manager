@@ -4,7 +4,7 @@
 
 namespace util {
 
-Log& Log::getInstance() {
+Log& Log::GetInstance() {
     static Log instance;
     return instance;
 }

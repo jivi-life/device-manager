@@ -11,9 +11,10 @@
 #include "controller/device/zigbee_defs.h"
 #include "controller/device/ZigbeeExposesHandler.h"
 #include "mqtt/MqttAdapter.h"
-#include "dbus/DBusSender.h"
+#include "dbus/DBusSignalEmitter.h"
 #include "util/json.h"
 #include "util/log.h"
+#include <json/json.h>
 
 class ZigbeeDevice : public Device {
 public:
@@ -31,13 +32,14 @@ public:
 
     // getter
     zigbee::device::Type getType();
-    json getDeviceInfoJson() const override;
+    json GetDeviceInfoJson() const override;
+    Json::Value GetDeviceStateJson() const override;
 
-    dbus::ResultCode requestSet(const std::string& requestJson) override;
+    dbus::ResultCode RequestSet(const std::string& requestJson) override;
     void requestGetAllState();
 private:
-    MqttAdapter& _mqttAdapter = MqttAdapter::getInstance();
-    DBusSender& _dbusSender = DBusSender::getInstance();
+    MqttAdapter& _mqttAdapter = MqttAdapter::GetInstance();
+    DBusSignalEmitter& _dbusSender = DBusSignalEmitter::GetInstance();
 
     zigbee::device::Type _type; // 장치 유형
     std::string _friendlyName; // 장치 이름 = _deviceId

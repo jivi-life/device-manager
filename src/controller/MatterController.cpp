@@ -89,5 +89,5 @@ void MatterController::SetDevice(const std::string& deviceId, const std::string&
 
 void MatterController::RemoveDevice(const std::string& deviceId, const bool& forceRemove, const bool& block) {
     // TODO
-    TEST("removeDevice: %s", deviceId.c_str());
+    TEST("RemoveDevice: %s", deviceId.c_str());
 }

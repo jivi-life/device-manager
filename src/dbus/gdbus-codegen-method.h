@@ -39,6 +39,11 @@ struct _DeviceManagerMethodIface
     GDBusMethodInvocation *invocation,
     const gchar *arg_deviceIdOrName);
 
+  gboolean (*handle_get_device_state) (
+    DeviceManagerMethod *object,
+    GDBusMethodInvocation *invocation,
+    const gchar *arg_deviceIdOrName);
+
   gboolean (*handle_request_device_remove) (
     DeviceManagerMethod *object,
     GDBusMethodInvocation *invocation,
@@ -94,6 +99,11 @@ void device_manager_method_complete_get_device_info (
     DeviceManagerMethod *object,
     GDBusMethodInvocation *invocation,
     const gchar *deviceInfoJson);
+
+void device_manager_method_complete_get_device_state (
+    DeviceManagerMethod *object,
+    GDBusMethodInvocation *invocation,
+    const gchar *deviceStateJson);
 
 void device_manager_method_complete_request_set_device (
     DeviceManagerMethod *object,
@@ -168,6 +178,26 @@ gboolean device_manager_method_call_get_device_info_sync (
     DeviceManagerMethod *proxy,
     const gchar *arg_deviceIdOrName,
     gchar **out_deviceInfoJson,
+    GCancellable *cancellable,
+    GError **error);
+
+void device_manager_method_call_get_device_state (
+    DeviceManagerMethod *proxy,
+    const gchar *arg_deviceIdOrName,
+    GCancellable *cancellable,
+    GAsyncReadyCallback callback,
+    gpointer user_data);
+
+gboolean device_manager_method_call_get_device_state_finish (
+    DeviceManagerMethod *proxy,
+    gchar **out_deviceStateJson,
+    GAsyncResult *res,
+    GError **error);
+
+gboolean device_manager_method_call_get_device_state_sync (
+    DeviceManagerMethod *proxy,
+    const gchar *arg_deviceIdOrName,
+    gchar **out_deviceStateJson,
     GCancellable *cancellable,
     GError **error);
 

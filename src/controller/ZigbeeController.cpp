@@ -57,7 +57,7 @@ const std::map<std::string, std::unique_ptr<ZigbeeDevice>>& ZigbeeController::ge
     return _devicesMap;
 }
 
-ZigbeeDevice* ZigbeeController::getDevice(const std::string& deviceId) {
+ZigbeeDevice* ZigbeeController::GetDevice(const std::string& deviceId) {
     if(_devicesMap.find(deviceId) != _devicesMap.end()) {
         return _devicesMap.at(deviceId).get();
     }
@@ -167,9 +167,9 @@ void ZigbeeController::MqttOnDevices(const std::string& topic, const std::string
 
 void ZigbeeController::AddNewDevice(const json& deviceJson) {
     std::unique_ptr<ZigbeeDevice> newDevice = std::make_unique<ZigbeeDevice>(deviceJson);
-    std::string deviceId = newDevice->getDeviceId();
+    std::string deviceId = newDevice->GetDeviceId();
     zigbee::device::Type deviceType = newDevice->getType();
-    json deviceInfoJson = newDevice->getDeviceInfoJson();
+    json deviceInfoJson = newDevice->GetDeviceInfoJson();
     _devicesMap[deviceId] = std::move(newDevice);
     if(deviceType != zigbee::device::Type::COORDINATOR && deviceType != zigbee::device::Type::GROUP) {
         // Device 상태 수신 MQTT 콜백 등록
@@ -192,9 +192,9 @@ void ZigbeeController::UpdateDevice(const json& deviceJson) {
 }
 
 void ZigbeeController::SetDevice(const std::string& deviceId, const std::string& setCommandJson) {
-    ZigbeeDevice* device = getDevice(deviceId);
+    ZigbeeDevice* device = GetDevice(deviceId);
     if(device != nullptr) {
-        device->requestSet(setCommandJson);
+        device->RequestSet(setCommandJson);
     }
 }
 
@@ -226,7 +226,7 @@ void ZigbeeController::mqttOnPermitJoin(const std::string& topic, const std::str
 void ZigbeeController::mqttOnDeviceState(const std::string& topic, const std::string& message) {
     LOG("Device State: %s", message.c_str());
     std::string deviceId = topic.substr(topic.find_last_of('/') + 1);
-    ZigbeeDevice* device = getDevice(deviceId);
+    ZigbeeDevice* device = GetDevice(deviceId);
     if(device != nullptr) {
         device->updateState(message);
         _dbusSender.EmitDeviceStateNotify(deviceId, message);

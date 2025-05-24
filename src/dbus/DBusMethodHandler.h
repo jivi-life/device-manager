@@ -7,16 +7,17 @@
 #include <iostream>
 #include "util/log.h"
 #include "util/json.h"
+#include "json/json.h"
 #include "dbus/dbus_defs.h"
 #include "DeviceManager.h"
-class DBusReceiver
+class DBusMethodHandler
 {
 public:
-    explicit DBusReceiver(GDBusConnection* connection, DeviceManager* deviceManager);
-    ~DBusReceiver();
+    explicit DBusMethodHandler(GDBusConnection* connection, DeviceManager* deviceManager);
+    ~DBusMethodHandler();
 
-    bool Init();
-    void stop();
+    bool Initialize();
+    void Stop();
 
 private:
     GDBusConnection* _connection;
@@ -29,6 +30,11 @@ private:
                                                    gpointer user_data);
 
     static gboolean handle_get_device_info(DeviceManagerMethod* object,
+                                           GDBusMethodInvocation* invocation,
+                                           const gchar* deviceIdOrName,
+                                           gpointer user_data);
+
+    static gboolean handle_get_device_state(DeviceManagerMethod* object,
                                            GDBusMethodInvocation* invocation,
                                            const gchar* deviceIdOrName,
                                            gpointer user_data);

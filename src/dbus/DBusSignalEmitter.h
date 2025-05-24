@@ -5,10 +5,10 @@
 #include <string>
 #include "util/log.h"
 
-class DBusSender {
+class DBusSignalEmitter {
 public:
-    static DBusSender& getInstance();
-    bool initialize(GDBusConnection* connection, const char* object_path);
+    static DBusSignalEmitter& GetInstance();
+    bool Initialize(GDBusConnection* connection, const char* object_path);
     
     void EmitDeviceAdded(const std::string& deviceInfoJson);
     void EmitDeviceInfoUpdated(const std::string& deviceInfoJson);
@@ -22,10 +22,10 @@ public:
     void EmitMatterStateChanged(const bool& state);
 
 private:
-    DBusSender();
-    ~DBusSender();
-    DBusSender(const DBusSender&);
-    DBusSender& operator=(const DBusSender&);
+    DBusSignalEmitter();
+    ~DBusSignalEmitter();
+    DBusSignalEmitter(const DBusSignalEmitter&);
+    DBusSignalEmitter& operator=(const DBusSignalEmitter&);
 
     DeviceManagerSignal* _skeleton;
     bool _initialized;

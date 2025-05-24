@@ -1,5 +1,5 @@
-#include "dbus/DBusReceiver.h"
-#include "dbus/DBusSender.h"
+#include "dbus/DBusMethodHandler.h"
+#include "dbus/DBusSignalEmitter.h"
 #include <atomic>
 #include <csignal>
 #include "util/log.h"
@@ -33,11 +33,11 @@ int main() {
     g_bus_own_name_on_connection(connection, "com.jivi.DeviceManager",
                                G_BUS_NAME_OWNER_FLAGS_NONE, NULL, NULL, NULL, NULL);
 
-    // DBusSender와 DBusReceiver 초기화
-    DBusSender::getInstance().initialize(connection, "/com/jivi/DeviceManager");
+    // DBusSender와 DBusMethodHandler 초기화
+    DBusSignalEmitter::GetInstance().Initialize(connection, "/com/jivi/DeviceManager");
     DeviceManager deviceManager;
-    DBusReceiver *dbusReceiver = new DBusReceiver(connection, &deviceManager);
-    dbusReceiver->Init();
+    DBusMethodHandler *dbusReceiver = new DBusMethodHandler(connection, &deviceManager);
+    dbusReceiver->Initialize();
 
     // 메인 루프 시작
     loop = g_main_loop_new(NULL, FALSE);

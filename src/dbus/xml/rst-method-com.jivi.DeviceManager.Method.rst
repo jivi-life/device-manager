@@ -54,6 +54,25 @@ deviceIdOrName
 
 
 
+com.jivi.DeviceManager.Method.GetDeviceState
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+::
+
+    GetDeviceState (
+      IN deviceIdOrName s,
+      OUT deviceStateJson s
+    )
+
+
+
+
+
+deviceIdOrName
+  
+
+
+
 com.jivi.DeviceManager.Method.RequestSetDevice
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 

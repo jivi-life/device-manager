@@ -20,7 +20,7 @@ public:
     using MqttCallback = std::function<void(const std::string& topic, const std::string& message)>;
 
     // 싱글톤 인스턴스 접근 메서드
-    static MqttAdapter& getInstance() {
+    static MqttAdapter& GetInstance() {
         static MqttAdapter instance("tcp://localhost:1883", "DeviceManager");
         return instance;
     }

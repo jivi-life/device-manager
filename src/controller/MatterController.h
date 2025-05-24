@@ -3,7 +3,7 @@
 
 #include <map>
 #include <variant>
-#include "dbus/DBusSender.h"
+#include "dbus/DBusSignalEmitter.h"
 #include "dbus/dbus_defs.h"
 #include "controller/BaseController.h"
 #include "util/log.h"
