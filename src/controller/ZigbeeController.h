@@ -8,7 +8,7 @@
 #include "util/json.h"
 #include "controller/device/ZigbeeDevice.h"
 #include "mqtt/MqttAdapter.h"
-#include "dbus/DBusSender.h"
+#include "dbus/DBusSignalEmitter.h"
 #include "dbus/dbus_defs.h"
 #include "controller/BaseController.h"
 
@@ -21,14 +21,14 @@ public:
     ZigbeeController& operator=(const ZigbeeController&) = delete;
 
     const std::map<std::string, std::unique_ptr<ZigbeeDevice>>& getDevicesMap() const;
-    ZigbeeDevice* getDevice(const std::string& deviceId);
+    ZigbeeDevice* GetDevice(const std::string& deviceId);
 
 protected:
     void HandleTask(const dbus::ControllerTask& task) override;
 
 private:
-    MqttAdapter& _mqttAdapter = MqttAdapter::getInstance();
-    DBusSender& _dbusSender = DBusSender::getInstance();
+    MqttAdapter& _mqttAdapter = MqttAdapter::GetInstance();
+    DBusSignalEmitter& _dbusSender = DBusSignalEmitter::GetInstance();
     // Zigbee Device 목록
     std::map<std::string, std::unique_ptr<ZigbeeDevice>> _devicesMap; // key: _deviceId(=Z2M의 friendly_name), value: ZigbeeDevice
 

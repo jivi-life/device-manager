@@ -10,8 +10,8 @@
 `src/dbus/` 경로에 `gdbus-codegen-method.c`, `gdbus-codegen-method.h`, `gdbus-codegen-signal.h`, `gdbus-codegen-signal.c` 파일이 생성됨
 
 ### 4. 추가한 Method, signal 을 작성
-`src/dbus/DBusReceiver.h`, `src/dbus/DBusSender.h`  
-`dbus/DBusReceiver.cpp`, `dbus/DBusSender.cpp`  
+`src/dbus/DBusMethodHandler.h`, `src/dbus/DBusSignalEmitter.h`  
+`dbus/DBusMethodHandler.cpp`, `dbus/DBusSignalEmitter.cpp`  
 파일에 1번에서 추가 생성한 Signal, Method 를 구현
 
 #### 참고.

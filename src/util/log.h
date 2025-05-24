@@ -9,17 +9,17 @@
 #include <filesystem>
 #include <vector>
 
-#define LOG(format, ...) util::Log::getInstance().printLog(__FILE__, __FUNCTION__, __LINE__, format, ##__VA_ARGS__)
-#define WARN(format, ...) util::Log::getInstance().printLog(__FILE__, __FUNCTION__, __LINE__, "\033[33m" format "\033[0m", ##__VA_ARGS__)
-#define ERROR(format, ...) util::Log::getInstance().printLog(__FILE__, __FUNCTION__, __LINE__, "\033[31m" format "\033[0m", ##__VA_ARGS__)
+#define LOG(format, ...) util::Log::GetInstance().printLog(__FILE__, __FUNCTION__, __LINE__, format, ##__VA_ARGS__)
+#define WARN(format, ...) util::Log::GetInstance().printLog(__FILE__, __FUNCTION__, __LINE__, "\033[33m" format "\033[0m", ##__VA_ARGS__)
+#define ERROR(format, ...) util::Log::GetInstance().printLog(__FILE__, __FUNCTION__, __LINE__, "\033[31m" format "\033[0m", ##__VA_ARGS__)
 
 // FOR TEST
-#define TEST(format, ...) util::Log::getInstance().printLog(__FILE__, __FUNCTION__, __LINE__, "\033[32m" format "\033[0m", ##__VA_ARGS__)
+#define TEST(format, ...) util::Log::GetInstance().printLog(__FILE__, __FUNCTION__, __LINE__, "\033[32m" format "\033[0m", ##__VA_ARGS__)
 
 namespace util {
     class Log {
     public:
-        static Log& getInstance();
+        static Log& GetInstance();
         
         template<typename... Args>
         void printLog(const char* file, const char* function, int line, const char* format, Args... args)

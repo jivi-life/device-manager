@@ -319,13 +319,27 @@ static const GDBusArgInfo * const _device_manager_signal_signal_info_device_stat
   NULL
 };
 
+static const GDBusAnnotationInfo _device_manager_signal_signal_device_state_notify_annotation_info_0 =
+{
+  -1,
+  (gchar *) "comment",
+  (gchar *) "상태 값 변경이 없어도 디바이스로부터 상태 정보 수신 시 발생",
+  NULL
+};
+
+static const GDBusAnnotationInfo * const _device_manager_signal_signal_device_state_notify_annotation_info_pointers[] =
+{
+  &_device_manager_signal_signal_device_state_notify_annotation_info_0,
+  NULL
+};
+
 static const _ExtendedGDBusSignalInfo _device_manager_signal_signal_info_device_state_notify =
 {
   {
     -1,
     (gchar *) "DeviceStateNotify",
     (GDBusArgInfo **) &_device_manager_signal_signal_info_device_state_notify_ARG_pointers,
-    NULL
+    (GDBusAnnotationInfo **) &_device_manager_signal_signal_device_state_notify_annotation_info_pointers
   },
   "device-state-notify"
 };
@@ -359,13 +373,27 @@ static const GDBusArgInfo * const _device_manager_signal_signal_info_device_stat
   NULL
 };
 
+static const GDBusAnnotationInfo _device_manager_signal_signal_device_state_changed_annotation_info_0 =
+{
+  -1,
+  (gchar *) "comment",
+  (gchar *) "상태 값 변경이 있을 때만 발생",
+  NULL
+};
+
+static const GDBusAnnotationInfo * const _device_manager_signal_signal_device_state_changed_annotation_info_pointers[] =
+{
+  &_device_manager_signal_signal_device_state_changed_annotation_info_0,
+  NULL
+};
+
 static const _ExtendedGDBusSignalInfo _device_manager_signal_signal_info_device_state_changed =
 {
   {
     -1,
     (gchar *) "DeviceStateChanged",
     (GDBusArgInfo **) &_device_manager_signal_signal_info_device_state_changed_ARG_pointers,
-    NULL
+    (GDBusAnnotationInfo **) &_device_manager_signal_signal_device_state_changed_annotation_info_pointers
   },
   "device-state-changed"
 };

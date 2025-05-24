@@ -271,6 +271,67 @@ static const _ExtendedGDBusMethodInfo _device_manager_method_method_info_get_dev
   FALSE
 };
 
+static const _ExtendedGDBusArgInfo _device_manager_method_method_info_get_device_state_IN_ARG_deviceIdOrName =
+{
+  {
+    -1,
+    (gchar *) "deviceIdOrName",
+    (gchar *) "s",
+    NULL
+  },
+  FALSE
+};
+
+static const GDBusArgInfo * const _device_manager_method_method_info_get_device_state_IN_ARG_pointers[] =
+{
+  &_device_manager_method_method_info_get_device_state_IN_ARG_deviceIdOrName.parent_struct,
+  NULL
+};
+
+static const _ExtendedGDBusArgInfo _device_manager_method_method_info_get_device_state_OUT_ARG_deviceStateJson =
+{
+  {
+    -1,
+    (gchar *) "deviceStateJson",
+    (gchar *) "s",
+    NULL
+  },
+  FALSE
+};
+
+static const GDBusArgInfo * const _device_manager_method_method_info_get_device_state_OUT_ARG_pointers[] =
+{
+  &_device_manager_method_method_info_get_device_state_OUT_ARG_deviceStateJson.parent_struct,
+  NULL
+};
+
+static const GDBusAnnotationInfo _device_manager_method_method_get_device_state_annotation_info_0 =
+{
+  -1,
+  (gchar *) "comment",
+  (gchar *) "디바이스 상태 가져오기",
+  NULL
+};
+
+static const GDBusAnnotationInfo * const _device_manager_method_method_get_device_state_annotation_info_pointers[] =
+{
+  &_device_manager_method_method_get_device_state_annotation_info_0,
+  NULL
+};
+
+static const _ExtendedGDBusMethodInfo _device_manager_method_method_info_get_device_state =
+{
+  {
+    -1,
+    (gchar *) "GetDeviceState",
+    (GDBusArgInfo **) &_device_manager_method_method_info_get_device_state_IN_ARG_pointers,
+    (GDBusArgInfo **) &_device_manager_method_method_info_get_device_state_OUT_ARG_pointers,
+    (GDBusAnnotationInfo **) &_device_manager_method_method_get_device_state_annotation_info_pointers
+  },
+  "handle-get-device-state",
+  FALSE
+};
+
 static const _ExtendedGDBusArgInfo _device_manager_method_method_info_request_set_device_IN_ARG_deviceIdOrName =
 {
   {
@@ -674,6 +735,7 @@ static const GDBusMethodInfo * const _device_manager_method_method_info_pointers
 {
   &_device_manager_method_method_info_get_device_id_name_list.parent_struct,
   &_device_manager_method_method_info_get_device_info.parent_struct,
+  &_device_manager_method_method_info_get_device_state.parent_struct,
   &_device_manager_method_method_info_request_set_device.parent_struct,
   &_device_manager_method_method_info_request_device_remove.parent_struct,
   &_device_manager_method_method_info_request_set_device_name.parent_struct,
@@ -740,6 +802,7 @@ device_manager_method_override_properties (GObjectClass *klass G_GNUC_UNUSED, gu
  * @parent_iface: The parent interface.
  * @handle_get_device_id_name_list: Handler for the #DeviceManagerMethod::handle-get-device-id-name-list signal.
  * @handle_get_device_info: Handler for the #DeviceManagerMethod::handle-get-device-info signal.
+ * @handle_get_device_state: Handler for the #DeviceManagerMethod::handle-get-device-state signal.
  * @handle_request_device_remove: Handler for the #DeviceManagerMethod::handle-request-device-remove signal.
  * @handle_request_matter_pairing: Handler for the #DeviceManagerMethod::handle-request-matter-pairing signal.
  * @handle_request_matter_pairing_stop: Handler for the #DeviceManagerMethod::handle-request-matter-pairing-stop signal.
@@ -796,6 +859,29 @@ device_manager_method_default_init (DeviceManagerMethodIface *iface)
     G_TYPE_FROM_INTERFACE (iface),
     G_SIGNAL_RUN_LAST,
     G_STRUCT_OFFSET (DeviceManagerMethodIface, handle_get_device_info),
+    g_signal_accumulator_true_handled,
+    NULL,
+    g_cclosure_marshal_generic,
+    G_TYPE_BOOLEAN,
+    2,
+    G_TYPE_DBUS_METHOD_INVOCATION, G_TYPE_STRING);
+
+  /**
+   * DeviceManagerMethod::handle-get-device-state:
+   * @object: A #DeviceManagerMethod.
+   * @invocation: A #GDBusMethodInvocation.
+   * @arg_deviceIdOrName: Argument passed by remote caller.
+   *
+   * Signal emitted when a remote caller is invoking the <link linkend="gdbus-method-com-jivi-DeviceManager-Method.GetDeviceState">GetDeviceState()</link> D-Bus method.
+   *
+   * If a signal handler returns %TRUE, it means the signal handler will handle the invocation (e.g. take a reference to @invocation and eventually call device_manager_method_complete_get_device_state() or e.g. g_dbus_method_invocation_return_error() on it) and no other signal handlers will run. If no signal handler handles the invocation, the %G_DBUS_ERROR_UNKNOWN_METHOD error is returned.
+   *
+   * Returns: %G_DBUS_METHOD_INVOCATION_HANDLED or %TRUE if the invocation was handled, %G_DBUS_METHOD_INVOCATION_UNHANDLED or %FALSE to let other signal handlers run.
+   */
+  g_signal_new ("handle-get-device-state",
+    G_TYPE_FROM_INTERFACE (iface),
+    G_SIGNAL_RUN_LAST,
+    G_STRUCT_OFFSET (DeviceManagerMethodIface, handle_get_device_state),
     g_signal_accumulator_true_handled,
     NULL,
     g_cclosure_marshal_generic,
@@ -1165,6 +1251,110 @@ device_manager_method_call_get_device_info_sync (
   g_variant_get (_ret,
                  "(s)",
                  out_deviceInfoJson);
+  g_variant_unref (_ret);
+_out:
+  return _ret != NULL;
+}
+
+/**
+ * device_manager_method_call_get_device_state:
+ * @proxy: A #DeviceManagerMethodProxy.
+ * @arg_deviceIdOrName: Argument to pass with the method invocation.
+ * @cancellable: (nullable): A #GCancellable or %NULL.
+ * @callback: A #GAsyncReadyCallback to call when the request is satisfied or %NULL.
+ * @user_data: User data to pass to @callback.
+ *
+ * Asynchronously invokes the <link linkend="gdbus-method-com-jivi-DeviceManager-Method.GetDeviceState">GetDeviceState()</link> D-Bus method on @proxy.
+ * When the operation is finished, @callback will be invoked in the thread-default main loop of the thread you are calling this method from (see g_main_context_push_thread_default()).
+ * You can then call device_manager_method_call_get_device_state_finish() to get the result of the operation.
+ *
+ * See device_manager_method_call_get_device_state_sync() for the synchronous, blocking version of this method.
+ */
+void
+device_manager_method_call_get_device_state (
+    DeviceManagerMethod *proxy,
+    const gchar *arg_deviceIdOrName,
+    GCancellable *cancellable,
+    GAsyncReadyCallback callback,
+    gpointer user_data)
+{
+  g_dbus_proxy_call (G_DBUS_PROXY (proxy),
+    "GetDeviceState",
+    g_variant_new ("(s)",
+                   arg_deviceIdOrName),
+    G_DBUS_CALL_FLAGS_NONE,
+    -1,
+    cancellable,
+    callback,
+    user_data);
+}
+
+/**
+ * device_manager_method_call_get_device_state_finish:
+ * @proxy: A #DeviceManagerMethodProxy.
+ * @out_deviceStateJson: (out) (optional): Return location for return parameter or %NULL to ignore.
+ * @res: The #GAsyncResult obtained from the #GAsyncReadyCallback passed to device_manager_method_call_get_device_state().
+ * @error: Return location for error or %NULL.
+ *
+ * Finishes an operation started with device_manager_method_call_get_device_state().
+ *
+ * Returns: (skip): %TRUE if the call succeeded, %FALSE if @error is set.
+ */
+gboolean
+device_manager_method_call_get_device_state_finish (
+    DeviceManagerMethod *proxy,
+    gchar **out_deviceStateJson,
+    GAsyncResult *res,
+    GError **error)
+{
+  GVariant *_ret;
+  _ret = g_dbus_proxy_call_finish (G_DBUS_PROXY (proxy), res, error);
+  if (_ret == NULL)
+    goto _out;
+  g_variant_get (_ret,
+                 "(s)",
+                 out_deviceStateJson);
+  g_variant_unref (_ret);
+_out:
+  return _ret != NULL;
+}
+
+/**
+ * device_manager_method_call_get_device_state_sync:
+ * @proxy: A #DeviceManagerMethodProxy.
+ * @arg_deviceIdOrName: Argument to pass with the method invocation.
+ * @out_deviceStateJson: (out) (optional): Return location for return parameter or %NULL to ignore.
+ * @cancellable: (nullable): A #GCancellable or %NULL.
+ * @error: Return location for error or %NULL.
+ *
+ * Synchronously invokes the <link linkend="gdbus-method-com-jivi-DeviceManager-Method.GetDeviceState">GetDeviceState()</link> D-Bus method on @proxy. The calling thread is blocked until a reply is received.
+ *
+ * See device_manager_method_call_get_device_state() for the asynchronous version of this method.
+ *
+ * Returns: (skip): %TRUE if the call succeeded, %FALSE if @error is set.
+ */
+gboolean
+device_manager_method_call_get_device_state_sync (
+    DeviceManagerMethod *proxy,
+    const gchar *arg_deviceIdOrName,
+    gchar **out_deviceStateJson,
+    GCancellable *cancellable,
+    GError **error)
+{
+  GVariant *_ret;
+  _ret = g_dbus_proxy_call_sync (G_DBUS_PROXY (proxy),
+    "GetDeviceState",
+    g_variant_new ("(s)",
+                   arg_deviceIdOrName),
+    G_DBUS_CALL_FLAGS_NONE,
+    -1,
+    cancellable,
+    error);
+  if (_ret == NULL)
+    goto _out;
+  g_variant_get (_ret,
+                 "(s)",
+                 out_deviceStateJson);
   g_variant_unref (_ret);
 _out:
   return _ret != NULL;
@@ -1950,6 +2140,27 @@ device_manager_method_complete_get_device_info (
   g_dbus_method_invocation_return_value (invocation,
     g_variant_new ("(s)",
                    deviceInfoJson));
+}
+
+/**
+ * device_manager_method_complete_get_device_state:
+ * @object: A #DeviceManagerMethod.
+ * @invocation: (transfer full): A #GDBusMethodInvocation.
+ * @deviceStateJson: Parameter to return.
+ *
+ * Helper function used in service implementations to finish handling invocations of the <link linkend="gdbus-method-com-jivi-DeviceManager-Method.GetDeviceState">GetDeviceState()</link> D-Bus method. If you instead want to finish handling an invocation by returning an error, use g_dbus_method_invocation_return_error() or similar.
+ *
+ * This method will free @invocation, you cannot use it afterwards.
+ */
+void
+device_manager_method_complete_get_device_state (
+    DeviceManagerMethod *object G_GNUC_UNUSED,
+    GDBusMethodInvocation *invocation,
+    const gchar *deviceStateJson)
+{
+  g_dbus_method_invocation_return_value (invocation,
+    g_variant_new ("(s)",
+                   deviceStateJson));
 }
 
 /**

@@ -9,7 +9,7 @@
 
 class Database {
    public:
-        static Database& getInstance();
+        static Database& GetInstance();
         sqlite3* getConnection();
         
     private:
