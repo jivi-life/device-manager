@@ -1,0 +1,122 @@
+# Add directories or file patterns to ignore during indexing (e.g. foo/ or .csv)
+# ./out/
+# ./third_party/paho-mqtt-cpp/
+# ./third_party/connectedhomeip/build/
+# ./third_party/connectedhomeip/out/
+# ./third_party/connectedhomeip/build_overrides/
+# ./third_party/connectedhomeip/config/
+# ./third_party/connectedhomeip/credentials/
+# ./third_party/connectedhomeip/data_model/
+# ./third_party/connectedhomeip/docs/
+# ./third_party/connectedhomeip/examples/
+# ./third_party/connectedhomeip/integrations/
+# ./third_party/connectedhomeip/scripts/
+# # ./third_party/connectedhomeip/src/
+# ./third_party/connectedhomeip/third_party/
+# ./third_party/connectedhomeip/zzz_generated/
+
+# / GN build output /
+out/dev/
+out/dev/obj/
+out/dev/protocol_buffer/
+out/dev/python/
+# / Paho MQTT C++ /
+third_party/paho-mqtt-cpp/
+# / Connected Home IP /
+third_party/connectedhomeip/data_model/
+third_party/connectedhomeip/integrations/
+third_party/connectedhomeip/.devcontainer/
+# third_party/connectedhomeip/build/
+# third_party/connectedhomeip/config/
+third_party/connectedhomeip/.vscode/
+# third_party/connectedhomeip/src/
+third_party/connectedhomeip/src/platform/ASR
+third_party/connectedhomeip/src/platform/Ameba
+third_party/connectedhomeip/src/platform/Beken
+third_party/connectedhomeip/src/platform/Darwin
+third_party/connectedhomeip/src/platform/ESP32
+third_party/connectedhomeip/src/platform/FreeRTOS
+third_party/connectedhomeip/src/platform/Infineon
+# third_party/connectedhomeip/src/platform/Linux
+third_party/connectedhomeip/src/platform/NuttX
+third_party/connectedhomeip/src/platform/OpenThread
+third_party/connectedhomeip/src/platform/Tizen
+third_party/connectedhomeip/src/platform/Zephyr
+third_party/connectedhomeip/src/platform/android
+third_party/connectedhomeip/src/platform/bouffalolab
+third_party/connectedhomeip/src/platform/cc13xx_26xx
+third_party/connectedhomeip/src/platform/cc32xx
+third_party/connectedhomeip/src/platform/fake
+third_party/connectedhomeip/src/platform/logging
+third_party/connectedhomeip/src/platform/mbed
+third_party/connectedhomeip/src/platform/mt793x
+third_party/connectedhomeip/src/platform/nrfconnect
+third_party/connectedhomeip/src/platform/nxp
+third_party/connectedhomeip/src/platform/openiotsdk
+third_party/connectedhomeip/src/platform/qpg
+third_party/connectedhomeip/src/platform/silabs
+third_party/connectedhomeip/src/platform/stm32
+third_party/connectedhomeip/src/platform/telink
+third_party/connectedhomeip/src/platform/tests
+third_party/connectedhomeip/src/platform/webos
+
+third_party/connectedhomeip/third_party/
+third_party/connectedhomeip/.environment/
+third_party/connectedhomeip/.githooks/
+third_party/connectedhomeip/.github/
+# third_party/connectedhomeip/build_overrides/
+third_party/connectedhomeip/zzz_generated/
+third_party/connectedhomeip/docs/
+third_party/connectedhomeip/credentials/
+third_party/connectedhomeip/scripts/
+# / CHIP examples /
+third_party/connectedhomeip/examples/pigweed-app/
+third_party/connectedhomeip/examples/chef/
+third_party/connectedhomeip/examples/bridge-app/
+third_party/connectedhomeip/examples/dishwasher-app/
+third_party/connectedhomeip/examples/common/
+third_party/connectedhomeip/examples/tv-casting-app/
+third_party/connectedhomeip/examples/energy-management-app/
+third_party/connectedhomeip/examples/tv-app/
+third_party/connectedhomeip/examples/platform/
+third_party/connectedhomeip/examples/laundry-washer-app/
+third_party/connectedhomeip/examples/contact-sensor-app/
+third_party/connectedhomeip/examples/light-switch-app/
+third_party/connectedhomeip/examples/minimal-mdns/
+third_party/connectedhomeip/examples/thread-br-app/
+third_party/connectedhomeip/examples/lit-icd-app/
+third_party/connectedhomeip/examples/shell/
+third_party/connectedhomeip/examples/android/
+third_party/connectedhomeip/examples/log-source-app/
+third_party/connectedhomeip/examples/temperature-measurement-app/
+third_party/connectedhomeip/examples/virtual-device-app/
+third_party/connectedhomeip/examples/fabric-bridge-app/
+third_party/connectedhomeip/examples/kotlin-matter-controller/
+third_party/connectedhomeip/examples/window-app/
+third_party/connectedhomeip/examples/all-clusters-app/
+third_party/connectedhomeip/examples/ota-requestor-app/
+third_party/connectedhomeip/examples/fabric-admin/
+third_party/connectedhomeip/examples/rvc-app/
+third_party/connectedhomeip/examples/air-purifier-app/
+third_party/connectedhomeip/examples/terms-and-conditions-app/
+third_party/connectedhomeip/examples/persistent-storage/
+third_party/connectedhomeip/examples/java-matter-controller/
+# third_party/connectedhomeip/examples/chip-tool/
+third_party/connectedhomeip/examples/chip-tool/third_party/
+third_party/connectedhomeip/examples/pump-controller-app/
+third_party/connectedhomeip/examples/ota-provider-app/
+third_party/connectedhomeip/examples/air-quality-sensor-app/
+third_party/connectedhomeip/examples/providers/
+third_party/connectedhomeip/examples/all-clusters-minimal-app/
+third_party/connectedhomeip/examples/lock-app/
+third_party/connectedhomeip/examples/darwin-framework-tool/
+third_party/connectedhomeip/examples/build_overrides/
+third_party/connectedhomeip/examples/pump-app/
+third_party/connectedhomeip/examples/microwave-oven-app/
+third_party/connectedhomeip/examples/lighting-app-data-mode-no-unique-id/
+third_party/connectedhomeip/examples/thermostat/
+third_party/connectedhomeip/examples/lighting-app/
+third_party/connectedhomeip/examples/smoke-co-alarm-app/
+third_party/connectedhomeip/examples/placeholder/
+third_party/connectedhomeip/examples/refrigerator-app/
+third_party/connectedhomeip/examples/network-manager-app/

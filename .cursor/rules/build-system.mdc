@@ -1,0 +1,35 @@
+---
+description: 
+globs: 
+alwaysApply: false
+---
+# Build System Guide
+
+## GN Build Configuration
+
+The build system is configured using GN (Generate Ninja). Key files:
+
+- [.gn](mdc:.gn): Root GN configuration
+- [BUILD.gn](mdc:BUILD.gn): Main build targets
+- [args.gni](mdc:args.gni): Build arguments and variables
+
+## Build Variables
+
+Build variables are defined in [args.gni](mdc:args.gni). These control build configuration options and can be modified for different build types.
+
+## Build Targets
+
+Main build targets are defined in [BUILD.gn](mdc:BUILD.gn). The build system supports:
+
+- Debug builds
+- Release builds
+- Component builds
+- Static builds
+
+## Build Output
+
+Build output is generated in the `out/` directory. Different build configurations will create separate subdirectories.
+
+## Third-Party Dependencies
+
+External dependencies are managed in the `third_party/` directory and integrated through the build system.

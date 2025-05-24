@@ -1,0 +1,29 @@
+---
+description: 
+globs: 
+alwaysApply: false
+---
+# Project Structure Guide
+
+This project uses GN (Generate Ninja) build system. The main configuration files are:
+
+- [BUILD.gn](mdc:BUILD.gn): Main build configuration file
+- [args.gni](mdc:args.gni): Build arguments and variables
+- [.gn](mdc:.gn): GN build system root configuration
+
+## Directory Structure
+
+- `src/`: Main source code directory
+- `build/`: Build system configuration and scripts
+- `third_party/`: Third-party dependencies
+- `docs/`: Project documentation
+- `scripts/`: Utility scripts
+- `out/`: Build output directory
+
+## Build System
+
+The project uses GN to generate Ninja build files. Build configuration is defined in [BUILD.gn](mdc:BUILD.gn) files throughout the project. Build arguments can be modified in [args.gni](mdc:args.gni).
+
+## Documentation
+
+Project documentation is stored in the `docs/` directory. The main project overview can be found in [README.md](mdc:README.md).
