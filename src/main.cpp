@@ -5,6 +5,7 @@
 #include "util/log.h"
 #include "DeviceManager.h"
 #include <gio/gio.h>
+#include <systemd/sd-daemon.h>
 
 GMainLoop *loop = nullptr;
 // FOR TEST : 시그널 핸들러 설정
@@ -38,6 +39,10 @@ int main() {
     DeviceManager deviceManager;
     DBusMethodHandler *dbusReceiver = new DBusMethodHandler(connection, &deviceManager);
     dbusReceiver->Initialize();
+
+    // systemd에 서비스 준비 완료 알림. 이 명령 이후 다른 프로그램이 실행됨.
+    LOG("Device Manager DBus setup completed. Notifying systemd...");
+    sd_notify(0, "READY=1");
 
     // 메인 루프 시작
     loop = g_main_loop_new(NULL, FALSE);

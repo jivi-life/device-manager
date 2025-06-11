@@ -58,6 +58,7 @@ executable("devicemanager") {
     "paho-mqttpp3",
     "paho-mqtt3as",
     "sqlite3",
+    "systemd",
   ]
 }
 
