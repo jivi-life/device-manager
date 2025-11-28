@@ -3,7 +3,7 @@
 
 #include <protocols/bdx/BdxTransferServerDelegate.h>
 #include <lib/core/CHIPError.h>
-#include "util/log.h"
+#include "common/util/log.h"
 
 class MatterBDXTransferServer : public chip::bdx::BDXTransferServerDelegate {
 public:

@@ -6,9 +6,9 @@
 #include <mutex>
 #include <condition_variable>
 #include <queue>
-#include "dbus/dbus_defs.h"
+#include "common/dbus/dbus_defs.h"
 #include "controller/device/DeviceBase.h"
-#include "util/log.h"
+#include "common/util/log.h"
 
 class BaseController {
 public:

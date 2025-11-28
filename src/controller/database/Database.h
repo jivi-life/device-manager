@@ -5,7 +5,7 @@
 #include <vector>
 #include <map>
 #include <sqlite3.h>
-#include "util/log.h"
+#include "common/util/log.h"
 
 class Database {
    public:

@@ -1,5 +1,5 @@
 #include "controller/database/Database.h"
-#include "util/log.h"
+#include "common/util/log.h"
 
 Database::Database() : _database(nullptr) {
     initialize("devicemanager.db");

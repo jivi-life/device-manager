@@ -4,8 +4,8 @@
 #include <vector>
 #include <string>
 #include "dbus/DBusSignalEmitter.h"
-#include "dbus/dbus_defs.h"
-#include "util/log.h"
+#include "common/dbus/dbus_defs.h"
+#include "common/util/log.h"
 #include "util/json.h"
 #include "controller/BaseController.h"
 #include "controller/device/DeviceBase.h"

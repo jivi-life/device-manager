@@ -2,7 +2,7 @@
 #define ZIGBEE_EXPOSES_HANDLER_H
 
 #include "util/json.h"
-#include "util/log.h"
+#include "common/util/log.h"
 
 namespace zigbee {
     namespace expose {

@@ -4,9 +4,9 @@
 #include <map>
 #include <variant>
 #include "dbus/DBusSignalEmitter.h"
-#include "dbus/dbus_defs.h"
+#include "common/dbus/dbus_defs.h"
 #include "controller/BaseController.h"
-#include "util/log.h"
+#include "common/util/log.h"
 #include "controller/database/MatterStorage.h"
 #include "matter/MatterSetupPayloadParser.h"
 #include "matter/common/MatterCommand.h"

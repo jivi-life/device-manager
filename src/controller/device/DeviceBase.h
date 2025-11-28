@@ -8,7 +8,7 @@
 #include <optional>
 #include <chrono>
 #include "util/json.h"
-#include "dbus/dbus_defs.h"
+#include "common/dbus/dbus_defs.h"
 #include <json/json.h>
 
 class Device {

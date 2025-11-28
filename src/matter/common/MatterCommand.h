@@ -7,7 +7,7 @@
 #include <condition_variable>
 #include <map>
 #include <memory>
-#include "util/log.h"
+#include "common/util/log.h"
 #include "controller/database/MatterStorage.h"
 #include <crypto/PersistentStorageOperationalKeystore.h>
 #include <credentials/PersistentStorageOpCertStore.h>

@@ -13,7 +13,7 @@
 #include "mqtt/MqttAdapter.h"
 #include "dbus/DBusSignalEmitter.h"
 #include "util/json.h"
-#include "util/log.h"
+#include "common/util/log.h"
 #include <json/json.h>
 
 class ZigbeeDevice : public Device {

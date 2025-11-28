@@ -1,6 +1,6 @@
 #pragma once
 
-#include "util/log.h"
+#include "common/util/log.h"
 #include "matter/common/MatterCommand.h"
 #include <controller/DevicePairingDelegate.h>
 #include <credentials/attestation_verifier/DeviceAttestationDelegate.h>

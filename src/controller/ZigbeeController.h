@@ -4,12 +4,12 @@
 #include <memory>
 #include <map>
 #include <variant>
-#include "util/log.h"
+#include "common/util/log.h"
 #include "util/json.h"
 #include "controller/device/ZigbeeDevice.h"
 #include "mqtt/MqttAdapter.h"
 #include "dbus/DBusSignalEmitter.h"
-#include "dbus/dbus_defs.h"
+#include "common/dbus/dbus_defs.h"
 #include "controller/BaseController.h"
 
 class ZigbeeController : public BaseController {

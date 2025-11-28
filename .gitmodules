@@ -8,3 +8,6 @@
 [submodule "third_party/jivi-database"]
 	path = third_party/jivi-database
 	url = ssh://git@gitlab.jibi.life:8094/jibi/database.git
+[submodule "src/common"]
+	path = src/common
+	url = git@ssh.jivi-life.com:jibi/shared-core.git

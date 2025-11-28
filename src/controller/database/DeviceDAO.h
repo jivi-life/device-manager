@@ -5,7 +5,7 @@
 
 #include <string>
 #include <map>
-#include "util/log.h"
+#include "common/util/log.h"
 
 class DeviceDAO {
 public:

@@ -5,7 +5,7 @@
 #include <cstring>
 #include "lib/core/CHIPPersistentStorageDelegate.h"
 #include "controller/database/Database.h"
-#include "util/log.h"
+#include "common/util/log.h"
 
 class MatterStorage : public chip::PersistentStorageDelegate {
 public:

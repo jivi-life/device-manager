@@ -1,5 +1,5 @@
 #include "MatterSetupPayloadParser.h"
-#include "util/log.h"
+#include "common/util/log.h"
 
 bool MatterSetupPayloadParser::IsQRCode(const std::string& payload) {
     // QR 코드는 "MT:" 접두사로 시작
