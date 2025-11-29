@@ -50,6 +50,8 @@ void ZigbeeController::HandleTask(const dbus::ControllerTask& task) {
         case dbus::ControllerTaskType::SetDevice:
             SetDevice(std::get<dbus::SetDeviceInput>(task.data).deviceId, std::get<dbus::SetDeviceInput>(task.data).setCommandJson);
             break;
+        default:
+            break;
     }
 }
 
@@ -67,7 +69,7 @@ ZigbeeDevice* ZigbeeController::GetDevice(const std::string& deviceId) {
 dbus::ResultCode ZigbeeController::RemoveDevice(const std::string& deviceId, const bool& forceRemove, const bool& block) {
     // Request  : zigbee2mqtt/bridge/request/device/remove     => payload example) {"id":"거실조명","force":true,"block":false}
     // Response : zigbee2mqtt/bridge/response/device/remove    => payload example) {"data":{"block":false,"force":true,"id":"거실조명"},"status":"ok","transaction":"1234"}
-    json removePayload;
+    Json::Value removePayload;
     removePayload["id"] = deviceId;
     removePayload["force"] = forceRemove;
     removePayload["block"] = block;
@@ -77,7 +79,7 @@ dbus::ResultCode ZigbeeController::RemoveDevice(const std::string& deviceId, con
 
 dbus::ResultCode ZigbeeController::StartPermitJoin(const int32_t& time) {
     LOG("Start Permit Join");
-    json payload;
+    Json::Value payload;
     payload["value"] = true;
     if(time > 0) {
         payload["time"] = time;
@@ -95,7 +97,7 @@ dbus::ResultCode ZigbeeController::StartPermitJoin(const int32_t& time) {
 
 dbus::ResultCode ZigbeeController::StopPermitJoin() {
     LOG("Stop Permit Join");
-    json payload;
+    Json::Value payload;
     payload["value"] = false;
     if(_permitjoinTimerThreadRunning) {
         std::future<std::string> response = _mqttAdapter.publishWithTransactionResponse("zigbee2mqtt/bridge/request/permit_join", payload);
@@ -137,19 +139,27 @@ void ZigbeeController::MqttOnDevices(const std::string& topic, const std::string
     LOG("%s",topic.c_str());
     try {
         // JSON 문자열을 JSON 객체로 파싱
-        json devicesJson = json::parse(message);
+        Json::Value devicesJson;
+        Json::CharReaderBuilder builder;
+        std::string errors;
+        std::istringstream stream(message);
+        if (!Json::parseFromStream(builder, stream, &devicesJson, &errors)) {
+            ERROR("JSON Parse Error: %s", errors.c_str());
+            return;
+        }
+        
         // JSON 배열 반복 처리
-        for (const json& deviceJson : devicesJson) {
+        for (const Json::Value& deviceJson : devicesJson) {
             // 필수 필드 검증
-            if (!deviceJson.contains("friendly_name") || 
-                !deviceJson.contains("ieee_address") || 
-                !deviceJson.contains("type") ||
-                !deviceJson.contains("network_address")) {
+            if (!deviceJson.isMember("friendly_name") || 
+                !deviceJson.isMember("ieee_address") || 
+                !deviceJson.isMember("type") ||
+                !deviceJson.isMember("network_address")) {
                 ERROR("Missing required fields in device data");
                 continue;
             }
 
-            std::string deviceId = deviceJson["friendly_name"].get<std::string>();
+            std::string deviceId = deviceJson["friendly_name"].asString();
             if(_devicesMap.find(deviceId) == _devicesMap.end()) {
                 // 새로운 디바이스 추가
                 AddNewDevice(deviceJson);
@@ -158,18 +168,16 @@ void ZigbeeController::MqttOnDevices(const std::string& topic, const std::string
                 UpdateDevice(deviceJson);
             }
         }
-    } catch (const json::parse_error& e) {
-        ERROR("JSON Parse Error: %s", e.what());
     } catch (const std::exception& e) {
         ERROR("Error: %s", e.what());
     }
 }
 
-void ZigbeeController::AddNewDevice(const json& deviceJson) {
+void ZigbeeController::AddNewDevice(const Json::Value& deviceJson) {
     std::unique_ptr<ZigbeeDevice> newDevice = std::make_unique<ZigbeeDevice>(deviceJson);
     std::string deviceId = newDevice->GetDeviceId();
     zigbee::device::Type deviceType = newDevice->getType();
-    json deviceInfoJson = newDevice->GetDeviceInfoJson();
+    Json::Value deviceInfoJson = newDevice->GetDeviceInfoJson();
     _devicesMap[deviceId] = std::move(newDevice);
     if(deviceType != zigbee::device::Type::COORDINATOR && deviceType != zigbee::device::Type::GROUP) {
         // Device 상태 수신 MQTT 콜백 등록
@@ -180,13 +188,15 @@ void ZigbeeController::AddNewDevice(const json& deviceJson) {
             deviceInfoJson["deviceName"] = deviceInfoJson["deviceId"]; // 새로운 Device는 Name이 없으므로 friendly_name으로 설정
             DeviceAdded(deviceId);
             // Device 추가 이벤트 발송
-            _dbusSender.EmitDeviceAdded(deviceInfoJson.dump());
+            Json::StreamWriterBuilder writer;
+            writer["indentation"] = "";
+            _dbusSender.EmitDeviceAdded(Json::writeString(writer, deviceInfoJson));
         }
     }
 }
 
-void ZigbeeController::UpdateDevice(const json& deviceJson) {
-    std::string deviceId = deviceJson["friendly_name"].get<std::string>();
+void ZigbeeController::UpdateDevice(const Json::Value& deviceJson) {
+    std::string deviceId = deviceJson["friendly_name"].asString();
     std::unique_ptr<ZigbeeDevice>& device = _devicesMap[deviceId];
     device->update(deviceJson);
 }
@@ -201,9 +211,17 @@ void ZigbeeController::SetDevice(const std::string& deviceId, const std::string&
 void ZigbeeController::mqttOnDeviceRemove(const std::string& topic, const std::string& message) {
     LOG("Device Remove: %s", message.c_str());
     // {"data":{"block":false,"force":true,"id":"0x70b3d52b600bd4fa"},"status":"ok","transaction":"3c3w4-1"}
-    json mqttPayload = json::parse(message);
-    if(mqttPayload["status"] == "ok") {
-        std::string deviceId = mqttPayload["data"]["id"].get<std::string>();
+    Json::Value mqttPayload;
+    Json::CharReaderBuilder builder;
+    std::string errors;
+    std::istringstream stream(message);
+    if (!Json::parseFromStream(builder, stream, &mqttPayload, &errors)) {
+        ERROR("JSON Parse Error: %s", errors.c_str());
+        return;
+    }
+    
+    if(mqttPayload["status"].asString() == "ok") {
+        std::string deviceId = mqttPayload["data"]["id"].asString();
         deviceRemoved(deviceId);
     }
 }
@@ -211,11 +229,19 @@ void ZigbeeController::mqttOnDeviceRemove(const std::string& topic, const std::s
 void ZigbeeController::mqttOnPermitJoin(const std::string& topic, const std::string& message) {
     LOG("Permit Join: %s", message.c_str());
     // {"data":{"device":"0x70b3d52b600bd4fa","time":254,"value":false},"status":"ok","transaction":"rxxun-4"} OR {"data":{"time":10,"value":true},"status":"ok"}
-    json mqttPayload = json::parse(message);
-    if(mqttPayload["status"] == "ok") {
-        bool value = mqttPayload["data"]["value"].get<bool>();
+    Json::Value mqttPayload;
+    Json::CharReaderBuilder builder;
+    std::string errors;
+    std::istringstream stream(message);
+    if (!Json::parseFromStream(builder, stream, &mqttPayload, &errors)) {
+        ERROR("JSON Parse Error: %s", errors.c_str());
+        return;
+    }
+    
+    if(mqttPayload["status"].asString() == "ok") {
+        bool value = mqttPayload["data"]["value"].asBool();
         if(value && jsonHasValue(mqttPayload["data"], "time")) {
-            uint16_t time = mqttPayload["data"]["time"].get<uint16_t>();
+            int time = mqttPayload["data"]["time"].asInt();
             PermitjoinTimerThreadStart(time);
         }else{
             PermitjoinTimerThreadStop();
@@ -233,25 +259,33 @@ void ZigbeeController::mqttOnDeviceState(const std::string& topic, const std::st
     }
 }
 
-bool ZigbeeController::jsonHasValue(const json& json, const std::string& key) {
-    return json.contains(key) && !json[key].is_null();
+bool ZigbeeController::jsonHasValue(const Json::Value& json, const std::string& key) {
+    return json.isMember(key) && !json[key].isNull();
 }
 
 void ZigbeeController::mqttOnEvent(const std::string& topic, const std::string& message) {
-    json mqttPayload = json::parse(message);
-    TEST("Event type: %s", mqttPayload["type"].get<std::string>().c_str());
-    if(mqttPayload["type"] == "device_leave") {
+    Json::Value mqttPayload;
+    Json::CharReaderBuilder builder;
+    std::string errors;
+    std::istringstream stream(message);
+    if (!Json::parseFromStream(builder, stream, &mqttPayload, &errors)) {
+        ERROR("JSON Parse Error: %s", errors.c_str());
+        return;
+    }
+    
+    TEST("Event type: %s", mqttPayload["type"].asString().c_str());
+    if(mqttPayload["type"].asString() == "device_leave") {
         // {"data":{"friendly_name":"0x70b3d52b600bd4fa","ieee_address":"0x70b3d52b600bd4fa"},"type":"device_leave"}
-        std::string deviceId = mqttPayload["data"]["friendly_name"].get<std::string>();
+        std::string deviceId = mqttPayload["data"]["friendly_name"].asString();
         deviceRemoved(deviceId);
-    }else if (mqttPayload["type"] == "device_joined") {
+    }else if (mqttPayload["type"].asString() == "device_joined") {
         // {"data":{"friendly_name":"0xa4c138adf3375fc3","ieee_address":"0xa4c138adf3375fc3"},"type":"device_joined"}
         // TEST("Device joined: %s", message.c_str());
-    }else if (mqttPayload["type"] == "device_interview") {
+    }else if (mqttPayload["type"].asString() == "device_interview") {
         // {"data":{"friendly_name":"0xa4c138adf3375fc3","ieee_address":"0xa4c138adf3375fc3","status":"started"},"type":"device_interview"}
         // status 가 "successful" 이면 supported, definition 정보가 추가되어서 옴.
         // TEST("Device interview: %s", message.c_str());
-    }else if (mqttPayload["type"] == "device_announce") {
+    }else if (mqttPayload["type"].asString() == "device_announce") {
         // {"data":{"friendly_name":"0xa4c138adf3375fc3","ieee_address":"0xa4c138adf3375fc3"},"type":"device_announce"}
         // TEST("Device announce: %s", message.c_str());
     }
@@ -260,8 +294,16 @@ void ZigbeeController::mqttOnEvent(const std::string& topic, const std::string& 
 void ZigbeeController::mqttOnState(const std::string& topic, const std::string& message) {
     LOG("State: %s", message.c_str());
     // {"state":"offline"} , {"state":"online"}
-    json mqttPayload = json::parse(message);
-    std::string state = mqttPayload["state"].get<std::string>();
+    Json::Value mqttPayload;
+    Json::CharReaderBuilder builder;
+    std::string errors;
+    std::istringstream stream(message);
+    if (!Json::parseFromStream(builder, stream, &mqttPayload, &errors)) {
+        ERROR("JSON Parse Error: %s", errors.c_str());
+        return;
+    }
+    
+    std::string state = mqttPayload["state"].asString();
     if(state == "online") {
         _dbusSender.EmitZigbeeStateChanged(true);
     }else if(state == "offline") {
@@ -282,8 +324,16 @@ void ZigbeeController::deviceRemoved(const std::string& deviceId) {
 }
 
 dbus::ResultCode ZigbeeController::checkResponseState(const std::string& responsePayload) {
-    json responseJson = json::parse(responsePayload);
-    std::string responseStatus = responseJson["status"].get<std::string>();
+    Json::Value responseJson;
+    Json::CharReaderBuilder builder;
+    std::string errors;
+    std::istringstream stream(responsePayload);
+    if (!Json::parseFromStream(builder, stream, &responseJson, &errors)) {
+        ERROR("JSON Parse Error: %s", errors.c_str());
+        return dbus::ResultCode::UNKNOWN_ERROR;
+    }
+    
+    std::string responseStatus = responseJson["status"].asString();
     
     if(responseStatus == "ok") {
         return dbus::ResultCode::SUCCESS;

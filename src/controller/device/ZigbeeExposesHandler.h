@@ -1,7 +1,6 @@
-#ifndef ZIGBEE_EXPOSES_HANDLER_H
-#define ZIGBEE_EXPOSES_HANDLER_H
+#pragma once
 
-#include "common/util/json.h"
+#include <json/json.h>
 #include "common/util/log.h"
 
 namespace zigbee {
@@ -33,19 +32,17 @@ class ZigbeeExposesHandler {
 public:
     ZigbeeExposesHandler();
     ~ZigbeeExposesHandler();
-    void setExposes(const json& exposes);
-    zigbee::expose::CheckResultCode checkExposeKeyValue(const std::string& key, const json& value);
+    void setExposes(const Json::Value& exposes);
+    zigbee::expose::CheckResultCode checkExposeKeyValue(const std::string& key, const Json::Value& value);
 
 private:
-    json _exposes;
-    json findExposeByProperty(const json& exposes, const std::string& property);
-    zigbee::expose::CheckResultCode checkAvailableExposeValue(const json& expose, const json& value);
-    zigbee::expose::CheckResultCode checkBinaryExposeValue(const json& expose, const json& value);
-    zigbee::expose::CheckResultCode checkListExposeValue(const json& expose, const json& value);
-    zigbee::expose::CheckResultCode checkNumericExposeValue(const json& expose, const json& value);
-    zigbee::expose::CheckResultCode checkEnumExposeValue(const json& expose, const json& value);
-    zigbee::expose::CheckResultCode checkTextExposeValue(const json& expose, const json& value);
-    zigbee::expose::CheckResultCode checkCompositeExposeValue(const json& expose, const json& value);
+    Json::Value _exposes;
+    Json::Value findExposeByProperty(const Json::Value& exposes, const std::string& property);
+    zigbee::expose::CheckResultCode checkAvailableExposeValue(const Json::Value& expose, const Json::Value& value);
+    zigbee::expose::CheckResultCode checkBinaryExposeValue(const Json::Value& expose, const Json::Value& value);
+    zigbee::expose::CheckResultCode checkListExposeValue(const Json::Value& expose, const Json::Value& value);
+    zigbee::expose::CheckResultCode checkNumericExposeValue(const Json::Value& expose, const Json::Value& value);
+    zigbee::expose::CheckResultCode checkEnumExposeValue(const Json::Value& expose, const Json::Value& value);
+    zigbee::expose::CheckResultCode checkTextExposeValue(const Json::Value& expose, const Json::Value& value);
+    zigbee::expose::CheckResultCode checkCompositeExposeValue(const Json::Value& expose, const Json::Value& value);
 };
-
-#endif // ZIGBEE_EXPOSES_HANDLER_H

@@ -71,8 +71,11 @@ gboolean DBusMethodHandler::handle_get_device_info(DeviceManagerMethod* object,
 
     LOG("[DBus] GetDeviceInfo called with: %s", deviceIdOrName);
 
-    const gchar* json = self->_deviceManager->GetDeviceInfoJson(deviceIdOrName).dump().c_str();
-    device_manager_method_complete_get_device_info(object, invocation, json);
+    Json::Value deviceInfoJson = self->_deviceManager->GetDeviceInfoJson(deviceIdOrName);
+    Json::StreamWriterBuilder writer;
+    writer["indentation"] = "";
+    std::string jsonStr = Json::writeString(writer, deviceInfoJson);
+    device_manager_method_complete_get_device_info(object, invocation, jsonStr.c_str());
     return TRUE;
 }
 
@@ -85,7 +88,10 @@ gboolean DBusMethodHandler::handle_get_device_state(DeviceManagerMethod* object,
     LOG("[DBus] GetDeviceState called with: %s", deviceIdOrName);
     
     Json::Value deviceStateJson = self->_deviceManager->GetDeviceStateJson(deviceIdOrName);
-    device_manager_method_complete_get_device_state(object, invocation, deviceStateJson.toStyledString().c_str());
+    Json::StreamWriterBuilder writer;
+    writer["indentation"] = "";
+    std::string jsonStr = Json::writeString(writer, deviceStateJson);
+    device_manager_method_complete_get_device_state(object, invocation, jsonStr.c_str());
     return TRUE;
 }
 

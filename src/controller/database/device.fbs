@@ -1,0 +1,10 @@
+/// ObjectBox schema for DeviceManager
+
+table DeviceIdName {
+    id: ulong;
+    
+    /// objectbox:index
+    deviceId: string;
+    
+    deviceName: string;
+}

@@ -1,0 +1,42 @@
+{
+  "_note1": "KEEP THIS FILE! Check it into a version control system (VCS) like git.",
+  "_note2": "ObjectBox manages crucial IDs for your object model. See docs for details.",
+  "_note3": "If you have VCS merge conflicts, you must resolve them according to ObjectBox docs.",
+  "entities": [
+    {
+      "id": "1:8856314906101776671",
+      "lastPropertyId": "3:413769280637344379",
+      "name": "DeviceIdName",
+      "properties": [
+        {
+          "id": "1:1921380990518421493",
+          "name": "id",
+          "type": 6,
+          "flags": 1
+        },
+        {
+          "id": "2:4389322780047265683",
+          "name": "deviceId",
+          "indexId": "1:8712570181577110261",
+          "type": 9,
+          "flags": 2048
+        },
+        {
+          "id": "3:413769280637344379",
+          "name": "deviceName",
+          "type": 9
+        }
+      ]
+    }
+  ],
+  "lastEntityId": "1:8856314906101776671",
+  "lastIndexId": "1:8712570181577110261",
+  "lastRelationId": "",
+  "modelVersion": 5,
+  "modelVersionParserMinimum": 5,
+  "retiredEntityUids": [],
+  "retiredIndexUids": [],
+  "retiredPropertyUids": [],
+  "retiredRelationUids": [],
+  "version": 1
+}

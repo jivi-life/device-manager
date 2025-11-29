@@ -1,5 +1,4 @@
-#ifndef ZIGBEE_H
-#define ZIGBEE_H
+#pragma once
 
 namespace zigbee {
     namespace device {
@@ -30,5 +29,3 @@ namespace zigbee {
         // };
     }
 }
-
-#endif // ZIGBEE_H
