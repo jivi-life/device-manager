@@ -20,7 +20,7 @@ config("FOR_TEST") {
 
 executable("devicemanager") {
   sources = [
-    "src/util/log.cpp",
+    "src/common/util/log.cpp",
     "src/main.cpp",
     "src/DeviceManager.cpp",
     "src/dbus/DBusSignalEmitter.cpp",

@@ -6,8 +6,7 @@
 #include <string>
 #include <iostream>
 #include "common/util/log.h"
-#include "util/json.h"
-#include "json/json.h"
+#include "common/util/json.h"
 #include "common/dbus/dbus_defs.h"
 #include "DeviceManager.h"
 class DBusMethodHandler

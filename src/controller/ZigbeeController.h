@@ -5,7 +5,7 @@
 #include <map>
 #include <variant>
 #include "common/util/log.h"
-#include "util/json.h"
+#include "common/util/json.h"
 #include "controller/device/ZigbeeDevice.h"
 #include "mqtt/MqttAdapter.h"
 #include "dbus/DBusSignalEmitter.h"

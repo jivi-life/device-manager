@@ -12,9 +12,8 @@
 #include "controller/device/ZigbeeExposesHandler.h"
 #include "mqtt/MqttAdapter.h"
 #include "dbus/DBusSignalEmitter.h"
-#include "util/json.h"
 #include "common/util/log.h"
-#include <json/json.h>
+#include "common/util/json.h"
 
 class ZigbeeDevice : public Device {
 public:

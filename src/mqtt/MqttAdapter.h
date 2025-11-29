@@ -14,7 +14,7 @@
 #include <atomic>
 #include <future>
 #include "common/util/log.h"
-#include "util/json.h"
+#include "common/util/json.h"
 class MqttAdapter : public virtual mqtt::callback {
 public:
     using MqttCallback = std::function<void(const std::string& topic, const std::string& message)>;

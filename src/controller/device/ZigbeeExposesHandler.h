@@ -1,7 +1,7 @@
 #ifndef ZIGBEE_EXPOSES_HANDLER_H
 #define ZIGBEE_EXPOSES_HANDLER_H
 
-#include "util/json.h"
+#include "common/util/json.h"
 #include "common/util/log.h"
 
 namespace zigbee {
