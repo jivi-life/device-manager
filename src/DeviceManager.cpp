@@ -26,7 +26,7 @@ DeviceManager::~DeviceManager() {
 
 void DeviceManager::RestoreBackup() {
     // deviceId, deviceName 데이터를 읽어와서 _deviceIdNameMap에 저장
-    _deviceIdNameMap = _deviceDAO.readAllDevicesIdName();
+    _deviceIdNameMap = _deviceDAO.ReadAllDevicesIdName();
 }
 
 std::map<std::string, std::string> DeviceManager::GetDeviceIdNameMap() {
@@ -35,16 +35,16 @@ std::map<std::string, std::string> DeviceManager::GetDeviceIdNameMap() {
 
 void DeviceManager::DeviceAdded(const std::string& deviceId) {
     _deviceIdNameMap[deviceId] = deviceId;
-    _deviceDAO.insertOrUpdateDeviceIdName(deviceId, deviceId);
+    _deviceDAO.InsertOrUpdateDeviceIdName(deviceId, deviceId);
 }
 
 void DeviceManager::DeviceRemoved(const std::string& deviceId) {
     _deviceIdNameMap.erase(deviceId);
-    _deviceDAO.deleteDevice(deviceId);
+    _deviceDAO.DeleteDevice(deviceId);
 }
 
-json DeviceManager::GetDeviceInfoJson(const std::string& deviceIdOrName) {
-    json deviceInfoJson;
+Json::Value DeviceManager::GetDeviceInfoJson(const std::string& deviceIdOrName) {
+    Json::Value deviceInfoJson;
     Device* device = GetDevice(deviceIdOrName);
     if(device != nullptr) {
         deviceInfoJson = device->GetDeviceInfoJson();
@@ -182,7 +182,7 @@ dbus::ResultCode DeviceManager::SetDeviceName(const std::string& deviceId, const
         if(_deviceIdNameMap[deviceId] != deviceName) {
             _deviceIdNameMap[deviceId] = deviceName;
             _dbusSender.EmitDeviceRenamed(deviceId, deviceName);
-            _deviceDAO.insertOrUpdateDeviceIdName(deviceId, deviceName);
+            _deviceDAO.InsertOrUpdateDeviceIdName(deviceId, deviceName);
             result = dbus::ResultCode::SUCCESS;
         }else{
             result = dbus::ResultCode::SUCCESS;

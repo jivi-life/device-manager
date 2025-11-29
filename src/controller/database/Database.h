@@ -1,27 +1,25 @@
-#ifndef DATABASE_H
-#define DATABASE_H
+#pragma once
 
 #include <string>
-#include <vector>
-#include <map>
-#include <sqlite3.h>
-#include "util/log.h"
+#include <memory>
+#include "common/util/log.h"
+#include "common/objectbox-c/include/objectbox.hpp"
+#include "controller/database/objectbox-model.h"
 
 class Database {
-   public:
-        static Database& GetInstance();
-        sqlite3* getConnection();
-        
-    private:
-        Database();
-        ~Database();
+public:
+    static Database& GetInstance();
+    obx::Store& GetStore();
+    bool IsInitialized() const;
+    
+private:
+    Database();
+    ~Database();
 
-        Database(const Database&) = delete;
-        Database& operator=(const Database&) = delete;
+    Database(const Database&) = delete;
+    Database& operator=(const Database&) = delete;
 
-        void initialize(const std::string& dbPath);
+    void Initialize(const std::string& dbPath);
 
-        sqlite3* _database;
+    std::unique_ptr<obx::Store> _store;
 };
-
-#endif // DATABASE_H

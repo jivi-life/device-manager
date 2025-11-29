@@ -1,5 +1,4 @@
-#ifndef DEVICE_H
-#define DEVICE_H
+#pragma once
 
 #include <cstdint>
 #include <string>
@@ -7,8 +6,7 @@
 #include <map>
 #include <optional>
 #include <chrono>
-#include "util/json.h"
-#include "dbus/dbus_defs.h"
+#include "common/dbus/dbus_defs.h"
 #include <json/json.h>
 
 class Device {
@@ -23,10 +21,9 @@ public:
     std::string GetProtocolType() const {
         return _protocolType;
     }
-    virtual json GetDeviceInfoJson() const = 0;
+    virtual Json::Value GetDeviceInfoJson() const = 0;
     virtual Json::Value GetDeviceStateJson() const = 0;
 protected:
     std::string _deviceId; // 고정값. 디바이스 고유 식별자.
     std::string _protocolType; // 고정값. "Zigbee", "Matter" 둘 중 하나.
 };
-#endif // DEVICE_H

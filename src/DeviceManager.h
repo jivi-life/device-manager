@@ -1,19 +1,17 @@
-#ifndef DEVICE_MANAGER_H
-#define DEVICE_MANAGER_H
+#pragma once
 
 #include <vector>
 #include <string>
 #include "dbus/DBusSignalEmitter.h"
-#include "dbus/dbus_defs.h"
-#include "util/log.h"
-#include "util/json.h"
+#include "common/dbus/dbus_defs.h"
+#include "common/util/log.h"
+#include <json/json.h>
 #include "controller/BaseController.h"
 #include "controller/device/DeviceBase.h"
 #include "controller/ZigbeeController.h"
 #include "controller/MatterController.h"
 #include "controller/device/ZigbeeDevice.h"
 #include "controller/database/DeviceDAO.h"
-#include <json/json.h>
 
 class DeviceManager {
     /* DeviceManager는 모든 Device를 가장 상위단에서 관리하는 class.
@@ -31,7 +29,7 @@ public:
     DeviceManager& operator=(const DeviceManager&) = delete;
 
     std::map<std::string, std::string> GetDeviceIdNameMap();
-    json GetDeviceInfoJson(const std::string& deviceIdOrName);
+    Json::Value GetDeviceInfoJson(const std::string& deviceIdOrName);
     Json::Value GetDeviceStateJson(const std::string& deviceIdOrName);
     dbus::ResultCode RequestSetDevice(const std::string& deviceIdOrName, const std::string& requestJson);
     dbus::ResultCode RemoveDevice(const std::string& deviceIdOrName, const bool& forceRemove, const bool& block);
@@ -56,4 +54,3 @@ private:
     Device* GetDevice(const std::string& deviceIdOrName);
     void RestoreBackup();
 };
-#endif // DEVICE_MANAGER_H

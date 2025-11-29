@@ -1,5 +1,4 @@
-#ifndef ZIGBEE_DEVICE_H
-#define ZIGBEE_DEVICE_H
+#pragma once
 
 #include <cstdint>
 #include <string>
@@ -12,16 +11,15 @@
 #include "controller/device/ZigbeeExposesHandler.h"
 #include "mqtt/MqttAdapter.h"
 #include "dbus/DBusSignalEmitter.h"
-#include "util/json.h"
-#include "util/log.h"
+#include "common/util/log.h"
 #include <json/json.h>
 
 class ZigbeeDevice : public Device {
 public:
-    ZigbeeDevice(json z2mDeviceJsonData);
+    ZigbeeDevice(const Json::Value& z2mDeviceJsonData);
     ~ZigbeeDevice();
 
-    void update(const json& z2mDeviceJsonData);
+    void update(const Json::Value& z2mDeviceJsonData);
 
     // setter
     void setNetworkAddress(uint16_t networkAddress);
@@ -32,7 +30,7 @@ public:
 
     // getter
     zigbee::device::Type getType();
-    json GetDeviceInfoJson() const override;
+    Json::Value GetDeviceInfoJson() const override;
     Json::Value GetDeviceStateJson() const override;
 
     dbus::ResultCode RequestSet(const std::string& requestJson) override;
@@ -47,9 +45,9 @@ private:
     uint16_t _networkAddress; // 장치 네트워크 주소
     bool _isSupported; // 
     bool _disabled; // 
-    json _definition; // TODO : data parsing
+    Json::Value _definition; // TODO : data parsing
     ZigbeeExposesHandler _exposesHandler;
-    json _endpoints; // TODO : data parsing
+    Json::Value _endpoints; // TODO : data parsing
     std::optional<std::string> _powerSource; // 장치 전원 소스
     std::optional<std::string> _modelId; // 장치 모델 ID
     std::optional<std::string> _manufacturerName; // 장치 제조사 이름
@@ -58,9 +56,9 @@ private:
     std::optional<std::string> _dateCode; // 장치 날짜 코드
     uint32_t _lastSeen = 0; // 장치 마지막 업데이트 시간
     uint8_t _linkQuality = 0; // 장치 링크 품질
-    json _state; // 장치 상태
+    Json::Value _state; // 장치 상태
 
-    json _extractDeviceData; // 단순화한 디바이스 데이터. 이 데이터를 노출 시킨다.
+    Json::Value _extractDeviceData; // 단순화한 디바이스 데이터. 이 데이터를 노출 시킨다.
     std::string _description; // 장치 설명
     std::string _model; // 장치 모델
     std::string _vendor; // 장치 제조사
@@ -77,9 +75,7 @@ private:
     int _checkinInterval = -1; // 장치 체크인 간격
     uint32_t _pendingRequestTimeout = 0; // 장치 대기 요청 제한 시간
 
-    void updateProperties(const json& z2mDeviceJsonData);
-    bool jsonHasValue(const json& json, const std::string& key);
+    void updateProperties(const Json::Value& z2mDeviceJsonData);
+    bool jsonHasValue(const Json::Value& json, const std::string& key);
     void extractDefinitionData();
 };
-
-#endif // ZIGBEE_DEVICE_H

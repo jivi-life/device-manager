@@ -1,10 +1,6 @@
-[submodule "third_party/paho-mqtt-cpp"]
-	path = third_party/paho-mqtt-cpp
+[submodule "src/common"]
+	path = src/common
+	url = git@ssh.jivi-life.com:jibi/shared-core.git
+[submodule "third_party/paho.mqtt.cpp"]
+	path = third_party/paho.mqtt.cpp
 	url = https://github.com/eclipse-paho/paho.mqtt.cpp.git
-[submodule "third_party/connectedhomeip"]
-	path = third_party/connectedhomeip
-	url = https://github.com/project-chip/connectedhomeip.git
-	branch = v1.4-branch
-[submodule "third_party/jivi-database"]
-	path = third_party/jivi-database
-	url = ssh://git@gitlab.jibi.life:8094/jibi/database.git

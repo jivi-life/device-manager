@@ -160,10 +160,11 @@ std::future<std::string> MqttAdapter::addRequestTransaction(const std::string ke
             auto it = _requestTransactionMap.find(key);
             if (it != _requestTransactionMap.end()) {
                 try {
-                    json tempResponse;
+                    Json::Value tempResponse;
                     tempResponse["status"] = "timeout";
-                    // tempResponse["transaction"] = key; // 없어도 됨.
-                    it->second.set_value(tempResponse.dump());
+                    Json::StreamWriterBuilder writer;
+                    writer["indentation"] = "";
+                    it->second.set_value(Json::writeString(writer, tempResponse));
                     _requestTransactionMap.erase(it);
                 } catch (const std::exception& e) {
                     ERROR("Error setting timeout response: %s", e.what());
@@ -178,9 +179,14 @@ std::future<std::string> MqttAdapter::addRequestTransaction(const std::string ke
 void MqttAdapter::checkRequestTransaction(const std::string& topic, const std::string& message) {
     std::string transactionKey;
     if(topic.find("zigbee2mqtt/bridge/response/") != std::string::npos) {
-        json responseJson = json::parse(message);
-        if(responseJson.contains("transaction")) {
-            transactionKey = responseJson["transaction"].get<std::string>();
+        Json::Value responseJson;
+        Json::CharReaderBuilder builder;
+        std::string errors;
+        std::istringstream stream(message);
+        if (Json::parseFromStream(builder, stream, &responseJson, &errors)) {
+            if(responseJson.isMember("transaction")) {
+                transactionKey = responseJson["transaction"].asString();
+            }
         }
     }else if (_deviceStateCallbacks.find(topic) != _deviceStateCallbacks.end()) {
         transactionKey = topic;
@@ -197,27 +203,38 @@ void MqttAdapter::checkRequestTransaction(const std::string& topic, const std::s
     }
 }
 
-std::future<std::string> MqttAdapter::publishWithTransactionResponse(const std::string& topic, json message, int qos, bool retained) {
+std::future<std::string> MqttAdapter::publishWithTransactionResponse(const std::string& topic, const Json::Value& message, int qos, bool retained) {
     std::string transactionId = generateTransactionId();
     std::future<std::string> future = addRequestTransaction(transactionId);
-    message["transaction"] = transactionId;
-    publish(topic, message.dump(), qos, retained);
+    Json::Value msgWithTransaction = message;
+    msgWithTransaction["transaction"] = transactionId;
+    Json::StreamWriterBuilder writer;
+    writer["indentation"] = "";
+    publish(topic, Json::writeString(writer, msgWithTransaction), qos, retained);
 
     return future;
 }
 
-std::future<std::string> MqttAdapter::publishWithSetResponse(const std::string& topic, json message, int qos, bool retained) {
+std::future<std::string> MqttAdapter::publishWithSetResponse(const std::string& topic, const Json::Value& message, int qos, bool retained) {
     std::string key = topic.substr(0, topic.length() - 4); // topic의 뒷부분 "/set" 제거 (= _deviceStateCallbacks 에 등록된 topic과 같아짐)
     std::future<std::string> future = addRequestTransaction(key);
-    publish(topic, message.dump(), qos, retained);
+    Json::StreamWriterBuilder writer;
+    writer["indentation"] = "";
+    publish(topic, Json::writeString(writer, message), qos, retained);
     return future;
 }
 
 void MqttAdapter::errorCheckAndPrintLog(const std::string& topic, const std::string& message) {
     try{
-        json messageJson = json::parse(message);
-        if(messageJson.contains("error")) {
-            ERROR("%s:%s", topic.c_str(), messageJson["error"].get<std::string>().c_str());
+        Json::Value messageJson;
+        Json::CharReaderBuilder builder;
+        std::string errors;
+        std::istringstream stream(message);
+        if (Json::parseFromStream(builder, stream, &messageJson, &errors)) {
+            // isMember()는 객체 타입에서만 호출 가능. 배열이면 체크 건너뜀.
+            if(messageJson.isObject() && messageJson.isMember("error")) {
+                ERROR("%s:%s", topic.c_str(), messageJson["error"].asString().c_str());
+            }
         }
     } catch (const std::exception& e) {
         ERROR("Error parsing message[%s, %s]: %s", topic.c_str(), message.c_str(), e.what());

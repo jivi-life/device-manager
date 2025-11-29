@@ -3,7 +3,7 @@
 #include <gio/gio.h>
 #include "dbus/gdbus-codegen-signal.h"
 #include <string>
-#include "util/log.h"
+#include "common/util/log.h"
 
 class DBusSignalEmitter {
 public:

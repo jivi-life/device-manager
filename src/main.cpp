@@ -2,7 +2,7 @@
 #include "dbus/DBusSignalEmitter.h"
 #include <atomic>
 #include <csignal>
-#include "util/log.h"
+#include "common/util/log.h"
 #include "DeviceManager.h"
 #include <gio/gio.h>
 #include <systemd/sd-daemon.h>

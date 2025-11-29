@@ -12,24 +12,20 @@ DeviceManager는 Zigbee, Matter Device를 관리, 제어하는 프로그램입�
 
 ## 사용 라이브러리
 ### Shared libraries
-- gdbus
-- sqlite3
-- [paho-mqtt_1.3.x](https://github.com/eclipse-paho/paho.mqtt.cpp/tree/v1.3.x)
-
-### Static libraries
-- [nlohmann/json](https://github.com/nlohmann/json) : 헤더파일 자체로 포함되어 있습니다.
+- gdbus (glib-2.0, gio-2.0, gobject-2.0)
+- [paho-mqtt-cpp](https://github.com/eclipse-paho/paho.mqtt.cpp)
+- ObjectBox (데이터베이스)
 
 ## build, 실행 방법
-각 스크립트 확인해서 무슨 명령 하는지 확인 가능.
-1) **setup**: 필요 pkg 확인, submodule init
+1) **setup**: 필요 패키지 확인, submodule 초기화
 ```
 ./scripts/setup.sh
 ```
-2) **build**: gn, ninja 사용하여 빌드를 수행. 입력 변수로 임의의 빌드 경로 입력 가능. 미입력시 out/dev 사용.
+2) **build**: CMake를 사용하여 빌드. 빌드 타입(Debug/Release) 지정 가능. 미지정시 Debug 사용.
 ```
-./scripts/build.sh
+./scripts/build.sh [Debug|Release]
 ```
-3) **run**: devicemanager 실행에 필요한 db파일 복사 후 실행. 임의의 빌드 경로 입력 가능. 미입력시 out/dev 사용.
+3) **run**: devicemanager 실행
 ```
 ./scripts/run.sh
 ```

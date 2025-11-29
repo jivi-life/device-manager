@@ -1,15 +1,14 @@
-#ifndef ZIGBEE_CONTROLLER_H
-#define ZIGBEE_CONTROLLER_H
+#pragma once
 
 #include <memory>
 #include <map>
 #include <variant>
-#include "util/log.h"
-#include "util/json.h"
+#include "common/util/log.h"
+#include <json/json.h>
 #include "controller/device/ZigbeeDevice.h"
 #include "mqtt/MqttAdapter.h"
 #include "dbus/DBusSignalEmitter.h"
-#include "dbus/dbus_defs.h"
+#include "common/dbus/dbus_defs.h"
 #include "controller/BaseController.h"
 
 class ZigbeeController : public BaseController {
@@ -40,8 +39,8 @@ private:
     bool PermitjoinTimerThreadStart(const int32_t& time);
     bool PermitjoinTimerThreadStop();
 
-    void AddNewDevice(const json& deviceJson);
-    void UpdateDevice(const json& deviceJson);
+    void AddNewDevice(const Json::Value& deviceJson);
+    void UpdateDevice(const Json::Value& deviceJson);
     void deviceRemoved(const std::string& deviceId);
 
     dbus::ResultCode RemoveDevice(const std::string& deviceId, const bool& forceRemove, const bool& block);
@@ -56,9 +55,7 @@ private:
     void mqttOnDeviceState(const std::string& topic, const std::string& message);
     void mqttOnEvent(const std::string& topic, const std::string& message);
     void mqttOnState(const std::string& topic, const std::string& message);
-    bool jsonHasValue(const json& json, const std::string& key);
+    bool jsonHasValue(const Json::Value& json, const std::string& key);
 
     dbus::ResultCode checkResponseState(const std::string& responsePayload);
 };
-
-#endif // ZIGBEE_CONTROLLER_H

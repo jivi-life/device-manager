@@ -5,10 +5,9 @@
 #include <vector>
 #include <string>
 #include <iostream>
-#include "util/log.h"
-#include "util/json.h"
-#include "json/json.h"
-#include "dbus/dbus_defs.h"
+#include "common/util/log.h"
+#include <json/json.h>
+#include "common/dbus/dbus_defs.h"
 #include "DeviceManager.h"
 class DBusMethodHandler
 {

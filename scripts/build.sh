@@ -1,19 +1,19 @@
 #!/usr/bin/env bash
 set -e
+
 # 프로젝트 root 디렉토리 경로
 SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-ROOT_DIR="$(cd $SCRIPT_DIR && cd .. && pwd)"
+ROOT_DIR="$(cd "$SCRIPT_DIR" && cd .. && pwd)"
 
-OUT_DIR="${1:-out/dev}"
+# 빌드 타입 (기본값: Debug)
+BUILD_TYPE="${1:-Debug}"
+BUILD_DIR="${ROOT_DIR}/build"
 
-# connectedhomeip activate.sh
-source $ROOT_DIR/third_party/connectedhomeip/scripts/activate.sh
-
-echo "🏗️ Generating build config for $OUT_DIR"
-gn gen "$ROOT_DIR/$OUT_DIR"
+echo "🏗️ Configuring CMake build (${BUILD_TYPE})..."
+cmake -S "$ROOT_DIR" -B "$BUILD_DIR" -DCMAKE_BUILD_TYPE="$BUILD_TYPE"
 
 echo "🔨 Building devicemanager..."
-ninja -C "$ROOT_DIR/$OUT_DIR"
+cmake --build "$BUILD_DIR" -j$(nproc)
 
-echo "✅ Build completed. Run with:"
-echo "$ROOT_DIR/$OUT_DIR/obj/bin/devicemanager"
+echo "✅ Build completed!"
+echo "Run with: ${BUILD_DIR}/devicemanager"
