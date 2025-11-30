@@ -55,7 +55,7 @@ void ZigbeeController::HandleTask(const dbus::ControllerTask& task) {
     }
 }
 
-const std::map<std::string, std::unique_ptr<ZigbeeDevice>>& ZigbeeController::getDevicesMap() const {
+const std::map<std::string, std::shared_ptr<ZigbeeDevice>>& ZigbeeController::getDevicesMap() const {
     return _devicesMap;
 }
 
@@ -174,30 +174,41 @@ void ZigbeeController::MqttOnDevices(const std::string& topic, const std::string
 }
 
 void ZigbeeController::AddNewDevice(const Json::Value& deviceJson) {
-    std::unique_ptr<ZigbeeDevice> newDevice = std::make_unique<ZigbeeDevice>(deviceJson);
+    std::shared_ptr<ZigbeeDevice> newDevice = std::make_shared<ZigbeeDevice>(deviceJson);
     std::string deviceId = newDevice->GetDeviceId();
     zigbee::device::Type deviceType = newDevice->getType();
-    Json::Value deviceInfoJson = newDevice->GetDeviceInfoJson();
-    _devicesMap[deviceId] = std::move(newDevice);
+    _devicesMap[deviceId] = newDevice;
     if(deviceType != zigbee::device::Type::COORDINATOR && deviceType != zigbee::device::Type::GROUP) {
         // Device 상태 수신 MQTT 콜백 등록
         _mqttAdapter.addDeviceStateCallbackList(deviceId);
-
+        
+        Json::Value deviceInfoJsonArray(Json::arrayValue);
+        deviceInfoJsonArray.append(newDevice->GetDeviceInfoJson());
+        // child device 확인
+        if(newDevice->hasChildDevice()) {
+            for(const auto& [endpointName, childDevice] : newDevice->getChildDeviceMap()) {
+                _devicesMap[childDevice->GetDeviceId()] = childDevice;
+                deviceInfoJsonArray.append(childDevice->GetDeviceInfoJson());
+            }
+        }
+        
         // 이미 등록된 Device인지 확인 후 New Device 이벤트 발송
         if(_deviceIdNameMap->find(deviceId) == _deviceIdNameMap->end()) {
-            deviceInfoJson["deviceName"] = deviceInfoJson["deviceId"]; // 새로운 Device는 Name이 없으므로 friendly_name으로 설정
-            DeviceAdded(deviceId);
-            // Device 추가 이벤트 발송
-            Json::StreamWriterBuilder writer;
-            writer["indentation"] = "";
-            _dbusSender.EmitDeviceAdded(Json::writeString(writer, deviceInfoJson));
+            for(auto& deviceInfoJson : deviceInfoJsonArray) {
+                deviceInfoJson["deviceName"] = deviceInfoJson["deviceId"]; // 새로운 Device는 Name이 없으므로 friendly_name으로 설정
+                DeviceAdded(deviceInfoJson["deviceId"].asString());
+                // Device 추가 이벤트 발송
+                Json::StreamWriterBuilder writer;
+                writer["indentation"] = "";
+                _dbusSender.EmitDeviceAdded(Json::writeString(writer, deviceInfoJson));
+            }
         }
     }
 }
 
 void ZigbeeController::UpdateDevice(const Json::Value& deviceJson) {
     std::string deviceId = deviceJson["friendly_name"].asString();
-    std::unique_ptr<ZigbeeDevice>& device = _devicesMap[deviceId];
+    std::shared_ptr<ZigbeeDevice>& device = _devicesMap[deviceId];
     device->update(deviceJson);
 }
 

@@ -6,6 +6,7 @@
 #include "common/util/log.h"
 #include <json/json.h>
 #include "controller/device/ZigbeeDevice.h"
+#include "controller/device/ZigbeeChildDevice.h"
 #include "mqtt/MqttAdapter.h"
 #include "dbus/DBusSignalEmitter.h"
 #include "common/dbus/dbus_defs.h"
@@ -19,7 +20,7 @@ public:
     ZigbeeController(const ZigbeeController&) = delete;
     ZigbeeController& operator=(const ZigbeeController&) = delete;
 
-    const std::map<std::string, std::unique_ptr<ZigbeeDevice>>& getDevicesMap() const;
+    const std::map<std::string, std::shared_ptr<ZigbeeDevice>>& getDevicesMap() const;
     ZigbeeDevice* GetDevice(const std::string& deviceId);
 
 protected:
@@ -29,7 +30,7 @@ private:
     MqttAdapter& _mqttAdapter = MqttAdapter::GetInstance();
     DBusSignalEmitter& _dbusSender = DBusSignalEmitter::GetInstance();
     // Zigbee Device 목록
-    std::map<std::string, std::unique_ptr<ZigbeeDevice>> _devicesMap; // key: _deviceId(=Z2M의 friendly_name), value: ZigbeeDevice
+    std::map<std::string, std::shared_ptr<ZigbeeDevice>> _devicesMap; // key: _deviceId(=Z2M의 friendly_name), value: ZigbeeDevice
 
     // Zigbee Device join 허용 메소드
     dbus::ResultCode StartPermitJoin(const int32_t& time);

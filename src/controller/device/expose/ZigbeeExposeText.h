@@ -1,0 +1,17 @@
+#pragma once
+
+#include "controller/device/expose/ZigbeeExpose.h"
+
+class ZigbeeExposeText : public ZigbeeExpose {
+public:
+    ZigbeeExposeText(int access, const std::string& description, const std::string& label,
+                     const std::string& name, const std::string& property,
+                     const std::optional<std::string>& category = std::nullopt,
+                     const std::optional<std::string>& endpoint = std::nullopt);
+
+    static std::shared_ptr<ZigbeeExposeText> fromJson(const Json::Value& json);
+
+    Json::Value toJson() const override;
+    zigbee::expose::CheckResultCode checkValue(const Json::Value& value) const override;
+};
+

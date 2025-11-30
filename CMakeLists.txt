@@ -85,7 +85,23 @@ set(SOURCES
     
     # Device
     src/controller/device/ZigbeeDevice.cpp
-    src/controller/device/ZigbeeExposesHandler.cpp
+    src/controller/device/ZigbeeChildDevice.cpp
+    
+    # Device Expose
+    src/controller/device/expose/ZigbeeExpose.cpp
+    src/controller/device/expose/ZigbeeExposeNumeric.cpp
+    src/controller/device/expose/ZigbeeExposeBinary.cpp
+    src/controller/device/expose/ZigbeeExposeEnum.cpp
+    src/controller/device/expose/ZigbeeExposeComposite.cpp
+    src/controller/device/expose/ZigbeeExposeList.cpp
+    src/controller/device/expose/ZigbeeExposeText.cpp
+    src/controller/device/expose/ZigbeeExposeSwitch.cpp
+    src/controller/device/expose/ZigbeeExposeLock.cpp
+    src/controller/device/expose/ZigbeeExposeLight.cpp
+    src/controller/device/expose/ZigbeeExposeCover.cpp
+    src/controller/device/expose/ZigbeeExposeFan.cpp
+    src/controller/device/expose/ZigbeeExposeClimate.cpp
+    src/controller/device/expose/ZigbeeExposeUtils.cpp
     
     # Database
     src/controller/database/Database.cpp

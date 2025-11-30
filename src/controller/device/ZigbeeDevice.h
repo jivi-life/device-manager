@@ -6,13 +6,19 @@
 #include <map>
 #include <optional>
 #include <chrono>
+#include <memory>
+#include <functional>
 #include "controller/device/DeviceBase.h"
 #include "controller/device/zigbee_defs.h"
-#include "controller/device/ZigbeeExposesHandler.h"
+#include "controller/device/expose/ZigbeeExpose.h"
+#include "controller/device/expose/ZigbeeExposeUtils.h"
 #include "mqtt/MqttAdapter.h"
 #include "dbus/DBusSignalEmitter.h"
 #include "common/util/log.h"
 #include <json/json.h>
+
+// Forward declaration
+class ZigbeeChildDevice;
 
 class ZigbeeDevice : public Device {
 public:
@@ -35,7 +41,15 @@ public:
 
     dbus::ResultCode RequestSet(const std::string& requestJson) override;
     void requestGetAllState();
-private:
+
+    // Child device 관리
+    const std::map<std::string, std::shared_ptr<ZigbeeChildDevice>>& getChildDeviceMap() const;
+    bool hasChildDevice();
+
+protected:
+    // Child device가 parent의 protected 멤버에 접근할 수 있도록 함
+    bool jsonHasValue(const Json::Value& json, const std::string& key);
+
     MqttAdapter& _mqttAdapter = MqttAdapter::GetInstance();
     DBusSignalEmitter& _dbusSender = DBusSignalEmitter::GetInstance();
 
@@ -45,8 +59,8 @@ private:
     uint16_t _networkAddress; // 장치 네트워크 주소
     bool _isSupported; // 
     bool _disabled; // 
-    Json::Value _definition; // TODO : data parsing
-    ZigbeeExposesHandler _exposesHandler;
+    std::vector<std::shared_ptr<ZigbeeExpose>> _exposes;
+    std::vector<std::shared_ptr<ZigbeeExpose>> _options;
     Json::Value _endpoints; // TODO : data parsing
     std::optional<std::string> _powerSource; // 장치 전원 소스
     std::optional<std::string> _modelId; // 장치 모델 ID
@@ -57,12 +71,17 @@ private:
     uint32_t _lastSeen = 0; // 장치 마지막 업데이트 시간
     uint8_t _linkQuality = 0; // 장치 링크 품질
     Json::Value _state; // 장치 상태
-
-    Json::Value _extractDeviceData; // 단순화한 디바이스 데이터. 이 데이터를 노출 시킨다.
     std::string _description; // 장치 설명
     std::string _model; // 장치 모델
     std::string _vendor; // 장치 제조사
     bool _supportsOta; // 장치 OTA 지원 여부
+
+    // Expose 추가 함수
+    void addExpose(std::shared_ptr<ZigbeeExpose> expose);
+    void addOption(std::shared_ptr<ZigbeeExpose> option);
+private:
+
+    Json::Value _extractDeviceData; // 단순화한 디바이스 데이터. 이 데이터를 노출 시킨다.
 
     // TODO [검토] : 없어도 되나?
     std::optional<std::string> _swBuildId; // 장치 소프트웨어 빌드 ID
@@ -75,7 +94,11 @@ private:
     int _checkinInterval = -1; // 장치 체크인 간격
     uint32_t _pendingRequestTimeout = 0; // 장치 대기 요청 제한 시간
 
+    // Child device 관리 (endpoint -> child device)
+    std::map<std::string, std::shared_ptr<ZigbeeChildDevice>> _childDeviceMap;
+
     void updateProperties(const Json::Value& z2mDeviceJsonData);
-    bool jsonHasValue(const Json::Value& json, const std::string& key);
-    void extractDefinitionData();
+    void distributeStateToChildren(const Json::Value& receivedState);
+    ZigbeeChildDevice* getOrCreateChildDevice(const std::string& endpoint);
+    void processExposes(const Json::Value& exposesJson, bool isOption);
 };
