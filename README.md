@@ -15,6 +15,7 @@ DeviceManager는 Zigbee, Matter Device를 관리, 제어하는 프로그램입�
 - gdbus (glib-2.0, gio-2.0, gobject-2.0)
 - [paho-mqtt-cpp](https://github.com/eclipse-paho/paho.mqtt.cpp)
 - ObjectBox (데이터베이스)
+- jsoncpp
 
 ## build, 실행 방법
 1) **setup**: 필요 패키지 확인, submodule 초기화

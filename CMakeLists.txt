@@ -17,6 +17,7 @@ set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} -O2")
 
 # Find required packages
 find_package(PkgConfig REQUIRED)
+pkg_check_modules(JSONCPP REQUIRED jsoncpp)
 pkg_check_modules(GLIB REQUIRED glib-2.0)
 pkg_check_modules(GIO REQUIRED gio-2.0)
 pkg_check_modules(GOBJECT REQUIRED gobject-2.0)
@@ -35,9 +36,9 @@ add_subdirectory(src/common/objectbox-c)
 include_directories(
     ${CMAKE_SOURCE_DIR}/src
     ${CMAKE_SOURCE_DIR}/src/common
-    ${CMAKE_SOURCE_DIR}/src/common/jsoncpp/include
     ${CMAKE_SOURCE_DIR}/src/common/objectbox-c/include
     ${CMAKE_SOURCE_DIR}/src/common/objectbox-c/external
+    ${JSONCPP_INCLUDE_DIRS}
     ${GLIB_INCLUDE_DIRS}
     ${GIO_INCLUDE_DIRS}
     ${GOBJECT_INCLUDE_DIRS}
@@ -54,20 +55,10 @@ if(GIO_UNIX_INCLUDE_DIR)
     include_directories(${GIO_UNIX_INCLUDE_DIR}/gio-unix-2.0)
 endif()
 
-# JsonCpp source files (using local copy)
-set(JSONCPP_SOURCES
-    src/common/jsoncpp/src/lib_json/json_reader.cpp
-    src/common/jsoncpp/src/lib_json/json_value.cpp
-    src/common/jsoncpp/src/lib_json/json_writer.cpp
-)
-
 # Source files
 set(SOURCES
     src/main.cpp
     src/DeviceManager.cpp
-    
-    # JsonCpp
-    ${JSONCPP_SOURCES}
     
     # DBus
     src/dbus/DBusSignalEmitter.cpp
@@ -114,6 +105,7 @@ add_executable(${PROJECT_NAME} ${SOURCES})
 
 # Link directories
 link_directories(
+    ${JSONCPP_LIBRARY_DIRS}
     ${GLIB_LIBRARY_DIRS}
     ${GIO_LIBRARY_DIRS}
     ${GOBJECT_LIBRARY_DIRS}
@@ -122,6 +114,7 @@ link_directories(
 
 # Link libraries
 target_link_libraries(${PROJECT_NAME}
+    ${JSONCPP_LIBRARIES}
     ${GLIB_LIBRARIES}
     ${GIO_LIBRARIES}
     ${GOBJECT_LIBRARIES}

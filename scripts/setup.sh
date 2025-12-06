@@ -11,49 +11,19 @@ NEED_CMDS=("git" "cmake")
 MISSING_CMDS=()
 
 if [ "$OS" = "Linux" ]; then
-    NEED_CMDS+=("gn" "ninja" "sudo" "apt")
+    NEED_CMDS+=("sudo" "apt")
 elif [ "$OS" = "Darwin" ]; then
-    NEED_CMDS+=("brew" "gn" "ninja")
+    NEED_CMDS+=("brew")
 else
     echo "❌ Unsupported OS: $OS"
     exit 1
-fi
-
-# Python3-pip 검사
-echo "🔍 Checking Python3-pip..."
-if ! command -v pip3 &>/dev/null; then
-    if [[ "$OS" == "Darwin" ]]; then
-        MISSING_CMDS+=("python3")
-    else
-        MISSING_CMDS+=("python3-pip")
-    fi
-    echo "[❌] python3-pip not found"
-else
-    echo "[✅] python3-pip found"
-fi
-
-# Python3-venv 검사
-echo "🔍 Checking Python3-venv..."
-if ! python3 -c "import venv" &>/dev/null; then
-    if [[ "$OS" == "Darwin" ]]; then
-        MISSING_CMDS+=("python3")
-    else
-        MISSING_CMDS+=("python3-venv")
-    fi
-    echo "[❌] python3-venv not found"
-else
-    echo "[✅] python3-venv found"
 fi
 
 # 필수 명령어 검사
 echo "🔍 Checking required commands..."
 for cmd in "${NEED_CMDS[@]}"; do
     if ! command -v $cmd &>/dev/null; then
-        if [ "$cmd" = "ninja" ]; then
-            MISSING_CMDS+=("ninja-build")
-        else
-            MISSING_CMDS+=("$cmd")
-        fi
+        MISSING_CMDS+=("$cmd")
         echo "[❌] $cmd not found"
     else
         echo "[✅] $cmd found"
@@ -76,17 +46,17 @@ for pkg in glib-2.0; do
     fi
 done
 
-# SQLite3 개발 패키지 검사
-echo "🔍 Checking SQLite3 development package..."
-if ! pkg-config --exists sqlite3; then
+# jsoncpp 개발 패키지 검사
+echo "🔍 Checking jsoncpp development package..."
+if ! pkg-config --exists jsoncpp; then
     if [[ "$OS" == "Darwin" ]]; then
-        MISSING_CMDS+=("sqlite3")
+        MISSING_CMDS+=("jsoncpp")
     else
-        MISSING_CMDS+=("libsqlite3-dev")
+        MISSING_CMDS+=("libjsoncpp-dev")
     fi
-    echo "[❌] pkg-config: sqlite3 not found"
+    echo "[❌] pkg-config: jsoncpp not found"
 else
-    echo "[✅] pkg-config: sqlite3 found"
+    echo "[✅] pkg-config: jsoncpp found"
 fi
 
 # SSL 개발 패키지 검사
