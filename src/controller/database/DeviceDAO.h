@@ -1,17 +1,19 @@
 #pragma once
 
-#include "controller/database/Database.h"
-#include "controller/database/device.obx.hpp"
+#include "controller/database/DeviceManager.obx.hpp"
+#include "common/objectbox-c/include/objectbox.hpp"
+#include "controller/database/objectbox-model.h"
 
 #include <string>
 #include <map>
 #include <optional>
+#include <memory>
+#include <stdexcept>
 #include "common/util/log.h"
 
 class DeviceDAO {
 public:
-    DeviceDAO();
-    ~DeviceDAO() = default;
+    static DeviceDAO& GetInstance();
     
     // Get All DeviceId, DeviceName
     std::map<std::string, std::string> ReadAllDevicesIdName();
@@ -24,7 +26,19 @@ public:
     
     // Get Device by deviceId
     std::optional<DeviceIdName> GetDeviceByDeviceId(const std::string& deviceId);
+    
+    bool IsInitialized() const;
 
 private:
-    obx::Box<DeviceIdName> _box;
+    DeviceDAO();
+    ~DeviceDAO();
+
+    DeviceDAO(const DeviceDAO&) = delete;
+    DeviceDAO& operator=(const DeviceDAO&) = delete;
+
+    void Initialize(const std::string& dbPath);
+    obx::Store& GetStore();
+
+    std::unique_ptr<obx::Store> _store;
+    std::optional<obx::Box<DeviceIdName>> _box;
 };

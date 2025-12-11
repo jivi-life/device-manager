@@ -7,4 +7,6 @@ table DeviceIdName {
     deviceId: string;
     
     deviceName: string;
+
+    location: string;
 }

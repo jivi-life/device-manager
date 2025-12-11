@@ -30,7 +30,8 @@ static inline OBX_model* create_obx_model() {
     obx_model_property_flags(model, OBXPropertyFlags_INDEX_HASH);
     obx_model_property_index_id(model, 1, 8712570181577110261);
     obx_model_property(model, "deviceName", OBXPropertyType_String, 3, 413769280637344379);
-    obx_model_entity_last_property_id(model, 3, 413769280637344379);
+    obx_model_property(model, "location", OBXPropertyType_String, 4, 2080430064241495874);
+    obx_model_entity_last_property_id(model, 4, 2080430064241495874);
     
     obx_model_last_entity_id(model, 1, 8856314906101776671);
     obx_model_last_index_id(model, 1, 8712570181577110261);

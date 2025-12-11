@@ -17,6 +17,7 @@ struct DeviceIdName {
     obx_id id;
     std::string deviceId;
     std::string deviceName;
+    std::string location;
 
     struct _OBX_MetaInfo {
         static constexpr obx_schema_id entityId() { return 1; }
@@ -41,5 +42,6 @@ struct DeviceIdName_ {
     static const obx::Property<DeviceIdName, OBXPropertyType_Long> id;
     static const obx::Property<DeviceIdName, OBXPropertyType_String> deviceId;
     static const obx::Property<DeviceIdName, OBXPropertyType_String> deviceName;
+    static const obx::Property<DeviceIdName, OBXPropertyType_String> location;
 };
 

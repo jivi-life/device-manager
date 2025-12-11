@@ -5,7 +5,7 @@
   "entities": [
     {
       "id": "1:8856314906101776671",
-      "lastPropertyId": "3:413769280637344379",
+      "lastPropertyId": "4:2080430064241495874",
       "name": "DeviceIdName",
       "properties": [
         {
@@ -24,6 +24,11 @@
         {
           "id": "3:413769280637344379",
           "name": "deviceName",
+          "type": 9
+        },
+        {
+          "id": "4:2080430064241495874",
+          "name": "location",
           "type": 9
         }
       ]
