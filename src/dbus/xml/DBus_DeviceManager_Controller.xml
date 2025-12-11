@@ -1,0 +1,20 @@
+<!DOCTYPE node PUBLIC "-//freedesktop//DTD D-Bus Object Introspection 1.0//EN"
+                      "http://www.freedesktop.org/standards/dbus/1.0/introspect.dtd">
+<node>
+    <interface name="com.jivi.DeviceManager.Controller">
+        <method name="StartPairing">
+            <annotation name="comment" value="Zigbee 페어링 요청"/>
+            <arg name="time" type="i" direction="in"/>
+            <arg name="resultCode" type="i" direction="out"/>
+        </method>
+        <method name="StopPairing">
+            <arg name="resultCode" type="i" direction="out"/>
+        </method>
+        <signal name="PairingCountdown">
+            <arg name="pairingCountdownSec" type="i"/>
+        </signal>
+        <signal name="ControllerStateChanged">
+            <arg name="state" type="b"/>
+        </signal>
+    </interface>
+</node>

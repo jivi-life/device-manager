@@ -1,7 +1,8 @@
 #include "controller/device/ZigbeeDevice.h"
 #include "controller/device/ZigbeeChildDevice.h"
 
-ZigbeeDevice::ZigbeeDevice(const Json::Value& z2mDeviceJsonData) {
+ZigbeeDevice::ZigbeeDevice(const Json::Value& z2mDeviceJsonData, GDBusConnection* connection)
+    : Device(connection, z2mDeviceJsonData["friendly_name"].asString()) {
     _protocolType = "Zigbee";
     updateProperties(z2mDeviceJsonData);
 }
@@ -99,7 +100,7 @@ void ZigbeeDevice::update(const Json::Value& z2mDeviceJsonData) {
         updateProperties(z2mDeviceJsonData);
         Json::StreamWriterBuilder writer;
         writer["indentation"] = "";
-        _dbusSender.EmitDeviceInfoUpdated(Json::writeString(writer, GetDeviceInfoJson()));
+        EmitInfoUpdated(Json::writeString(writer, GetDeviceInfoJson()));
     }
 }
 
@@ -278,7 +279,7 @@ void ZigbeeDevice::updateState(const std::string& stateJsonString) {
     if(!updatedStates.empty()) {
         Json::StreamWriterBuilder writer;
         writer["indentation"] = "";
-        DBusSignalEmitter::GetInstance().EmitDeviceStateChanged(_friendlyName, Json::writeString(writer, updatedStates));
+        EmitStateChanged(Json::writeString(writer, updatedStates));
     }
     _linkQuality = jsonHasValue(_state, "linkquality") ? static_cast<uint8_t>(_state["linkquality"].asInt()) : 0;
     _lastSeen = static_cast<uint32_t>(std::time(nullptr));

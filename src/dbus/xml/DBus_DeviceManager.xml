@@ -1,0 +1,35 @@
+<!DOCTYPE node PUBLIC "-//freedesktop//DTD D-Bus Object Introspection 1.0//EN"
+                      "http://www.freedesktop.org/standards/dbus/1.0/introspect.dtd">
+<node>
+    <interface name="com.jivi.DeviceManager">
+        <method name="GetDeviceIdPathList">
+            <annotation name="comment" value="디바이스 ID와 Path 목록 가져오기"/>
+            <arg name="deviceIdPathList" type="a{ss}" direction="out"/>
+        </method>
+        <method name="RequestDeviceRemove">
+            <annotation name="comment" value="디바이스 제거 요청"/>
+            <arg name="deviceId" type="s" direction="in"/>
+            <arg name="forceRemove" type="b" direction="in"/>
+            <arg name="block" type="b" direction="in"/>
+            <arg name="resultCode" type="i" direction="out"/>
+        </method>
+        <method name="RequestSetDeviceName">
+            <annotation name="comment" value="디바이스 이름 변경 요청"/>
+            <arg name="deviceId" type="s" direction="in"/>
+            <arg name="deviceName" type="s" direction="in"/>
+            <arg name="resultCode" type="i" direction="out"/>
+        </method>
+        <signal name="DeviceAdded">
+            <arg name="deviceId" type="s"/>
+            <arg name="devicePath" type="s"/>
+        </signal>
+        <signal name="DeviceRemoved">
+            <arg name="deviceId" type="s"/>
+            <arg name="devicePath" type="s"/>
+        </signal>
+        <signal name="DeviceRenamed">
+            <arg name="deviceId" type="s"/>
+            <arg name="deviceName" type="s"/>
+        </signal>
+    </interface>
+</node>

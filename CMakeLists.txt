@@ -60,11 +60,10 @@ set(SOURCES
     src/main.cpp
     src/DeviceManager.cpp
     
-    # DBus
-    src/dbus/DBusSignalEmitter.cpp
-    src/dbus/DBusMethodHandler.cpp
-    src/dbus/gdbus-codegen-method.c
-    src/dbus/gdbus-codegen-signal.c
+    # DBus (gdbus-codegen generated)
+    src/dbus/dbus_devicemanager.c
+    src/dbus/dbus_devicemanager_controller.c
+    src/dbus/dbus_devicemanager_device.c
     
     # MQTT
     src/mqtt/MqttAdapter.cpp
@@ -75,6 +74,7 @@ set(SOURCES
     src/controller/MatterController.cpp
     
     # Device
+    src/controller/device/DeviceBase.cpp
     src/controller/device/ZigbeeDevice.cpp
     src/controller/device/ZigbeeChildDevice.cpp
     

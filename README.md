@@ -31,34 +31,65 @@ DeviceManager는 Zigbee, Matter Device를 관리, 제어하는 프로그램입�
 ./scripts/run.sh
 ```
 
-## 2025.01.29
+## 2025.12.11
 - Zigbee 제어 DBus Interface 가이드
-  - DBus info
-    - Service: `com.jivi.DeviceManager`
-    - Method Interface: `com.jivi.DeviceManager.Method`
-    - Signal Interface: `com.jivi.DeviceManager.Signal`
-    - Object: `/com/jivi/DeviceManager`
-    - Method: `GetDeviceIdNameList`, `GetDeviceInfo`, `RequestSetDevice`, `RequestDeviceRemove`, `RequestSetDeviceName`, `RequestZigbeePermitJoin`, `RequestZigbeePermitJoinStop`, `RequestMatterPermitJoin`, `RequestMatterPermitJoinStop`
-    - Signal: `DeviceAdded`, `DeviceInfoUpdated`, `DeviceRemoved`, `DeviceRenamed`, `DeviceStateNotify`, `DeviceStateChanged`, `ZigbeePermitJoinCountdown`, `MatterPairingCountdown`, `ZigbeeStateChanged`, `MatterStateChanged`
+  - DBus Service: `com.jivi.DeviceManager`
+  
+  ### DeviceManager Interface
+  - Object: `/com/jivi/DeviceManager`
+  - Interface: `com.jivi.DeviceManager`
+  - Methods:
+    - `GetDeviceIdPathList`: 등록된 모든 Device의 ID와 DBus Object Path 목록 반환 (반환값: `a{ss}`)
+    - `RequestDeviceRemove`: Device 제거 요청
+    - `RequestSetDeviceName`: Device 이름 변경 요청
+  - Signals:
+    - `DeviceAdded`: 새 Device 추가 시 발생 (deviceId, devicePath)
+    - `DeviceRemoved`: Device 제거 시 발생 (deviceId, devicePath)
+    - `DeviceRenamed`: Device 이름 변경 시 발생 (deviceId, deviceName)
+  
+  ### Controller Interface (Zigbee/Matter)
+  - Object: 
+    - `/com/jivi/DeviceManager/ZigbeeController` (Zigbee)
+    - `/com/jivi/DeviceManager/MatterController` (Matter)
+  - Interface: `com.jivi.DeviceManager.Controller`
+  - Methods:
+    - `StartPairing`: 페어링 시작 (time: 초 단위 페어링 시간)
+    - `StopPairing`: 페어링 중지
+  - Signals:
+    - `PairingCountdown`: 페어링 카운트다운 (pairingCountdownSec)
+    - `ControllerStateChanged`: Controller 상태 변경 (state: boolean)
+  
+  ### Device Interface
+  - Object: `/com/jivi/DeviceManager/Device/{deviceId}` (각 Device마다 고유한 Object Path)
+  - Interface: `com.jivi.DeviceManager.Device`
+  - Methods:
+    - `GetInfo`: Device 정보 조회 (반환값: JSON 문자열)
+    - `GetState`: Device 상태 조회 (반환값: JSON 문자열)
+    - `SetState`: Device 제어 요청 (stateJson: JSON 문자열, 반환값: resultCode)
+  - Signals:
+    - `StateNotify`: Device 상태 정보 수신 시 발생 (상태 변경 여부와 관계없이 발생)
+    - `StateChanged`: Device 상태 변경 시 발생 (상태가 실제로 변경된 경우만 발생)
+    - `InfoUpdated`: Device 정보 업데이트 시 발생 (infoJson)
+  
   - DBus 테스트 커멘드
-    - Get Device ID and Name list
-      - `dbus-send --session --print-reply --dest=com.jivi.DeviceManager /com/jivi/DeviceManager com.jivi.DeviceManager.Method.GetDeviceIdNameList`
-    - Get Device info
-      - `dbus-send --session --print-reply --dest=com.jivi.DeviceManager /com/jivi/DeviceManager com.jivi.DeviceManager.Method.GetDeviceInfo string:"0x70b3d52b600bd4fa"`
-    - Request Set Device name
-      - `dbus-send --session --print-reply --dest=com.jivi.DeviceManager /com/jivi/DeviceManager com.jivi.DeviceManager.Method.RequestSetDeviceName string:"0x70b3d52b600bd4fa" string:"가습기 콘센트"`
-      - `dbus-send --session --print-reply --dest=com.jivi.DeviceManager /com/jivi/DeviceManager com.jivi.DeviceManager.Method.RequestSetDeviceName string:"0xa4c138adf3375fc3" string:"거실조명"`
-    - Request Set Device
-      - `dbus-send --session --print-reply --dest=com.jivi.DeviceManager /com/jivi/DeviceManager com.jivi.DeviceManager.Method.RequestSetDevice string:"0x70b3d52b600bd4fa" string:'{"state":"ON"}'`
-      - `dbus-send --session --print-reply --dest=com.jivi.DeviceManager /com/jivi/DeviceManager com.jivi.DeviceManager.Method.RequestSetDevice string:"거실조명" string:'{"state":"ON", "brightness": 180}'`
-    - Request Device remove
-      - `dbus-send --session --print-reply --dest=com.jivi.DeviceManager /com/jivi/DeviceManager com.jivi.DeviceManager.Method.RequestDeviceRemove string:"0x70b3d52b600bd4fa" boolean:false boolean:false`
-    - Request Zigbee Permit join
-      - `dbus-send --session --print-reply --dest=com.jivi.DeviceManager /com/jivi/DeviceManager com.jivi.DeviceManager.Method.RequestZigbeePermitJoin int32:10`
-    - Request Zigbee Permit join stop
-      - `dbus-send --session --print-reply --dest=com.jivi.DeviceManager /com/jivi/DeviceManager com.jivi.DeviceManager.Method.RequestZigbeePermitJoinStop`
-    - Request Matter Pairing start
-      - `dbus-send --session --print-reply --dest=com.jivi.DeviceManager /com/jivi/DeviceManager com.jivi.DeviceManager.Method.RequestMatterPairing string:"MT:CKRU68QJ01F-HK5VD00"`
-    - Request Matter Pairing stop
-      - `dbus-send --session --print-reply --dest=com.jivi.DeviceManager /com/jivi/DeviceManager com.jivi.DeviceManager.Method.RequestMatterPairingStop`
-    
+    - Get Device ID and Path list (DeviceManager)
+      - `dbus-send --session --print-reply --dest=com.jivi.DeviceManager /com/jivi/DeviceManager com.jivi.DeviceManager.GetDeviceIdPathList`
+    - Request Set Device name (DeviceManager)
+      - `dbus-send --session --print-reply --dest=com.jivi.DeviceManager /com/jivi/DeviceManager com.jivi.DeviceManager.RequestSetDeviceName string:"0xa81710b91fc00000" string:"테이블조명"`
+      - `dbus-send --session --print-reply --dest=com.jivi.DeviceManager /com/jivi/DeviceManager com.jivi.DeviceManager.RequestSetDeviceName string:"0xa4c1388850daec6e" string:"테이블블조명스위치"`
+    - Request Device remove (DeviceManager)
+      - `dbus-send --session --print-reply --dest=com.jivi.DeviceManager /com/jivi/DeviceManager com.jivi.DeviceManager.RequestDeviceRemove string:"0x70b3d52b600bd4fa" boolean:false boolean:false`
+    - Request Zigbee Permit join (ZigbeeController)
+      - `dbus-send --session --print-reply --dest=com.jivi.DeviceManager /com/jivi/DeviceManager/ZigbeeController com.jivi.DeviceManager.Controller.StartPairing int32:10`
+    - Request Zigbee Permit join stop (ZigbeeController)
+      - `dbus-send --session --print-reply --dest=com.jivi.DeviceManager /com/jivi/DeviceManager/ZigbeeController com.jivi.DeviceManager.Controller.StopPairing`
+    - Request Matter Pairing start (MatterController)
+      - `dbus-send --session --print-reply --dest=com.jivi.DeviceManager /com/jivi/DeviceManager/MatterController com.jivi.DeviceManager.Controller.StartPairing int32:60`
+    - Request Matter Pairing stop (MatterController)
+      - `dbus-send --session --print-reply --dest=com.jivi.DeviceManager /com/jivi/DeviceManager/MatterController com.jivi.DeviceManager.Controller.StopPairing`
+    - Get Device info (Device)
+      - `dbus-send --session --print-reply --dest=com.jivi.DeviceManager /com/jivi/DeviceManager/Device/0xa81710b91fc00000 com.jivi.DeviceManager.Device.GetInfo`
+    - Get Device state (Device)
+      - `dbus-send --session --print-reply --dest=com.jivi.DeviceManager /com/jivi/DeviceManager/Device/0xa81710b91fc00000 com.jivi.DeviceManager.Device.GetState`
+    - Request Set Device state (Device)
+      - `dbus-send --session --print-reply --dest=com.jivi.DeviceManager /com/jivi/DeviceManager/Device/0xa81710b91fc00000 com.jivi.DeviceManager.Device.SetState string:'{"state":"ON"}'`   

@@ -24,35 +24,31 @@ if ! command -v gdbus-codegen >/dev/null 2>&1; then
     exit 1
 fi
 
-# XML 파일들이 존재하는지 확인
-for xml_file in "$SCRIPT_DIR/DeviceManager_DBus_Method.xml" "$SCRIPT_DIR/DeviceManager_DBus_Signal.xml"; do
+# SCRIPT_DIR에 있는 모든 .xml 파일 처리
+for xml_file in "$SCRIPT_DIR"/*.xml; do
+    # 파일이 존재하는지 확인
     if [ ! -f "$xml_file" ]; then
-        echo "XML 파일을 찾을 수 없습니다: $xml_file"
-        exit 1
+        continue
     fi
+    
+    # 파일명에서 경로와 확장자 제거 후 소문자로 변환
+    filename=$(basename "$xml_file" .xml)
+    lowercase_name=$(echo "$filename" | tr '[:upper:]' '[:lower:]')
+    
+    echo "처리 중: $filename"
+    
+    # codegen 파일 처리
+    gdbus-codegen \
+        --generate-c-code "$lowercase_name" \
+        --interface-prefix com. \
+        --output-directory "$SCRIPT_DIR/.." \
+        "$xml_file"
+    
+    # gdbus rst 생성
+    gdbus-codegen \
+        --generate-rst "$SCRIPT_DIR/rst-$lowercase_name" \
+        --interface-prefix com. \
+        "$xml_file"
 done
-
-# codegen 파일 처리 
-gdbus-codegen \
-    --generate-c-code gdbus-codegen-method \
-    --interface-prefix com.jivi. \
-    --output-directory $SCRIPT_DIR/.. \
-    $SCRIPT_DIR/DeviceManager_DBus_Method.xml
-gdbus-codegen \
-    --generate-c-code gdbus-codegen-signal \
-    --interface-prefix com.jivi. \
-    --output-directory $SCRIPT_DIR/.. \
-    $SCRIPT_DIR/DeviceManager_DBus_Signal.xml
-
-
-# gdbus rst 생성
-gdbus-codegen \
-    --generate-rst "$SCRIPT_DIR/rst-method" \
-    --interface-prefix com.jivi. \
-    "$SCRIPT_DIR/DeviceManager_DBus_Method.xml"
-gdbus-codegen \
-    --generate-rst "$SCRIPT_DIR/rst-signal" \
-    --interface-prefix com.jivi. \
-    "$SCRIPT_DIR/DeviceManager_DBus_Signal.xml"
 
 echo "gdbus inferfase code 생성 완료"

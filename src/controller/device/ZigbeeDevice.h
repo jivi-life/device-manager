@@ -13,7 +13,6 @@
 #include "controller/device/expose/ZigbeeExpose.h"
 #include "controller/device/expose/ZigbeeExposeUtils.h"
 #include "mqtt/MqttAdapter.h"
-#include "dbus/DBusSignalEmitter.h"
 #include "common/util/log.h"
 #include <json/json.h>
 
@@ -22,7 +21,7 @@ class ZigbeeChildDevice;
 
 class ZigbeeDevice : public Device {
 public:
-    ZigbeeDevice(const Json::Value& z2mDeviceJsonData);
+    ZigbeeDevice(const Json::Value& z2mDeviceJsonData, GDBusConnection* connection);
     ~ZigbeeDevice();
 
     void update(const Json::Value& z2mDeviceJsonData);
@@ -51,7 +50,6 @@ protected:
     bool jsonHasValue(const Json::Value& json, const std::string& key);
 
     MqttAdapter& _mqttAdapter = MqttAdapter::GetInstance();
-    DBusSignalEmitter& _dbusSender = DBusSignalEmitter::GetInstance();
 
     zigbee::device::Type _type; // 장치 유형
     std::string _friendlyName; // 장치 이름 = _deviceId

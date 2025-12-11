@@ -1,0 +1,30 @@
+<!DOCTYPE node PUBLIC "-//freedesktop//DTD D-Bus Object Introspection 1.0//EN"
+                      "http://www.freedesktop.org/standards/dbus/1.0/introspect.dtd">
+<node>
+    <interface name="com.jivi.DeviceManager.Device">
+        <method name="GetInfo">
+            <annotation name="comment" value="디바이스 정보 가져오기"/>
+            <arg name="infoJson" type="s" direction="out"/>
+        </method>
+        <method name="GetState">
+            <annotation name="comment" value="디바이스 상태 가져오기"/>
+            <arg name="stateJson" type="s" direction="out"/>
+        </method>
+        <method name="SetState">
+            <annotation name="comment" value="디바이스 제어(set) 요청. 제어 요청 성공/실패 결과가 아닌 요청을 접수했음에 대한 return 값 반환"/>
+            <arg name="stateJson" type="s" direction="in"/>
+            <arg name="resultCode" type="i" direction="out"/>
+        </method>
+        <signal name="StateNotify">
+            <annotation name="comment" value="상태 값 변경이 없어도 디바이스로부터 상태 정보 수신 시 발생"/>
+            <arg name="stateJson" type="s"/>
+        </signal>
+        <signal name="StateChanged">
+            <annotation name="comment" value="상태 값 변경이 있을 때만 발생"/>
+            <arg name="stateJson" type="s"/>
+        </signal>
+        <signal name="InfoUpdated">
+            <arg name="infoJson" type="s"/>
+        </signal>
+    </interface>
+</node>

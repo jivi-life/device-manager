@@ -1,6 +1,7 @@
 #include "controller/ZigbeeController.h"
 
-ZigbeeController::ZigbeeController()
+ZigbeeController::ZigbeeController(GDBusConnection* connection)
+    : BaseController(connection, ZIGBEE_CONTROLLER_DBUS_PATH)
 {
     // Constructor implementation
     LOG("Creating Zigbee Controller");
@@ -39,10 +40,10 @@ void ZigbeeController::HandleTask(const dbus::ControllerTask& task) {
     // TODO : 작업의 result code 처리. dbus::ResultCode 를 transaction id 사용(구현필요)해서 return 해줄것인가?
     switch(task.type) {
         case dbus::ControllerTaskType::PermitJoin:
-            StartPermitJoin(std::get<dbus::PermitJoinInput>(task.data).time);
+            OnStartPairing(std::get<dbus::PermitJoinInput>(task.data).time);
             break;
         case dbus::ControllerTaskType::PermitJoinStop:
-            StopPermitJoin();
+            OnStopPairing();
             break;
         case dbus::ControllerTaskType::RemoveDevice:
             RemoveDevice(std::get<dbus::RemoveDeviceInput>(task.data).deviceId, std::get<dbus::RemoveDeviceInput>(task.data).forceRemove, std::get<dbus::RemoveDeviceInput>(task.data).block);
@@ -77,7 +78,7 @@ dbus::ResultCode ZigbeeController::RemoveDevice(const std::string& deviceId, con
     return checkResponseState(response.get());
 }
 
-dbus::ResultCode ZigbeeController::StartPermitJoin(const int32_t& time) {
+dbus::ResultCode ZigbeeController::OnStartPairing(int32_t time) {
     LOG("Start Permit Join");
     Json::Value payload;
     payload["value"] = true;
@@ -95,7 +96,7 @@ dbus::ResultCode ZigbeeController::StartPermitJoin(const int32_t& time) {
     }
 }
 
-dbus::ResultCode ZigbeeController::StopPermitJoin() {
+dbus::ResultCode ZigbeeController::OnStopPairing() {
     LOG("Stop Permit Join");
     Json::Value payload;
     payload["value"] = false;
@@ -115,13 +116,13 @@ bool ZigbeeController::PermitjoinTimerThreadStart(const int32_t& time) {
     std::thread([this, time]() {
         for(int remainTime = time; remainTime > 0; remainTime--) {
             if(_permitjoinTimerThreadRunning) {
-                _dbusSender.EmitZigbeePermitJoinCountdown(remainTime);
+                EmitPairingCountdown(remainTime);
                 std::this_thread::sleep_for(std::chrono::seconds(1));
             }else{
                 break;
             }
         }
-        _dbusSender.EmitZigbeePermitJoinCountdown(0);
+        EmitPairingCountdown(0);
         _permitjoinTimerThreadRunning = false;
     }).detach();
     return true;
@@ -174,10 +175,10 @@ void ZigbeeController::MqttOnDevices(const std::string& topic, const std::string
 }
 
 void ZigbeeController::AddNewDevice(const Json::Value& deviceJson) {
-    std::shared_ptr<ZigbeeDevice> newDevice = std::make_shared<ZigbeeDevice>(deviceJson);
+    std::unique_ptr<ZigbeeDevice> newDevice = std::make_unique<ZigbeeDevice>(deviceJson, _connection);
     std::string deviceId = newDevice->GetDeviceId();
     zigbee::device::Type deviceType = newDevice->getType();
-    _devicesMap[deviceId] = newDevice;
+    _devicesMap[deviceId] = std::move(newDevice);
     if(deviceType != zigbee::device::Type::COORDINATOR && deviceType != zigbee::device::Type::GROUP) {
         // Device 상태 수신 MQTT 콜백 등록
         _mqttAdapter.addDeviceStateCallbackList(deviceId);
@@ -194,14 +195,8 @@ void ZigbeeController::AddNewDevice(const Json::Value& deviceJson) {
         
         // 이미 등록된 Device인지 확인 후 New Device 이벤트 발송
         if(_deviceIdNameMap->find(deviceId) == _deviceIdNameMap->end()) {
-            for(auto& deviceInfoJson : deviceInfoJsonArray) {
-                deviceInfoJson["deviceName"] = deviceInfoJson["deviceId"]; // 새로운 Device는 Name이 없으므로 friendly_name으로 설정
-                DeviceAdded(deviceInfoJson["deviceId"].asString());
-                // Device 추가 이벤트 발송
-                Json::StreamWriterBuilder writer;
-                writer["indentation"] = "";
-                _dbusSender.EmitDeviceAdded(Json::writeString(writer, deviceInfoJson));
-            }
+            DeviceAdded(deviceId);
+            // Device는 자체적으로 DBus에 등록되어 있으므로 별도의 emit 불필요
         }
     }
 }
@@ -266,7 +261,8 @@ void ZigbeeController::mqttOnDeviceState(const std::string& topic, const std::st
     ZigbeeDevice* device = GetDevice(deviceId);
     if(device != nullptr) {
         device->updateState(message);
-        _dbusSender.EmitDeviceStateNotify(deviceId, message);
+        // Device가 자체적으로 StateNotify 시그널을 emit
+        device->EmitStateNotify(message);
     }
 }
 
@@ -316,20 +312,19 @@ void ZigbeeController::mqttOnState(const std::string& topic, const std::string& 
     
     std::string state = mqttPayload["state"].asString();
     if(state == "online") {
-        _dbusSender.EmitZigbeeStateChanged(true);
+        EmitControllerStateChanged(true);
     }else if(state == "offline") {
-        _dbusSender.EmitZigbeeStateChanged(false);
+        EmitControllerStateChanged(false);
     }
 }
 
 void ZigbeeController::deviceRemoved(const std::string& deviceId) {
     if(_devicesMap.find(deviceId) != _devicesMap.end()) {
         zigbee::device::Type rmType = _devicesMap.at(deviceId)->getType();
-        _devicesMap.erase(deviceId);
+        _devicesMap.erase(deviceId);  // Device 소멸 시 자동으로 DBus unexport
         if(rmType != zigbee::device::Type::COORDINATOR && rmType != zigbee::device::Type::GROUP) {
             _mqttAdapter.removeDeviceStateCallbackList(deviceId);
             DeviceRemoved(deviceId);
-            _dbusSender.EmitDeviceRemoved(deviceId);
         }
     }
 }

@@ -8,13 +8,14 @@
 #include "controller/device/ZigbeeDevice.h"
 #include "controller/device/ZigbeeChildDevice.h"
 #include "mqtt/MqttAdapter.h"
-#include "dbus/DBusSignalEmitter.h"
 #include "common/dbus/dbus_defs.h"
 #include "controller/BaseController.h"
 
+#define ZIGBEE_CONTROLLER_DBUS_PATH "/com/jivi/DeviceManager/ZigbeeController"
+
 class ZigbeeController : public BaseController {
 public:
-    ZigbeeController();
+    ZigbeeController(GDBusConnection* connection);
     ~ZigbeeController();
     // 복사 및 할당 방지
     ZigbeeController(const ZigbeeController&) = delete;
@@ -26,15 +27,14 @@ public:
 protected:
     void HandleTask(const dbus::ControllerTask& task) override;
 
+    dbus::ResultCode OnStartPairing(int32_t time) override;
+    dbus::ResultCode OnStopPairing() override;
+
 private:
     MqttAdapter& _mqttAdapter = MqttAdapter::GetInstance();
-    DBusSignalEmitter& _dbusSender = DBusSignalEmitter::GetInstance();
     // Zigbee Device 목록
     std::map<std::string, std::shared_ptr<ZigbeeDevice>> _devicesMap; // key: _deviceId(=Z2M의 friendly_name), value: ZigbeeDevice
 
-    // Zigbee Device join 허용 메소드
-    dbus::ResultCode StartPermitJoin(const int32_t& time);
-    dbus::ResultCode StopPermitJoin();
     // permitjoin timer thread
     std::atomic<bool> _permitjoinTimerThreadRunning{false};
     bool PermitjoinTimerThreadStart(const int32_t& time);

@@ -1,8 +1,8 @@
 .. _com.jivi.DeviceManager.Signal:
 
-=============================
-com.jivi.DeviceManager.Signal
-=============================
+=========================
+jivi.DeviceManager.Signal
+=========================
 
 -----------
 Description
@@ -14,11 +14,13 @@ Description
 
 
 
+.. _com.jivi.DeviceManager.Signal Signals:
+
 -------
 Signals
 -------
 
-.. com.jivi.DeviceManager.Signal Signals:
+.. _com.jivi.DeviceManager.Signal::DeviceAdded:
 
 com.jivi.DeviceManager.Signal::DeviceAdded
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -38,6 +40,8 @@ deviceInfoJson
 
 
 
+.. _com.jivi.DeviceManager.Signal::DeviceInfoUpdated:
+
 com.jivi.DeviceManager.Signal::DeviceInfoUpdated
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
@@ -56,6 +60,8 @@ deviceInfoJson
 
 
 
+.. _com.jivi.DeviceManager.Signal::DeviceRemoved:
+
 com.jivi.DeviceManager.Signal::DeviceRemoved
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
@@ -73,6 +79,8 @@ deviceId
   
 
 
+
+.. _com.jivi.DeviceManager.Signal::DeviceRenamed:
 
 com.jivi.DeviceManager.Signal::DeviceRenamed
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -96,6 +104,8 @@ deviceName
 
 
 
+.. _com.jivi.DeviceManager.Signal::DeviceStateNotify:
+
 com.jivi.DeviceManager.Signal::DeviceStateNotify
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
@@ -117,6 +127,8 @@ deviceStateJson
   
 
 
+
+.. _com.jivi.DeviceManager.Signal::DeviceStateChanged:
 
 com.jivi.DeviceManager.Signal::DeviceStateChanged
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -140,6 +152,8 @@ deviceStateJson
 
 
 
+.. _com.jivi.DeviceManager.Signal::ZigbeePermitJoinCountdown:
+
 com.jivi.DeviceManager.Signal::ZigbeePermitJoinCountdown
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
@@ -157,6 +171,8 @@ permitJoinCountdownSec
   
 
 
+
+.. _com.jivi.DeviceManager.Signal::MatterPairingCountdown:
 
 com.jivi.DeviceManager.Signal::MatterPairingCountdown
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -176,6 +192,8 @@ pairingCountdownSec
 
 
 
+.. _com.jivi.DeviceManager.Signal::ZigbeeStateChanged:
+
 com.jivi.DeviceManager.Signal::ZigbeeStateChanged
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
@@ -193,6 +211,8 @@ state
   
 
 
+
+.. _com.jivi.DeviceManager.Signal::MatterStateChanged:
 
 com.jivi.DeviceManager.Signal::MatterStateChanged
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^

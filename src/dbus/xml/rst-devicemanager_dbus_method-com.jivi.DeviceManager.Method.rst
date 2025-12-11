@@ -1,8 +1,8 @@
 .. _com.jivi.DeviceManager.Method:
 
-=============================
-com.jivi.DeviceManager.Method
-=============================
+=========================
+jivi.DeviceManager.Method
+=========================
 
 -----------
 Description
@@ -14,11 +14,13 @@ Description
 
 
 
+.. _com.jivi.DeviceManager.Method Methods:
+
 -------
 Methods
 -------
 
-.. com.jivi.DeviceManager.Method Methods:
+.. _com.jivi.DeviceManager.Method.GetDeviceIdNameList:
 
 com.jivi.DeviceManager.Method.GetDeviceIdNameList
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -33,7 +35,12 @@ com.jivi.DeviceManager.Method.GetDeviceIdNameList
 
 
 
+deviceIdNameList
+  
 
+
+
+.. _com.jivi.DeviceManager.Method.GetDeviceInfo:
 
 com.jivi.DeviceManager.Method.GetDeviceInfo
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -52,7 +59,12 @@ com.jivi.DeviceManager.Method.GetDeviceInfo
 deviceIdOrName
   
 
+deviceInfoJson
+  
 
+
+
+.. _com.jivi.DeviceManager.Method.GetDeviceState:
 
 com.jivi.DeviceManager.Method.GetDeviceState
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -71,7 +83,12 @@ com.jivi.DeviceManager.Method.GetDeviceState
 deviceIdOrName
   
 
+deviceStateJson
+  
 
+
+
+.. _com.jivi.DeviceManager.Method.RequestSetDevice:
 
 com.jivi.DeviceManager.Method.RequestSetDevice
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -94,7 +111,12 @@ deviceIdOrName
 setCommandJson
   
 
+resultCode
+  
 
+
+
+.. _com.jivi.DeviceManager.Method.RequestDeviceRemove:
 
 com.jivi.DeviceManager.Method.RequestDeviceRemove
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -121,7 +143,12 @@ forceRemove
 block
   
 
+resultCode
+  
 
+
+
+.. _com.jivi.DeviceManager.Method.RequestSetDeviceName:
 
 com.jivi.DeviceManager.Method.RequestSetDeviceName
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -144,7 +171,12 @@ deviceId
 deviceName
   
 
+resultCode
+  
 
+
+
+.. _com.jivi.DeviceManager.Method.RequestZigbeePermitJoin:
 
 com.jivi.DeviceManager.Method.RequestZigbeePermitJoin
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -163,7 +195,12 @@ com.jivi.DeviceManager.Method.RequestZigbeePermitJoin
 time
   
 
+resultCode
+  
 
+
+
+.. _com.jivi.DeviceManager.Method.RequestZigbeePermitJoinStop:
 
 com.jivi.DeviceManager.Method.RequestZigbeePermitJoinStop
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -178,7 +215,12 @@ com.jivi.DeviceManager.Method.RequestZigbeePermitJoinStop
 
 
 
+resultCode
+  
 
+
+
+.. _com.jivi.DeviceManager.Method.RequestMatterPairing:
 
 com.jivi.DeviceManager.Method.RequestMatterPairing
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -197,7 +239,12 @@ com.jivi.DeviceManager.Method.RequestMatterPairing
 setupPayload
   
 
+resultCode
+  
 
+
+
+.. _com.jivi.DeviceManager.Method.RequestMatterPairingStop:
 
 com.jivi.DeviceManager.Method.RequestMatterPairingStop
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -211,5 +258,8 @@ com.jivi.DeviceManager.Method.RequestMatterPairingStop
 
 
 
+
+resultCode
+  
 
 

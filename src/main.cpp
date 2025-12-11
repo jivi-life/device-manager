@@ -1,5 +1,3 @@
-#include "dbus/DBusMethodHandler.h"
-#include "dbus/DBusSignalEmitter.h"
 #include <atomic>
 #include <csignal>
 #include "common/util/log.h"
@@ -30,15 +28,12 @@ int main() {
         return 1;
     }
 
-    // D-Bus 객체 등록
+    // D-Bus 버스 이름 등록
     g_bus_own_name_on_connection(connection, "com.jivi.DeviceManager",
                                G_BUS_NAME_OWNER_FLAGS_NONE, NULL, NULL, NULL, NULL);
 
-    // DBusSender와 DBusMethodHandler 초기화
-    DBusSignalEmitter::GetInstance().Initialize(connection, "/com/jivi/DeviceManager");
-    DeviceManager deviceManager;
-    DBusMethodHandler *dbusReceiver = new DBusMethodHandler(connection, &deviceManager);
-    dbusReceiver->Initialize();
+    // DeviceManager 초기화 (DBus 인터페이스 자체적으로 관리)
+    DeviceManager* deviceManager = new DeviceManager(connection);
 
     // systemd에 서비스 준비 완료 알림. 이 명령 이후 다른 프로그램이 실행됨.
     LOG("Device Manager DBus setup completed. Notifying systemd...");
@@ -50,9 +45,9 @@ int main() {
     
     // 정리
     LOG("Shutting down Device Manager...");
-    if (dbusReceiver) {
-        delete dbusReceiver;
-        dbusReceiver = nullptr;
+    if (deviceManager) {
+        delete deviceManager;
+        deviceManager = nullptr;
     }
     if (connection && G_IS_OBJECT(connection)) {
         g_object_unref(connection);
