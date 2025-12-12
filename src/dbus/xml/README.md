@@ -1,18 +1,17 @@
 # DBus method, signal 작성, 적용 가이드.
 
 ### 1. XML 파일을 작성
-`DeviceManager_DBus_Method.xml`, `DeviceManager_DBus_Signal.xml` 파일을 xml 포멧에 맞게 작성 한다.
+- 가능한 객체 지향 구조에 맞도록 xml 파일을 생성
+- ex) `DBus_DeviceManager.xml`, `DBus_DeviceManager_Controller.xml`, `DBus_DeviceManager_Device.xml` 파일을 xml 포멧에 맞게 작성 한다.
 
 ### 2. 스크립트 실행
-`create_xml2gdbus-codegen.sh` 을 실행.
+- `create_xml2gdbus-codegen.sh` 을 실행.
 
 ### 3. 생성된 파일 확인
-`src/dbus/` 경로에 `gdbus-codegen-method.c`, `gdbus-codegen-method.h`, `gdbus-codegen-signal.h`, `gdbus-codegen-signal.c` 파일이 생성됨
+- `src/dbus/` 경로에 xml 파일명의 lower case로 .c .h 파일 생성
 
-### 4. 추가한 Method, signal 을 작성
-`src/dbus/DBusMethodHandler.h`, `src/dbus/DBusSignalEmitter.h`  
-`dbus/DBusMethodHandler.cpp`, `dbus/DBusSignalEmitter.cpp`  
-파일에 1번에서 추가 생성한 Signal, Method 를 구현
+### 4. 생성된 파일을 import 해서 구현
+- 생성된 파일은 dbus skeleton 으로 참조해서 구현
 
 #### 참고.
 - 이 폴더(src/dbus/xml/)는 실제 빌드 시 사용하지 않는 폴더임.
