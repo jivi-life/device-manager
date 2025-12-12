@@ -76,7 +76,6 @@ set(SOURCES
     # Device
     src/controller/device/DeviceBase.cpp
     src/controller/device/ZigbeeDevice.cpp
-    src/controller/device/ZigbeeChildDevice.cpp
     
     # Device Expose
     src/controller/device/expose/ZigbeeExpose.cpp
@@ -95,9 +94,8 @@ set(SOURCES
     src/controller/device/expose/ZigbeeExposeUtils.cpp
     
     # Database
-    src/controller/database/Database.cpp
     src/controller/database/DeviceDAO.cpp
-    src/controller/database/device.obx.cpp
+    src/controller/database/DeviceManager.obx.cpp
 )
 
 # Create executable

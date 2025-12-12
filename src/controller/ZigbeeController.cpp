@@ -36,33 +36,16 @@ void ZigbeeController::registerMqttCallback() {
     _mqttAdapter.connect();
 }
 
-void ZigbeeController::HandleTask(const dbus::ControllerTask& task) {
-    // TODO : 작업의 result code 처리. dbus::ResultCode 를 transaction id 사용(구현필요)해서 return 해줄것인가?
-    switch(task.type) {
-        case dbus::ControllerTaskType::PermitJoin:
-            OnStartPairing(std::get<dbus::PermitJoinInput>(task.data).time);
-            break;
-        case dbus::ControllerTaskType::PermitJoinStop:
-            OnStopPairing();
-            break;
-        case dbus::ControllerTaskType::RemoveDevice:
-            RemoveDevice(std::get<dbus::RemoveDeviceInput>(task.data).deviceId, std::get<dbus::RemoveDeviceInput>(task.data).forceRemove, std::get<dbus::RemoveDeviceInput>(task.data).block);
-            break;
-        case dbus::ControllerTaskType::SetDevice:
-            SetDevice(std::get<dbus::SetDeviceInput>(task.data).deviceId, std::get<dbus::SetDeviceInput>(task.data).setCommandJson);
-            break;
-        default:
-            break;
-    }
-}
-
-const std::map<std::string, std::shared_ptr<ZigbeeDevice>>& ZigbeeController::getDevicesMap() const {
+std::map<std::string, std::shared_ptr<ZigbeeDevice>> ZigbeeController::getDevicesMap() const {
+    std::shared_lock<std::shared_mutex> lock(_devicesMapMutex);
     return _devicesMap;
 }
 
 ZigbeeDevice* ZigbeeController::GetDevice(const std::string& deviceId) {
-    if(_devicesMap.find(deviceId) != _devicesMap.end()) {
-        return _devicesMap.at(deviceId).get();
+    std::shared_lock<std::shared_mutex> lock(_devicesMapMutex);
+    auto it = _devicesMap.find(deviceId);
+    if(it != _devicesMap.end()) {
+        return it->second.get();
     }
     return nullptr;
 }
@@ -161,12 +144,17 @@ void ZigbeeController::MqttOnDevices(const std::string& topic, const std::string
             }
 
             std::string deviceId = deviceJson["friendly_name"].asString();
-            if(_devicesMap.find(deviceId) == _devicesMap.end()) {
-                // 새로운 디바이스 추가
-                AddNewDevice(deviceJson);
-            }else{
-                // 이미 존재하는 디바이스 업데이트
-                UpdateDevice(deviceJson);
+            {
+                std::shared_lock<std::shared_mutex> lock(_devicesMapMutex);
+                if(_devicesMap.find(deviceId) == _devicesMap.end()) {
+                    lock.unlock(); // 쓰기 전에 공유 lock 해제
+                    // 새로운 디바이스 추가
+                    AddNewDevice(deviceJson);
+                }else{
+                    lock.unlock(); // 쓰기 전에 공유 lock 해제
+                    // 이미 존재하는 디바이스 업데이트
+                    UpdateDevice(deviceJson);
+                }
             }
         }
     } catch (const std::exception& e) {
@@ -178,40 +166,35 @@ void ZigbeeController::AddNewDevice(const Json::Value& deviceJson) {
     std::unique_ptr<ZigbeeDevice> newDevice = std::make_unique<ZigbeeDevice>(deviceJson, _connection);
     std::string deviceId = newDevice->GetDeviceId();
     zigbee::device::Type deviceType = newDevice->getType();
-    _devicesMap[deviceId] = std::move(newDevice);
+    {
+        std::unique_lock<std::shared_mutex> lock(_devicesMapMutex);
+        _devicesMap[deviceId] = std::move(newDevice);
+    }
     if(deviceType != zigbee::device::Type::COORDINATOR && deviceType != zigbee::device::Type::GROUP) {
         // Device 상태 수신 MQTT 콜백 등록
         _mqttAdapter.addDeviceStateCallbackList(deviceId);
         
-        Json::Value deviceInfoJsonArray(Json::arrayValue);
-        deviceInfoJsonArray.append(newDevice->GetDeviceInfoJson());
-        // child device 확인
-        if(newDevice->hasChildDevice()) {
-            for(const auto& [endpointName, childDevice] : newDevice->getChildDeviceMap()) {
-                _devicesMap[childDevice->GetDeviceId()] = childDevice;
-                deviceInfoJsonArray.append(childDevice->GetDeviceInfoJson());
-            }
-        }
-        
         // 이미 등록된 Device인지 확인 후 New Device 이벤트 발송
         if(_deviceIdNameMap->find(deviceId) == _deviceIdNameMap->end()) {
             DeviceAdded(deviceId);
-            // Device는 자체적으로 DBus에 등록되어 있으므로 별도의 emit 불필요
         }
     }
 }
 
 void ZigbeeController::UpdateDevice(const Json::Value& deviceJson) {
     std::string deviceId = deviceJson["friendly_name"].asString();
-    std::shared_ptr<ZigbeeDevice>& device = _devicesMap[deviceId];
-    device->update(deviceJson);
-}
-
-void ZigbeeController::SetDevice(const std::string& deviceId, const std::string& setCommandJson) {
-    ZigbeeDevice* device = GetDevice(deviceId);
-    if(device != nullptr) {
-        device->RequestSet(setCommandJson);
+    std::shared_ptr<ZigbeeDevice> device;
+    {
+        std::shared_lock<std::shared_mutex> lock(_devicesMapMutex);
+        auto it = _devicesMap.find(deviceId);
+        if(it != _devicesMap.end()) {
+            device = it->second;
+        } else {
+            return; // 디바이스가 없으면 반환
+        }
     }
+    // mutex 범위 밖에서 update 호출 (update는 const하지 않을 수 있지만, device 자체는 안전하게 보유)
+    device->update(deviceJson);
 }
 
 void ZigbeeController::mqttOnDeviceRemove(const std::string& topic, const std::string& message) {
@@ -319,9 +302,18 @@ void ZigbeeController::mqttOnState(const std::string& topic, const std::string& 
 }
 
 void ZigbeeController::deviceRemoved(const std::string& deviceId) {
-    if(_devicesMap.find(deviceId) != _devicesMap.end()) {
-        zigbee::device::Type rmType = _devicesMap.at(deviceId)->getType();
-        _devicesMap.erase(deviceId);  // Device 소멸 시 자동으로 DBus unexport
+    zigbee::device::Type rmType;
+    bool deviceFound = false;
+    {
+        std::unique_lock<std::shared_mutex> lock(_devicesMapMutex);
+        auto it = _devicesMap.find(deviceId);
+        if(it != _devicesMap.end()) {
+            rmType = it->second->getType();
+            _devicesMap.erase(it);  // Device 소멸 시 자동으로 DBus unexport
+            deviceFound = true;
+        }
+    }
+    if(deviceFound) {
         if(rmType != zigbee::device::Type::COORDINATOR && rmType != zigbee::device::Type::GROUP) {
             _mqttAdapter.removeDeviceStateCallbackList(deviceId);
             DeviceRemoved(deviceId);

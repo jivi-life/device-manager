@@ -16,9 +16,6 @@
 #include "common/util/log.h"
 #include <json/json.h>
 
-// Forward declaration
-class ZigbeeChildDevice;
-
 class ZigbeeDevice : public Device {
 public:
     ZigbeeDevice(const Json::Value& z2mDeviceJsonData, GDBusConnection* connection);
@@ -41,9 +38,6 @@ public:
     dbus::ResultCode RequestSet(const std::string& requestJson) override;
     void requestGetAllState();
 
-    // Child device 관리
-    const std::map<std::string, std::shared_ptr<ZigbeeChildDevice>>& getChildDeviceMap() const;
-    bool hasChildDevice();
 
 protected:
     // Child device가 parent의 protected 멤버에 접근할 수 있도록 함
@@ -81,7 +75,7 @@ private:
 
     Json::Value _extractDeviceData; // 단순화한 디바이스 데이터. 이 데이터를 노출 시킨다.
 
-    // TODO [검토] : 없어도 되나?
+    // TODO [검토] : 임시 유지.
     std::optional<std::string> _swBuildId; // 장치 소프트웨어 빌드 ID
     std::optional<uint16_t> _manufacturerID; // 장치 제조사 ID
     std::optional<uint32_t> _appVersion; // 장치 애플리케이션 버전
@@ -92,11 +86,6 @@ private:
     int _checkinInterval = -1; // 장치 체크인 간격
     uint32_t _pendingRequestTimeout = 0; // 장치 대기 요청 제한 시간
 
-    // Child device 관리 (endpoint -> child device)
-    std::map<std::string, std::shared_ptr<ZigbeeChildDevice>> _childDeviceMap;
-
     void updateProperties(const Json::Value& z2mDeviceJsonData);
-    void distributeStateToChildren(const Json::Value& receivedState);
-    ZigbeeChildDevice* getOrCreateChildDevice(const std::string& endpoint);
     void processExposes(const Json::Value& exposesJson, bool isOption);
 };

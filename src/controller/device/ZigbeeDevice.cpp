@@ -1,5 +1,4 @@
 #include "controller/device/ZigbeeDevice.h"
-#include "controller/device/ZigbeeChildDevice.h"
 
 ZigbeeDevice::ZigbeeDevice(const Json::Value& z2mDeviceJsonData, GDBusConnection* connection)
     : Device(connection, z2mDeviceJsonData["friendly_name"].asString()) {
@@ -39,9 +38,6 @@ void ZigbeeDevice::updateProperties(const Json::Value& z2mDeviceJsonData) {
 
     if(_type != zigbee::device::Type::UNKNOWN || _interviewCompleted){ // unknown인 경우, interview 중인 경우에 아래 데이터는 할당하지 않음.
         Json::Value definition = jsonHasValue(z2mDeviceJsonData, "definition") ? z2mDeviceJsonData["definition"] : Json::Value();
-        
-        // 기존 child device 초기화
-        _childDeviceMap.clear();
         
         // Exposes 파싱
         _exposes.clear();
@@ -258,11 +254,6 @@ void ZigbeeDevice::updateState(const std::string& stateJsonString) {
         return;
     }
     
-    // Child device가 있으면 state를 분배
-    if(!_childDeviceMap.empty()) {
-        distributeStateToChildren(receivedState);
-    }
-    
     Json::Value updatedStates;
     // receivedState와 _state를 비교하여 변경된 값 확인
     std::vector<std::string> keys = receivedState.getMemberNames();
@@ -296,15 +287,6 @@ void ZigbeeDevice::requestGetAllState() {
     _mqttAdapter.publish(topic, message);
 }
 
-
-const std::map<std::string, std::shared_ptr<ZigbeeChildDevice>>& ZigbeeDevice::getChildDeviceMap() const {
-    return _childDeviceMap;
-}
-
-bool ZigbeeDevice::hasChildDevice() {
-    return !_childDeviceMap.empty();
-}
-
 void ZigbeeDevice::addExpose(std::shared_ptr<ZigbeeExpose> expose) {
     if(expose) {
         _exposes.push_back(expose);
@@ -317,25 +299,6 @@ void ZigbeeDevice::addOption(std::shared_ptr<ZigbeeExpose> option) {
     }
 }
 
-ZigbeeChildDevice* ZigbeeDevice::getOrCreateChildDevice(const std::string& endpoint) {
-    // 기존 child device 찾기 (O(1) 검색)
-    auto it = _childDeviceMap.find(endpoint);
-    if(it != _childDeviceMap.end()) {
-        return it->second.get();
-    }
-    
-    // Child device가 없으면 생성
-    auto childDevice = std::make_shared<ZigbeeChildDevice>(
-        std::shared_ptr<ZigbeeDevice>(this, [](ZigbeeDevice*){}), // Non-owning shared_ptr
-        endpoint
-    );
-    _childDeviceMap[endpoint] = childDevice; // Map에 추가하여 빠른 검색 가능
-    
-    LOG("Child device created: %s (endpoint: %s)", childDevice->GetDeviceId().c_str(), endpoint.c_str());
-    
-    return childDevice.get();
-}
-
 void ZigbeeDevice::processExposes(const Json::Value& exposesJson, bool isOption) {
     for(const auto& exposeJson : exposesJson) {
         std::shared_ptr<ZigbeeExpose> expose = ZigbeeExpose::fromJson(exposeJson);
@@ -343,64 +306,11 @@ void ZigbeeDevice::processExposes(const Json::Value& exposesJson, bool isOption)
             continue;
         }
         
-        if(expose->getEndpointName().has_value()) {
-            // Endpoint가 있는 expose는 child device에 추가
-            std::string endpoint = expose->getEndpointName().value();
-            ZigbeeChildDevice* child = getOrCreateChildDevice(endpoint);
-            if(isOption) {
-                child->addOption(expose);
-            } else {
-                child->addExpose(expose);
-            }
+        // Endpoint가 없는 expose는 parent device에 추가
+        if(isOption) {
+            addOption(expose);
         } else {
-            // Endpoint가 없는 expose는 parent device에 추가
-            if(isOption) {
-                addOption(expose);
-            } else {
-                addExpose(expose);
-            }
-        }
-    }
-}
-
-void ZigbeeDevice::distributeStateToChildren(const Json::Value& receivedState) {
-    // State의 각 property를 분석하여 endpoint별로 분배
-    std::map<std::string, Json::Value> stateByEndpoint;
-    
-    std::vector<std::string> keys = receivedState.getMemberNames();
-    for(const auto& key : keys) {
-        const Json::Value& value = receivedState[key];
-        
-        // Property 이름에서 endpoint suffix 추출
-        // 예: "state_left" -> endpoint="left", property="state"
-        // Map을 역순으로 검색하여 긴 endpoint부터 매칭 (예: "left"와 "left_right" 구분)
-        bool foundEndpoint = false;
-        for(auto it = _childDeviceMap.rbegin(); it != _childDeviceMap.rend(); ++it) {
-            const std::string& endpoint = it->first;
-            std::string suffix = "_" + endpoint;
-            
-            if(key.size() > suffix.size() && 
-               key.substr(key.size() - suffix.size()) == suffix) {
-                // 이 property는 해당 child에게 전달
-                if(stateByEndpoint.find(endpoint) == stateByEndpoint.end()) {
-                    stateByEndpoint[endpoint] = Json::Value(Json::objectValue);
-                }
-                stateByEndpoint[endpoint][key] = value;
-                foundEndpoint = true;
-                break;
-            }
-        }
-        
-        // Endpoint가 없는 property는 parent의 것으로 간주 (자동으로 처리됨)
-    }
-    
-    // 각 child에게 해당하는 state 전달
-    Json::StreamWriterBuilder writer;
-    writer["indentation"] = "";
-    for(const auto& [endpoint, state] : stateByEndpoint) {
-        auto it = _childDeviceMap.find(endpoint);
-        if(it != _childDeviceMap.end()) {
-            it->second->updateState(Json::writeString(writer, state));
+            addExpose(expose);
         }
     }
 }

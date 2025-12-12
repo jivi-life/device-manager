@@ -13,7 +13,6 @@ BaseController::BaseController(GDBusConnection* connection, const std::string& d
 }
 
 BaseController::~BaseController() {
-    StopWorkerThread();
     CleanupDBus();
 }
 
@@ -96,49 +95,6 @@ void BaseController::DeviceRemoved(const std::string& deviceId) {
     if (_deviceRemoveCallback) {
         _deviceRemoveCallback(deviceId);
     }
-}
-
-void BaseController::StartWorkerThread() {
-    _running = true;
-    _workerThread = std::thread([this]() {
-        while (_running) {
-            dbus::ControllerTask task;
-            {
-                std::unique_lock<std::mutex> lock(_taskQueueMutex);
-                _taskQueueCondVar.wait(lock, [this]() {
-                    return !_running || !_taskQueue.empty();
-                });
-
-                if (!_running && _taskQueue.empty()) {
-                    break;
-                }
-
-                if (!_taskQueue.empty()) {
-                    task = _taskQueue.front();
-                    _taskQueue.pop();
-                }
-            }
-
-            HandleTask(task);
-        }
-    });
-}
-
-void BaseController::StopWorkerThread() {
-    if (_running) {
-        _running = false;
-        _taskQueueCondVar.notify_all();
-        if (_workerThread.joinable()) {
-            _workerThread.join();
-        }
-    }
-    LOG("Worker thread stopped");
-}
-
-void BaseController::AddTask(dbus::ControllerTask task) {
-    std::unique_lock<std::mutex> lock(_taskQueueMutex);
-    _taskQueue.push(task);
-    _taskQueueCondVar.notify_one();
 }
 
 // DBus 메서드 핸들러 구현

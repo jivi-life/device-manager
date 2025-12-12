@@ -14,8 +14,8 @@ public:
     MatterController(GDBusConnection* connection);
     ~MatterController();
     
+    dbus::ResultCode RemoveDevice(const std::string& deviceId, const bool& forceRemove, const bool& block);
 protected:
-    void HandleTask(const dbus::ControllerTask& task) override;
     dbus::ResultCode OnStartPairing(int32_t time) override;
     dbus::ResultCode OnStopPairing() override;
 
@@ -24,6 +24,4 @@ private:
     dbus::ResultCode StartPairing(const std::string& setupPayload);
     dbus::ResultCode StopPairing();
 
-    void SetDevice(const std::string& deviceId, const std::string& setCommandJson);
-    void RemoveDevice(const std::string& deviceId, const bool& forceRemove, const bool& block);
 };

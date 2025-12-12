@@ -19,8 +19,6 @@ DeviceManager::DeviceManager(GDBusConnection* connection)
                                 std::bind(&DeviceManager::DeviceRemoved, this, std::placeholders::_1));
     _zigbeeController = new ZigbeeController(_connection);
     _matterController = new MatterController(_connection);
-    _zigbeeController->StartWorkerThread();
-    _matterController->StartWorkerThread();
 }
 
 DeviceManager::~DeviceManager() {
@@ -76,7 +74,7 @@ void DeviceManager::CleanupDBus() {
 
 void DeviceManager::RestoreBackup() {
     // deviceId, deviceName 데이터를 읽어와서 _deviceIdNameMap에 저장
-    _deviceIdNameMap = _deviceDAO.ReadAllDevicesIdName();
+    _deviceIdNameMap = DeviceDAO::GetInstance().ReadAllDevicesIdName();
 }
 
 std::map<std::string, std::string> DeviceManager::GetDeviceIdPathMap() {
@@ -93,14 +91,14 @@ std::string DeviceManager::GetDeviceDbusPath(const std::string& deviceId) {
 
 void DeviceManager::DeviceAdded(const std::string& deviceId) {
     _deviceIdNameMap[deviceId] = deviceId;
-    _deviceDAO.InsertOrUpdateDeviceIdName(deviceId, deviceId);
+    DeviceDAO::GetInstance().InsertOrUpdateDeviceIdName(deviceId, deviceId);
     EmitDeviceAdded(deviceId, GetDeviceDbusPath(deviceId));
 }
 
 void DeviceManager::DeviceRemoved(const std::string& deviceId) {
     std::string devicePath = GetDeviceDbusPath(deviceId);
     _deviceIdNameMap.erase(deviceId);
-    _deviceDAO.DeleteDevice(deviceId);
+    DeviceDAO::GetInstance().DeleteDevice(deviceId);
     EmitDeviceRemoved(deviceId, devicePath);
 }
 
@@ -128,53 +126,21 @@ void DeviceManager::EmitDeviceRenamed(const std::string& deviceId, const std::st
     }
 }
 
-Json::Value DeviceManager::GetDeviceInfoJson(const std::string& deviceIdOrName) {
-    Json::Value deviceInfoJson;
-    Device* device = GetDevice(deviceIdOrName);
-    if (device != nullptr) {
-        deviceInfoJson = device->GetDeviceInfoJson();
-        deviceInfoJson["deviceName"] = _deviceIdNameMap[device->GetDeviceId()];
-        deviceInfoJson["resultCode"] = dbus::ResultCode::SUCCESS;
-    } else {
-        deviceInfoJson["resultCode"] = dbus::ResultCode::DEVICE_NOT_FOUND;
-    }
-    return deviceInfoJson;
-}
-
-Json::Value DeviceManager::GetDeviceStateJson(const std::string& deviceIdOrName) {
-    Json::Value deviceStateJson;
-    Device* device = GetDevice(deviceIdOrName);
-    if (device != nullptr) {
-        deviceStateJson = device->GetDeviceStateJson();
-        deviceStateJson["deviceName"] = _deviceIdNameMap[device->GetDeviceId()];
-        deviceStateJson["resultCode"] = static_cast<int>(dbus::ResultCode::SUCCESS);
-    } else {
-        deviceStateJson["resultCode"] = static_cast<int>(dbus::ResultCode::DEVICE_NOT_FOUND);
-    }
-    return deviceStateJson;
-}
-
 dbus::ResultCode DeviceManager::RemoveDevice(const std::string& deviceIdOrName, const bool& forceRemove, const bool& block) {
     dbus::ResultCode result = dbus::ResultCode::SUCCESS;
     Device* targetDevice = GetDevice(deviceIdOrName);
     if (targetDevice != nullptr) {
         std::string deviceId = targetDevice->GetDeviceId();
-        dbus::ControllerTask task;
-        task.type = dbus::ControllerTaskType::RemoveDevice;
-        task.data = dbus::RemoveDeviceInput{deviceId, forceRemove, block};
         if (targetDevice->GetProtocolType() == "Zigbee") {
-            _zigbeeController->AddTask(task);
-            result = dbus::ResultCode::RECEIVED;
+            result = _zigbeeController->RemoveDevice(deviceId, forceRemove, block);
         } else if (targetDevice->GetProtocolType() == "Matter") {
-            _matterController->AddTask(task);
-            result = dbus::ResultCode::RECEIVED;
+            result = _matterController->RemoveDevice(deviceId, forceRemove, block);
         } else {
             result = dbus::ResultCode::DEVICE_NOT_FOUND;
         }
     } else {
         result = dbus::ResultCode::DEVICE_NOT_FOUND;
     }
-    TEST("result: %s", dbus::GetResultCodeString(result).c_str());
     return result;
 }
 
@@ -208,36 +174,13 @@ Device* DeviceManager::GetDevice(const std::string& deviceIdOrName) {
     return nullptr;
 }
 
-dbus::ResultCode DeviceManager::RequestSetDevice(const std::string& deviceIdOrName, const std::string& requestJson) {
-    dbus::ResultCode result = dbus::ResultCode::SUCCESS;
-    Device* device = GetDevice(deviceIdOrName);
-    if (device != nullptr) {
-        dbus::ControllerTask task;
-        task.type = dbus::ControllerTaskType::SetDevice;
-        task.data = dbus::SetDeviceInput{device->GetDeviceId(), requestJson};
-        if (device->GetProtocolType() == "Zigbee") {
-            _zigbeeController->AddTask(task);
-            result = dbus::ResultCode::RECEIVED;
-        } else if (device->GetProtocolType() == "Matter") {
-            _matterController->AddTask(task);
-            result = dbus::ResultCode::RECEIVED;
-        } else {
-            result = dbus::ResultCode::DEVICE_NOT_FOUND;
-        }
-    } else {
-        result = dbus::ResultCode::DEVICE_NOT_FOUND;
-    }
-    TEST("result: %s", dbus::GetResultCodeString(result).c_str());
-    return result;
-}
-
 dbus::ResultCode DeviceManager::SetDeviceName(const std::string& deviceId, const std::string& deviceName) {
     dbus::ResultCode result = dbus::ResultCode::DEVICE_NOT_FOUND;
     if (_deviceIdNameMap.find(deviceId) != _deviceIdNameMap.end()) {
         if (_deviceIdNameMap[deviceId] != deviceName) {
             _deviceIdNameMap[deviceId] = deviceName;
             EmitDeviceRenamed(deviceId, deviceName);
-            _deviceDAO.InsertOrUpdateDeviceIdName(deviceId, deviceName);
+            DeviceDAO::GetInstance().InsertOrUpdateDeviceIdName(deviceId, deviceName);
             result = dbus::ResultCode::SUCCESS;
         } else {
             result = dbus::ResultCode::SUCCESS;

@@ -11,7 +11,6 @@
 #include "controller/device/DeviceBase.h"
 #include "controller/ZigbeeController.h"
 #include "controller/MatterController.h"
-#include "controller/device/ZigbeeDevice.h"
 #include "controller/database/DeviceDAO.h"
 
 class DeviceManager {
@@ -30,9 +29,6 @@ public:
     DeviceManager& operator=(const DeviceManager&) = delete;
 
     std::map<std::string, std::string> GetDeviceIdPathMap();
-    Json::Value GetDeviceInfoJson(const std::string& deviceIdOrName);
-    Json::Value GetDeviceStateJson(const std::string& deviceIdOrName);
-    dbus::ResultCode RequestSetDevice(const std::string& deviceIdOrName, const std::string& requestJson);
     dbus::ResultCode RemoveDevice(const std::string& deviceIdOrName, const bool& forceRemove, const bool& block);
     dbus::ResultCode SetDeviceName(const std::string& deviceId, const std::string& deviceName);
     
@@ -54,7 +50,6 @@ private:
     ZigbeeController* _zigbeeController;
     MatterController* _matterController;
     std::map<std::string, std::string> _deviceIdNameMap;
-    DeviceDAO _deviceDAO;
 
     bool InitializeDBus();
     void CleanupDBus();

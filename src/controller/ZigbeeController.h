@@ -3,10 +3,10 @@
 #include <memory>
 #include <map>
 #include <variant>
+#include <shared_mutex>
 #include "common/util/log.h"
 #include <json/json.h>
 #include "controller/device/ZigbeeDevice.h"
-#include "controller/device/ZigbeeChildDevice.h"
 #include "mqtt/MqttAdapter.h"
 #include "common/dbus/dbus_defs.h"
 #include "controller/BaseController.h"
@@ -21,18 +21,18 @@ public:
     ZigbeeController(const ZigbeeController&) = delete;
     ZigbeeController& operator=(const ZigbeeController&) = delete;
 
-    const std::map<std::string, std::shared_ptr<ZigbeeDevice>>& getDevicesMap() const;
+    std::map<std::string, std::shared_ptr<ZigbeeDevice>> getDevicesMap() const;
     ZigbeeDevice* GetDevice(const std::string& deviceId);
-
+    
+    dbus::ResultCode RemoveDevice(const std::string& deviceId, const bool& forceRemove, const bool& block);
 protected:
-    void HandleTask(const dbus::ControllerTask& task) override;
-
     dbus::ResultCode OnStartPairing(int32_t time) override;
     dbus::ResultCode OnStopPairing() override;
 
 private:
     MqttAdapter& _mqttAdapter = MqttAdapter::GetInstance();
     // Zigbee Device 목록
+    mutable std::shared_mutex _devicesMapMutex; // _devicesMap 접근 보호용 mutex
     std::map<std::string, std::shared_ptr<ZigbeeDevice>> _devicesMap; // key: _deviceId(=Z2M의 friendly_name), value: ZigbeeDevice
 
     // permitjoin timer thread
@@ -43,9 +43,6 @@ private:
     void AddNewDevice(const Json::Value& deviceJson);
     void UpdateDevice(const Json::Value& deviceJson);
     void deviceRemoved(const std::string& deviceId);
-
-    dbus::ResultCode RemoveDevice(const std::string& deviceId, const bool& forceRemove, const bool& block);
-    void SetDevice(const std::string& deviceId, const std::string& setCommandJson);
 
     // MQTT 콜백 등록
     void registerMqttCallback();

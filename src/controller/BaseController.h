@@ -23,10 +23,6 @@ public:
     static bool SetCallback(DeviceAddRemoveCallback deviceAddCallback, DeviceAddRemoveCallback deviceRemoveCallback);
     static void SetDeviceIdNameMap(std::map<std::string, std::string>* deviceIdNameMap);
 
-    void StartWorkerThread();
-    void StopWorkerThread();
-    void AddTask(dbus::ControllerTask task);
-
     // DBus 시그널 emit
     void EmitPairingCountdown(int32_t countdownSec);
     void EmitControllerStateChanged(bool state);
@@ -40,11 +36,7 @@ protected:
     void DeviceRemoved(const std::string& deviceId);
 
     // BaseController 의 _workerThread 구동하면서 호출함
-    virtual void HandleTask(const dbus::ControllerTask& task) = 0;
     std::thread _workerThread;
-    std::queue<dbus::ControllerTask> _taskQueue;
-    std::mutex _taskQueueMutex;
-    std::condition_variable _taskQueueCondVar;
     bool _running = false;
 
     // DBus
