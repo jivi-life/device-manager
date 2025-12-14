@@ -12,7 +12,7 @@ namespace zigbee {
 class ZigbeeExposeNumeric : public ZigbeeExpose {
 public:
     ZigbeeExposeNumeric(int access, const std::string& description, const std::string& label,
-                        const std::string& name, const std::string& property,
+                        const std::string& property,
                         const std::optional<std::string>& category = std::nullopt,
                         const std::optional<std::string>& endpoint = std::nullopt,
                         const std::optional<int>& valueMin = std::nullopt,
@@ -24,7 +24,7 @@ public:
     static std::shared_ptr<ZigbeeExposeNumeric> fromJson(const Json::Value& json);
 
     Json::Value toJson() const override;
-    zigbee::expose::CheckResultCode checkValue(const Json::Value& value) const override;
+    std::pair<zigbee::expose::CheckResultCode, Json::Value> validateAndPrepareMqttJson(const Json::Value& value) const override;
 
 private:
     std::optional<int> _valueMin;
@@ -33,4 +33,3 @@ private:
     std::optional<std::string> _unit;
     std::vector<zigbee::expose::Preset> _presets;
 };
-

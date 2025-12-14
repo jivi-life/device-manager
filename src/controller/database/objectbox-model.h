@@ -33,8 +33,20 @@ static inline OBX_model* create_obx_model() {
     obx_model_property(model, "location", OBXPropertyType_String, 4, 2080430064241495874);
     obx_model_entity_last_property_id(model, 4, 2080430064241495874);
     
-    obx_model_last_entity_id(model, 1, 8856314906101776671);
-    obx_model_last_index_id(model, 1, 8712570181577110261);
+    obx_model_entity(model, "EndpointIdName", 2, 3853142918533347625);
+    obx_model_property(model, "id", OBXPropertyType_Long, 1, 1340994985656086563);
+    obx_model_property_flags(model, OBXPropertyFlags_ID);
+    obx_model_property(model, "deviceId", OBXPropertyType_String, 2, 7151517412896285684);
+    obx_model_property_flags(model, OBXPropertyFlags_INDEX_HASH);
+    obx_model_property_index_id(model, 2, 4417784977612241625);
+    obx_model_property(model, "endpointId", OBXPropertyType_String, 3, 5474862536492410338);
+    obx_model_property_flags(model, OBXPropertyFlags_INDEX_HASH);
+    obx_model_property_index_id(model, 3, 5197712221813655458);
+    obx_model_property(model, "endpointName", OBXPropertyType_String, 4, 2164002552800208489);
+    obx_model_entity_last_property_id(model, 4, 2164002552800208489);
+    
+    obx_model_last_entity_id(model, 2, 3853142918533347625);
+    obx_model_last_index_id(model, 3, 5197712221813655458);
     return model; // NOTE: the returned model will contain error information if an error occurred.
 }
 

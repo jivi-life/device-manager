@@ -1,7 +1,7 @@
 #include "controller/MatterController.h"
 
 MatterController::MatterController(GDBusConnection* connection)
-    : BaseController(connection, MATTER_CONTROLLER_DBUS_PATH)
+    : ControllerBase(connection, MATTER_CONTROLLER_DBUS_PATH)
 {
     LOG("MatterController initialized.");
     // TODO: Matter SDK 초기화 구현

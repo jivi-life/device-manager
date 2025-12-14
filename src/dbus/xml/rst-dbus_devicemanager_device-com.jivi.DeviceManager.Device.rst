@@ -40,35 +40,35 @@ infoJson
 
 
 
-.. _com.jivi.DeviceManager.Device.GetState:
+.. _com.jivi.DeviceManager.Device.GetEndpointIdPathList:
 
-com.jivi.DeviceManager.Device.GetState
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+com.jivi.DeviceManager.Device.GetEndpointIdPathList
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 ::
 
-    GetState (
-      OUT stateJson s
+    GetEndpointIdPathList (
+      OUT endpointIdPathList a{ss}
     )
 
 
 
 
 
-stateJson
+endpointIdPathList
   
 
 
 
-.. _com.jivi.DeviceManager.Device.SetState:
+.. _com.jivi.DeviceManager.Device.SetName:
 
-com.jivi.DeviceManager.Device.SetState
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+com.jivi.DeviceManager.Device.SetName
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 ::
 
-    SetState (
-      IN stateJson s,
+    SetName (
+      IN deviceName s,
       OUT resultCode i
     )
 
@@ -76,7 +76,31 @@ com.jivi.DeviceManager.Device.SetState
 
 
 
-stateJson
+deviceName
+  
+
+resultCode
+  
+
+
+
+.. _com.jivi.DeviceManager.Device.GetName:
+
+com.jivi.DeviceManager.Device.GetName
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+::
+
+    GetName (
+      OUT deviceName s,
+      OUT resultCode i
+    )
+
+
+
+
+
+deviceName
   
 
 resultCode
@@ -89,62 +113,22 @@ resultCode
 Signals
 -------
 
-.. _com.jivi.DeviceManager.Device::StateNotify:
+.. _com.jivi.DeviceManager.Device::NameChanged:
 
-com.jivi.DeviceManager.Device::StateNotify
+com.jivi.DeviceManager.Device::NameChanged
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 ::
 
-    StateNotify (
-      stateJson s
+    NameChanged (
+      deviceName s
     )
 
 
 
 
 
-stateJson
-  
-
-
-
-.. _com.jivi.DeviceManager.Device::StateChanged:
-
-com.jivi.DeviceManager.Device::StateChanged
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-::
-
-    StateChanged (
-      stateJson s
-    )
-
-
-
-
-
-stateJson
-  
-
-
-
-.. _com.jivi.DeviceManager.Device::InfoUpdated:
-
-com.jivi.DeviceManager.Device::InfoUpdated
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-::
-
-    InfoUpdated (
-      infoJson s
-    )
-
-
-
-
-
-infoJson
+deviceName
   
 
 

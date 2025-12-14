@@ -27,6 +27,18 @@ public:
     // Get Device by deviceId
     std::optional<DeviceIdName> GetDeviceByDeviceId(const std::string& deviceId);
     
+    // Get All EndpointId, EndpointName
+    std::map<std::pair<std::string, std::string>, std::string> ReadAllEndpointsIdName();
+    
+    // Insert or Update EndpointId, EndpointName
+    void InsertOrUpdateEndpointIdName(const std::string& deviceId, const std::string& endpointId, const std::string& endpointName);
+    
+    // Get Endpoint by deviceId and endpointId
+    std::optional<EndpointIdName> GetEndpointByDeviceIdAndEndpointId(const std::string& deviceId, const std::string& endpointId);
+    
+    // Delete Endpoint by deviceId and endpointId
+    void DeleteEndpoint(const std::string& deviceId, const std::string& endpointId);
+    
     bool IsInitialized() const;
 
 private:
@@ -40,5 +52,6 @@ private:
     obx::Store& GetStore();
 
     std::unique_ptr<obx::Store> _store;
-    std::optional<obx::Box<DeviceIdName>> _box;
+    std::optional<obx::Box<DeviceIdName>> _deviceBox;
+    std::optional<obx::Box<EndpointIdName>> _endpointBox;
 };

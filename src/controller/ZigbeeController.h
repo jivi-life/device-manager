@@ -9,11 +9,11 @@
 #include "controller/device/ZigbeeDevice.h"
 #include "mqtt/MqttAdapter.h"
 #include "common/dbus/dbus_defs.h"
-#include "controller/BaseController.h"
+#include "controller/ControllerBase.h"
 
 #define ZIGBEE_CONTROLLER_DBUS_PATH "/com/jivi/DeviceManager/ZigbeeController"
 
-class ZigbeeController : public BaseController {
+class ZigbeeController : public ControllerBase {
 public:
     ZigbeeController(GDBusConnection* connection);
     ~ZigbeeController();

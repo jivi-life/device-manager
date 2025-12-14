@@ -27,9 +27,5 @@
             <arg name="deviceId" type="s"/>
             <arg name="devicePath" type="s"/>
         </signal>
-        <signal name="DeviceRenamed">
-            <arg name="deviceId" type="s"/>
-            <arg name="deviceName" type="s"/>
-        </signal>
     </interface>
 </node>

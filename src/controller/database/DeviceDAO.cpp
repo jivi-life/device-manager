@@ -4,7 +4,8 @@
 
 DeviceDAO::DeviceDAO() : _store(nullptr) {
     Initialize("build/devicemanager-obx");
-    _box.emplace(GetStore());
+    _deviceBox.emplace(GetStore());
+    _endpointBox.emplace(GetStore());
 }
 
 DeviceDAO::~DeviceDAO() {
@@ -76,7 +77,7 @@ bool DeviceDAO::IsInitialized() const {
 }
 
 void DeviceDAO::InsertOrUpdateDeviceIdName(const std::string& deviceId, const std::string& deviceName) {
-    if (!_box.has_value()) {
+    if (!_deviceBox.has_value()) {
         throw std::runtime_error("DeviceDAO box is not initialized");
     }
     
@@ -90,14 +91,14 @@ void DeviceDAO::InsertOrUpdateDeviceIdName(const std::string& deviceId, const st
             // 기존 디바이스 업데이트
             device = existingDevice.value();
             device.deviceName = deviceName;
-            _box->put(device);
+            _deviceBox->put(device);
             LOG("Updated device: %s -> %s", deviceId.c_str(), deviceName.c_str());
         } else {
             // 새 디바이스 삽입
             device.id = 0; // ObjectBox가 자동으로 할당
             device.deviceId = deviceId;
             device.deviceName = deviceName;
-            _box->put(device);
+            _deviceBox->put(device);
             LOG("Inserted device: %s -> %s", deviceId.c_str(), deviceName.c_str());
         }
     } catch (const obx::Exception& e) {
@@ -107,7 +108,7 @@ void DeviceDAO::InsertOrUpdateDeviceIdName(const std::string& deviceId, const st
 }
 
 std::map<std::string, std::string> DeviceDAO::ReadAllDevicesIdName() {
-    if (!_box.has_value()) {
+    if (!_deviceBox.has_value()) {
         throw std::runtime_error("DeviceDAO box is not initialized");
     }
     
@@ -115,7 +116,7 @@ std::map<std::string, std::string> DeviceDAO::ReadAllDevicesIdName() {
     
     try {
         // getAll()은 unique_ptr의 벡터를 반환하며, nullptr은 반환하지 않음
-        auto allDevices = _box->getAll();
+        auto allDevices = _deviceBox->getAll();
         
         for (const auto& device : allDevices) {
             devices[device->deviceId] = device->deviceName;
@@ -131,13 +132,13 @@ std::map<std::string, std::string> DeviceDAO::ReadAllDevicesIdName() {
 }
 
 void DeviceDAO::DeleteDevice(const std::string& deviceId) {
-    if (!_box.has_value()) {
+    if (!_deviceBox.has_value()) {
         throw std::runtime_error("DeviceDAO box is not initialized");
     }
     
     try {
         // Query를 사용하여 직접 삭제 (더 효율적)
-        auto query = _box->query(DeviceIdName_::deviceId.equals(deviceId)).build();
+        auto query = _deviceBox->query(DeviceIdName_::deviceId.equals(deviceId)).build();
         uint64_t removedCount = query.remove();
         
         if (removedCount > 0) {
@@ -146,6 +147,16 @@ void DeviceDAO::DeleteDevice(const std::string& deviceId) {
         } else {
             LOG("Device not found for deletion: %s", deviceId.c_str());
         }
+        
+        // 해당 device의 모든 endpoint도 삭제
+        if (_endpointBox.has_value()) {
+            auto endpointQuery = _endpointBox->query(EndpointIdName_::deviceId.equals(deviceId)).build();
+            uint64_t endpointRemovedCount = endpointQuery.remove();
+            if (endpointRemovedCount > 0) {
+                LOG("Deleted %llu endpoint(s) for deviceId: %s",
+                    static_cast<unsigned long long>(endpointRemovedCount), deviceId.c_str());
+            }
+        }
     } catch (const obx::Exception& e) {
         ERROR("Failed to delete device %s: %s", deviceId.c_str(), e.what());
         throw;
@@ -153,12 +164,12 @@ void DeviceDAO::DeleteDevice(const std::string& deviceId) {
 }
 
 std::optional<DeviceIdName> DeviceDAO::GetDeviceByDeviceId(const std::string& deviceId) {
-    if (!_box.has_value()) {
+    if (!_deviceBox.has_value()) {
         throw std::runtime_error("DeviceDAO box is not initialized");
     }
     
     try {
-        auto query = _box->query(DeviceIdName_::deviceId.equals(deviceId)).build();
+        auto query = _deviceBox->query(DeviceIdName_::deviceId.equals(deviceId)).build();
         auto results = query.find(); // std::vector<DeviceIdName> 반환
         
         if (!results.empty()) {
@@ -167,6 +178,103 @@ std::optional<DeviceIdName> DeviceDAO::GetDeviceByDeviceId(const std::string& de
         return std::nullopt;
     } catch (const obx::Exception& e) {
         ERROR("Failed to get device %s: %s", deviceId.c_str(), e.what());
+        throw;
+    }
+}
+
+std::map<std::pair<std::string, std::string>, std::string> DeviceDAO::ReadAllEndpointsIdName() {
+    if (!_endpointBox.has_value()) {
+        throw std::runtime_error("DeviceDAO endpointBox is not initialized");
+    }
+    
+    std::map<std::pair<std::string, std::string>, std::string> endpoints;
+    
+    try {
+        auto allEndpoints = _endpointBox->getAll();
+        
+        for (const auto& endpoint : allEndpoints) {
+            endpoints[std::make_pair(endpoint->deviceId, endpoint->endpointId)] = endpoint->endpointName;
+        }
+        
+        LOG("Read %zu endpoints from database", endpoints.size());
+    } catch (const obx::Exception& e) {
+        ERROR("Failed to read all endpoints: %s", e.what());
+        throw;
+    }
+    
+    return endpoints;
+}
+
+void DeviceDAO::InsertOrUpdateEndpointIdName(const std::string& deviceId, const std::string& endpointId, const std::string& endpointName) {
+    if (!_endpointBox.has_value()) {
+        throw std::runtime_error("DeviceDAO endpointBox is not initialized");
+    }
+    
+    try {
+        auto existingEndpoint = GetEndpointByDeviceIdAndEndpointId(deviceId, endpointId);
+        
+        EndpointIdName endpoint;
+        if (existingEndpoint.has_value()) {
+            // 기존 endpoint 업데이트
+            endpoint = existingEndpoint.value();
+            endpoint.endpointName = endpointName;
+            _endpointBox->put(endpoint);
+            LOG("Updated endpoint: %s/%s -> %s", deviceId.c_str(), endpointId.c_str(), endpointName.c_str());
+        } else {
+            // 새 endpoint 삽입
+            endpoint.id = 0; // ObjectBox가 자동으로 할당
+            endpoint.deviceId = deviceId;
+            endpoint.endpointId = endpointId;
+            endpoint.endpointName = endpointName;
+            _endpointBox->put(endpoint);
+            LOG("Inserted endpoint: %s/%s -> %s", deviceId.c_str(), endpointId.c_str(), endpointName.c_str());
+        }
+    } catch (const obx::Exception& e) {
+        ERROR("Failed to insert/update endpoint %s/%s: %s", deviceId.c_str(), endpointId.c_str(), e.what());
+        throw;
+    }
+}
+
+std::optional<EndpointIdName> DeviceDAO::GetEndpointByDeviceIdAndEndpointId(const std::string& deviceId, const std::string& endpointId) {
+    if (!_endpointBox.has_value()) {
+        throw std::runtime_error("DeviceDAO endpointBox is not initialized");
+    }
+    
+    try {
+        auto query = _endpointBox->query(
+            EndpointIdName_::deviceId.equals(deviceId) && EndpointIdName_::endpointId.equals(endpointId)
+        ).build();
+        auto results = query.find();
+        
+        if (!results.empty()) {
+            return results[0];
+        }
+        return std::nullopt;
+    } catch (const obx::Exception& e) {
+        ERROR("Failed to get endpoint %s/%s: %s", deviceId.c_str(), endpointId.c_str(), e.what());
+        throw;
+    }
+}
+
+void DeviceDAO::DeleteEndpoint(const std::string& deviceId, const std::string& endpointId) {
+    if (!_endpointBox.has_value()) {
+        throw std::runtime_error("DeviceDAO endpointBox is not initialized");
+    }
+    
+    try {
+        auto query = _endpointBox->query(
+            EndpointIdName_::deviceId.equals(deviceId) && EndpointIdName_::endpointId.equals(endpointId)
+        ).build();
+        uint64_t removedCount = query.remove();
+        
+        if (removedCount > 0) {
+            LOG("Deleted %llu endpoint(s) with deviceId: %s, endpointId: %s",
+                static_cast<unsigned long long>(removedCount), deviceId.c_str(), endpointId.c_str());
+        } else {
+            LOG("Endpoint not found for deletion: %s/%s", deviceId.c_str(), endpointId.c_str());
+        }
+    } catch (const obx::Exception& e) {
+        ERROR("Failed to delete endpoint %s/%s: %s", deviceId.c_str(), endpointId.c_str(), e.what());
         throw;
     }
 }

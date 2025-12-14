@@ -64,3 +64,65 @@ void DeviceIdName::_OBX_MetaInfo::fromFlatBuffer(const void* data, size_t, Devic
     }
 }
 
+const obx::Property<EndpointIdName, OBXPropertyType_Long> EndpointIdName_::id(1);
+const obx::Property<EndpointIdName, OBXPropertyType_String> EndpointIdName_::deviceId(2);
+const obx::Property<EndpointIdName, OBXPropertyType_String> EndpointIdName_::endpointId(3);
+const obx::Property<EndpointIdName, OBXPropertyType_String> EndpointIdName_::endpointName(4);
+
+void EndpointIdName::_OBX_MetaInfo::toFlatBuffer(flatbuffers::FlatBufferBuilder& fbb, const EndpointIdName& object) {
+    fbb.Clear();
+    auto offsetdeviceId = fbb.CreateString(object.deviceId);
+    auto offsetendpointId = fbb.CreateString(object.endpointId);
+    auto offsetendpointName = fbb.CreateString(object.endpointName);
+    flatbuffers::uoffset_t fbStart = fbb.StartTable();
+    fbb.AddElement(4, object.id);
+    fbb.AddOffset(6, offsetdeviceId);
+    fbb.AddOffset(8, offsetendpointId);
+    fbb.AddOffset(10, offsetendpointName);
+    flatbuffers::Offset<flatbuffers::Table> offset;
+    offset.o = fbb.EndTable(fbStart);
+    fbb.Finish(offset);
+}
+
+EndpointIdName EndpointIdName::_OBX_MetaInfo::fromFlatBuffer(const void* data, size_t size) {
+    EndpointIdName object;
+    fromFlatBuffer(data, size, object);
+    return object;
+}
+
+std::unique_ptr<EndpointIdName> EndpointIdName::_OBX_MetaInfo::newFromFlatBuffer(const void* data, size_t size) {
+    auto object = std::make_unique<EndpointIdName>();
+    fromFlatBuffer(data, size, *object);
+    return object;
+}
+
+void EndpointIdName::_OBX_MetaInfo::fromFlatBuffer(const void* data, size_t, EndpointIdName& outObject) {
+    const auto* table = flatbuffers::GetRoot<flatbuffers::Table>(data);
+    assert(table);
+    outObject.id = table->GetField<obx_id>(4, 0);
+    {
+        auto* ptr = table->GetPointer<const flatbuffers::String*>(6);
+        if (ptr) {
+            outObject.deviceId.assign(ptr->c_str(), ptr->size());
+        } else {
+            outObject.deviceId.clear();
+        }
+    }
+    {
+        auto* ptr = table->GetPointer<const flatbuffers::String*>(8);
+        if (ptr) {
+            outObject.endpointId.assign(ptr->c_str(), ptr->size());
+        } else {
+            outObject.endpointId.clear();
+        }
+    }
+    {
+        auto* ptr = table->GetPointer<const flatbuffers::String*>(10);
+        if (ptr) {
+            outObject.endpointName.assign(ptr->c_str(), ptr->size());
+        } else {
+            outObject.endpointName.clear();
+        }
+    }
+}
+

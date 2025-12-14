@@ -11,12 +11,12 @@
 #include "controller/device/DeviceBase.h"
 #include "controller/device/zigbee_defs.h"
 #include "controller/device/expose/ZigbeeExpose.h"
-#include "controller/device/expose/ZigbeeExposeUtils.h"
+#include "controller/device/DeviceEndpoint.h"
 #include "mqtt/MqttAdapter.h"
 #include "common/util/log.h"
 #include <json/json.h>
 
-class ZigbeeDevice : public Device {
+class ZigbeeDevice : public DeviceBase {
 public:
     ZigbeeDevice(const Json::Value& z2mDeviceJsonData, GDBusConnection* connection);
     ~ZigbeeDevice();
@@ -33,8 +33,9 @@ public:
     // getter
     zigbee::device::Type getType();
     Json::Value GetDeviceInfoJson() const override;
-    Json::Value GetDeviceStateJson() const override;
+    std::map<std::string, std::string> GetEndpointIdPathMap() const override;
 
+    // Device는 Endpoint-only로 제어하므로, 외부에서 호출될 일이 없다.
     dbus::ResultCode RequestSet(const std::string& requestJson) override;
     void requestGetAllState();
 
@@ -46,14 +47,11 @@ protected:
     MqttAdapter& _mqttAdapter = MqttAdapter::GetInstance();
 
     zigbee::device::Type _type; // 장치 유형
-    std::string _friendlyName; // 장치 이름 = _deviceId
-    std::string _ieeeAddr; // 장치 IEEE 주소
+    std::string _friendlyName; // 장치 이름
+    std::string _ieeeAddr; // 장치 IEEE 주소 = _deviceId
     uint16_t _networkAddress; // 장치 네트워크 주소
     bool _isSupported; // 
     bool _disabled; // 
-    std::vector<std::shared_ptr<ZigbeeExpose>> _exposes;
-    std::vector<std::shared_ptr<ZigbeeExpose>> _options;
-    Json::Value _endpoints; // TODO : data parsing
     std::optional<std::string> _powerSource; // 장치 전원 소스
     std::optional<std::string> _modelId; // 장치 모델 ID
     std::optional<std::string> _manufacturerName; // 장치 제조사 이름
@@ -68,9 +66,9 @@ protected:
     std::string _vendor; // 장치 제조사
     bool _supportsOta; // 장치 OTA 지원 여부
 
-    // Expose 추가 함수
-    void addExpose(std::shared_ptr<ZigbeeExpose> expose);
-    void addOption(std::shared_ptr<ZigbeeExpose> option);
+    // Endpoint 오브젝트 관리
+    std::map<std::string, std::unique_ptr<DeviceEndpoint>> _endpointObjects;
+
 private:
 
     Json::Value _extractDeviceData; // 단순화한 디바이스 데이터. 이 데이터를 노출 시킨다.
@@ -87,5 +85,11 @@ private:
     uint32_t _pendingRequestTimeout = 0; // 장치 대기 요청 제한 시간
 
     void updateProperties(const Json::Value& z2mDeviceJsonData);
-    void processExposes(const Json::Value& exposesJson, bool isOption);
+
+    // Endpoint 오브젝트 관리
+    void BuildEndpoints(const Json::Value& exposesJson, const Json::Value& optionsJson);
+    std::string GetEndpointDbusPath(const std::string& endpointId) const;
+    
+    // State JSON 생성 (DeviceEndpoint의 GetStateCallback에서 사용)
+    Json::Value GetFullStateJson() const;
 };

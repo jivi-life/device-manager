@@ -31,30 +31,26 @@ struct _JiviDeviceManagerDeviceIface
   GTypeInterface parent_iface;
 
 
+  gboolean (*handle_get_endpoint_id_path_list) (
+    JiviDeviceManagerDevice *object,
+    GDBusMethodInvocation *invocation);
+
   gboolean (*handle_get_info) (
     JiviDeviceManagerDevice *object,
     GDBusMethodInvocation *invocation);
 
-  gboolean (*handle_get_state) (
+  gboolean (*handle_get_name) (
     JiviDeviceManagerDevice *object,
     GDBusMethodInvocation *invocation);
 
-  gboolean (*handle_set_state) (
+  gboolean (*handle_set_name) (
     JiviDeviceManagerDevice *object,
     GDBusMethodInvocation *invocation,
-    const gchar *arg_stateJson);
+    const gchar *arg_deviceName);
 
-  void (*info_updated) (
+  void (*name_changed) (
     JiviDeviceManagerDevice *object,
-    const gchar *arg_infoJson);
-
-  void (*state_changed) (
-    JiviDeviceManagerDevice *object,
-    const gchar *arg_stateJson);
-
-  void (*state_notify) (
-    JiviDeviceManagerDevice *object,
-    const gchar *arg_stateJson);
+    const gchar *arg_deviceName);
 
 };
 
@@ -70,30 +66,28 @@ void jivi_device_manager_device_complete_get_info (
     GDBusMethodInvocation *invocation,
     const gchar *infoJson);
 
-void jivi_device_manager_device_complete_get_state (
+void jivi_device_manager_device_complete_get_endpoint_id_path_list (
     JiviDeviceManagerDevice *object,
     GDBusMethodInvocation *invocation,
-    const gchar *stateJson);
+    GVariant *endpointIdPathList);
 
-void jivi_device_manager_device_complete_set_state (
+void jivi_device_manager_device_complete_set_name (
     JiviDeviceManagerDevice *object,
     GDBusMethodInvocation *invocation,
+    gint resultCode);
+
+void jivi_device_manager_device_complete_get_name (
+    JiviDeviceManagerDevice *object,
+    GDBusMethodInvocation *invocation,
+    const gchar *deviceName,
     gint resultCode);
 
 
 
 /* D-Bus signal emissions functions: */
-void jivi_device_manager_device_emit_state_notify (
+void jivi_device_manager_device_emit_name_changed (
     JiviDeviceManagerDevice *object,
-    const gchar *arg_stateJson);
-
-void jivi_device_manager_device_emit_state_changed (
-    JiviDeviceManagerDevice *object,
-    const gchar *arg_stateJson);
-
-void jivi_device_manager_device_emit_info_updated (
-    JiviDeviceManagerDevice *object,
-    const gchar *arg_infoJson);
+    const gchar *arg_deviceName);
 
 
 
@@ -116,40 +110,60 @@ gboolean jivi_device_manager_device_call_get_info_sync (
     GCancellable *cancellable,
     GError **error);
 
-void jivi_device_manager_device_call_get_state (
+void jivi_device_manager_device_call_get_endpoint_id_path_list (
     JiviDeviceManagerDevice *proxy,
     GCancellable *cancellable,
     GAsyncReadyCallback callback,
     gpointer user_data);
 
-gboolean jivi_device_manager_device_call_get_state_finish (
+gboolean jivi_device_manager_device_call_get_endpoint_id_path_list_finish (
     JiviDeviceManagerDevice *proxy,
-    gchar **out_stateJson,
+    GVariant **out_endpointIdPathList,
     GAsyncResult *res,
     GError **error);
 
-gboolean jivi_device_manager_device_call_get_state_sync (
+gboolean jivi_device_manager_device_call_get_endpoint_id_path_list_sync (
     JiviDeviceManagerDevice *proxy,
-    gchar **out_stateJson,
+    GVariant **out_endpointIdPathList,
     GCancellable *cancellable,
     GError **error);
 
-void jivi_device_manager_device_call_set_state (
+void jivi_device_manager_device_call_set_name (
     JiviDeviceManagerDevice *proxy,
-    const gchar *arg_stateJson,
+    const gchar *arg_deviceName,
     GCancellable *cancellable,
     GAsyncReadyCallback callback,
     gpointer user_data);
 
-gboolean jivi_device_manager_device_call_set_state_finish (
+gboolean jivi_device_manager_device_call_set_name_finish (
     JiviDeviceManagerDevice *proxy,
     gint *out_resultCode,
     GAsyncResult *res,
     GError **error);
 
-gboolean jivi_device_manager_device_call_set_state_sync (
+gboolean jivi_device_manager_device_call_set_name_sync (
     JiviDeviceManagerDevice *proxy,
-    const gchar *arg_stateJson,
+    const gchar *arg_deviceName,
+    gint *out_resultCode,
+    GCancellable *cancellable,
+    GError **error);
+
+void jivi_device_manager_device_call_get_name (
+    JiviDeviceManagerDevice *proxy,
+    GCancellable *cancellable,
+    GAsyncReadyCallback callback,
+    gpointer user_data);
+
+gboolean jivi_device_manager_device_call_get_name_finish (
+    JiviDeviceManagerDevice *proxy,
+    gchar **out_deviceName,
+    gint *out_resultCode,
+    GAsyncResult *res,
+    GError **error);
+
+gboolean jivi_device_manager_device_call_get_name_sync (
+    JiviDeviceManagerDevice *proxy,
+    gchar **out_deviceName,
     gint *out_resultCode,
     GCancellable *cancellable,
     GError **error);

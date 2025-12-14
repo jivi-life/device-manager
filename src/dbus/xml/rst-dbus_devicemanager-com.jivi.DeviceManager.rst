@@ -152,27 +152,3 @@ devicePath
   
 
 
-
-.. _com.jivi.DeviceManager::DeviceRenamed:
-
-com.jivi.DeviceManager::DeviceRenamed
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-::
-
-    DeviceRenamed (
-      deviceId s,
-      deviceName s
-    )
-
-
-
-
-
-deviceId
-  
-
-deviceName
-  
-
-

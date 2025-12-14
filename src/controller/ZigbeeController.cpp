@@ -1,7 +1,7 @@
 #include "controller/ZigbeeController.h"
 
 ZigbeeController::ZigbeeController(GDBusConnection* connection)
-    : BaseController(connection, ZIGBEE_CONTROLLER_DBUS_PATH)
+    : ControllerBase(connection, ZIGBEE_CONTROLLER_DBUS_PATH)
 {
     // Constructor implementation
     LOG("Creating Zigbee Controller");
@@ -143,7 +143,7 @@ void ZigbeeController::MqttOnDevices(const std::string& topic, const std::string
                 continue;
             }
 
-            std::string deviceId = deviceJson["friendly_name"].asString();
+            std::string deviceId = deviceJson["ieee_address"].asString();
             {
                 std::shared_lock<std::shared_mutex> lock(_devicesMapMutex);
                 if(_devicesMap.find(deviceId) == _devicesMap.end()) {
@@ -182,7 +182,7 @@ void ZigbeeController::AddNewDevice(const Json::Value& deviceJson) {
 }
 
 void ZigbeeController::UpdateDevice(const Json::Value& deviceJson) {
-    std::string deviceId = deviceJson["friendly_name"].asString();
+    std::string deviceId = deviceJson["ieee_address"].asString();
     std::shared_ptr<ZigbeeDevice> device;
     {
         std::shared_lock<std::shared_mutex> lock(_devicesMapMutex);
@@ -244,8 +244,6 @@ void ZigbeeController::mqttOnDeviceState(const std::string& topic, const std::st
     ZigbeeDevice* device = GetDevice(deviceId);
     if(device != nullptr) {
         device->updateState(message);
-        // Device가 자체적으로 StateNotify 시그널을 emit
-        device->EmitStateNotify(message);
     }
 }
 
@@ -266,7 +264,7 @@ void ZigbeeController::mqttOnEvent(const std::string& topic, const std::string& 
     TEST("Event type: %s", mqttPayload["type"].asString().c_str());
     if(mqttPayload["type"].asString() == "device_leave") {
         // {"data":{"friendly_name":"0x70b3d52b600bd4fa","ieee_address":"0x70b3d52b600bd4fa"},"type":"device_leave"}
-        std::string deviceId = mqttPayload["data"]["friendly_name"].asString();
+        std::string deviceId = mqttPayload["data"]["ieee_address"].asString();
         deviceRemoved(deviceId);
     }else if (mqttPayload["type"].asString() == "device_joined") {
         // {"data":{"friendly_name":"0xa4c138adf3375fc3","ieee_address":"0xa4c138adf3375fc3"},"type":"device_joined"}

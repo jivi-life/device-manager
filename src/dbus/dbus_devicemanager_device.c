@@ -252,7 +252,7 @@ _g_dbus_codegen_marshal_BOOLEAN__OBJECT_STRING (
   typedef gboolean (*_GDbusCodegenMarshalBoolean_ObjectStringFunc)
        (void *data1,
         GDBusMethodInvocation *arg_method_invocation,
-        const gchar *arg_stateJson,
+        const gchar *arg_deviceName,
         void *data2);
   _GDbusCodegenMarshalBoolean_ObjectStringFunc callback;
   GCClosure *cc = (GCClosure*) closure;
@@ -300,12 +300,10 @@ _g_dbus_codegen_marshal_BOOLEAN__OBJECT_STRING (
 
 enum
 {
-  _JIVI_DEVICE_MANAGER_DEVICE_STATE_NOTIFY,
-  _JIVI_DEVICE_MANAGER_DEVICE_STATE_CHANGED,
-  _JIVI_DEVICE_MANAGER_DEVICE_INFO_UPDATED,
+  _JIVI_DEVICE_MANAGER_DEVICE_NAME_CHANGED,
 };
 
-static unsigned _JIVI_DEVICE_MANAGER_DEVICE_SIGNALS[3] = { 0 };
+static unsigned _JIVI_DEVICE_MANAGER_DEVICE_SIGNALS[1] = { 0 };
 
 /* ---- Introspection data for com.jivi.DeviceManager.Device ---- */
 
@@ -353,68 +351,68 @@ static const _ExtendedGDBusMethodInfo _jivi_device_manager_device_method_info_ge
   FALSE
 };
 
-static const _ExtendedGDBusArgInfo _jivi_device_manager_device_method_info_get_state_OUT_ARG_stateJson =
+static const _ExtendedGDBusArgInfo _jivi_device_manager_device_method_info_get_endpoint_id_path_list_OUT_ARG_endpointIdPathList =
 {
   {
     -1,
-    (gchar *) "stateJson",
-    (gchar *) "s",
+    (gchar *) "endpointIdPathList",
+    (gchar *) "a{ss}",
     NULL
   },
   FALSE
 };
 
-static const GDBusArgInfo * const _jivi_device_manager_device_method_info_get_state_OUT_ARG_pointers[] =
+static const GDBusArgInfo * const _jivi_device_manager_device_method_info_get_endpoint_id_path_list_OUT_ARG_pointers[] =
 {
-  &_jivi_device_manager_device_method_info_get_state_OUT_ARG_stateJson.parent_struct,
+  &_jivi_device_manager_device_method_info_get_endpoint_id_path_list_OUT_ARG_endpointIdPathList.parent_struct,
   NULL
 };
 
-static const GDBusAnnotationInfo _jivi_device_manager_device_method_get_state_annotation_info_0 =
+static const GDBusAnnotationInfo _jivi_device_manager_device_method_get_endpoint_id_path_list_annotation_info_0 =
 {
   -1,
   (gchar *) "comment",
-  (gchar *) "디바이스 상태 가져오기",
+  (gchar *) "endpointId와 endpointPath 목록 가져오기",
   NULL
 };
 
-static const GDBusAnnotationInfo * const _jivi_device_manager_device_method_get_state_annotation_info_pointers[] =
+static const GDBusAnnotationInfo * const _jivi_device_manager_device_method_get_endpoint_id_path_list_annotation_info_pointers[] =
 {
-  &_jivi_device_manager_device_method_get_state_annotation_info_0,
+  &_jivi_device_manager_device_method_get_endpoint_id_path_list_annotation_info_0,
   NULL
 };
 
-static const _ExtendedGDBusMethodInfo _jivi_device_manager_device_method_info_get_state =
+static const _ExtendedGDBusMethodInfo _jivi_device_manager_device_method_info_get_endpoint_id_path_list =
 {
   {
     -1,
-    (gchar *) "GetState",
+    (gchar *) "GetEndpointIdPathList",
     NULL,
-    (GDBusArgInfo **) &_jivi_device_manager_device_method_info_get_state_OUT_ARG_pointers,
-    (GDBusAnnotationInfo **) &_jivi_device_manager_device_method_get_state_annotation_info_pointers
+    (GDBusArgInfo **) &_jivi_device_manager_device_method_info_get_endpoint_id_path_list_OUT_ARG_pointers,
+    (GDBusAnnotationInfo **) &_jivi_device_manager_device_method_get_endpoint_id_path_list_annotation_info_pointers
   },
-  "handle-get-state",
+  "handle-get-endpoint-id-path-list",
   FALSE
 };
 
-static const _ExtendedGDBusArgInfo _jivi_device_manager_device_method_info_set_state_IN_ARG_stateJson =
+static const _ExtendedGDBusArgInfo _jivi_device_manager_device_method_info_set_name_IN_ARG_deviceName =
 {
   {
     -1,
-    (gchar *) "stateJson",
+    (gchar *) "deviceName",
     (gchar *) "s",
     NULL
   },
   FALSE
 };
 
-static const GDBusArgInfo * const _jivi_device_manager_device_method_info_set_state_IN_ARG_pointers[] =
+static const GDBusArgInfo * const _jivi_device_manager_device_method_info_set_name_IN_ARG_pointers[] =
 {
-  &_jivi_device_manager_device_method_info_set_state_IN_ARG_stateJson.parent_struct,
+  &_jivi_device_manager_device_method_info_set_name_IN_ARG_deviceName.parent_struct,
   NULL
 };
 
-static const _ExtendedGDBusArgInfo _jivi_device_manager_device_method_info_set_state_OUT_ARG_resultCode =
+static const _ExtendedGDBusArgInfo _jivi_device_manager_device_method_info_set_name_OUT_ARG_resultCode =
 {
   {
     -1,
@@ -425,164 +423,135 @@ static const _ExtendedGDBusArgInfo _jivi_device_manager_device_method_info_set_s
   FALSE
 };
 
-static const GDBusArgInfo * const _jivi_device_manager_device_method_info_set_state_OUT_ARG_pointers[] =
+static const GDBusArgInfo * const _jivi_device_manager_device_method_info_set_name_OUT_ARG_pointers[] =
 {
-  &_jivi_device_manager_device_method_info_set_state_OUT_ARG_resultCode.parent_struct,
+  &_jivi_device_manager_device_method_info_set_name_OUT_ARG_resultCode.parent_struct,
   NULL
 };
 
-static const GDBusAnnotationInfo _jivi_device_manager_device_method_set_state_annotation_info_0 =
+static const GDBusAnnotationInfo _jivi_device_manager_device_method_set_name_annotation_info_0 =
 {
   -1,
   (gchar *) "comment",
-  (gchar *) "디바이스 제어(set) 요청. 제어 요청 성공/실패 결과가 아닌 요청을 접수했음에 대한 return 값 반환",
+  (gchar *) "디바이스 이름 변경 요청",
   NULL
 };
 
-static const GDBusAnnotationInfo * const _jivi_device_manager_device_method_set_state_annotation_info_pointers[] =
+static const GDBusAnnotationInfo * const _jivi_device_manager_device_method_set_name_annotation_info_pointers[] =
 {
-  &_jivi_device_manager_device_method_set_state_annotation_info_0,
+  &_jivi_device_manager_device_method_set_name_annotation_info_0,
   NULL
 };
 
-static const _ExtendedGDBusMethodInfo _jivi_device_manager_device_method_info_set_state =
+static const _ExtendedGDBusMethodInfo _jivi_device_manager_device_method_info_set_name =
 {
   {
     -1,
-    (gchar *) "SetState",
-    (GDBusArgInfo **) &_jivi_device_manager_device_method_info_set_state_IN_ARG_pointers,
-    (GDBusArgInfo **) &_jivi_device_manager_device_method_info_set_state_OUT_ARG_pointers,
-    (GDBusAnnotationInfo **) &_jivi_device_manager_device_method_set_state_annotation_info_pointers
+    (gchar *) "SetName",
+    (GDBusArgInfo **) &_jivi_device_manager_device_method_info_set_name_IN_ARG_pointers,
+    (GDBusArgInfo **) &_jivi_device_manager_device_method_info_set_name_OUT_ARG_pointers,
+    (GDBusAnnotationInfo **) &_jivi_device_manager_device_method_set_name_annotation_info_pointers
   },
-  "handle-set-state",
+  "handle-set-name",
+  FALSE
+};
+
+static const _ExtendedGDBusArgInfo _jivi_device_manager_device_method_info_get_name_OUT_ARG_deviceName =
+{
+  {
+    -1,
+    (gchar *) "deviceName",
+    (gchar *) "s",
+    NULL
+  },
+  FALSE
+};
+
+static const _ExtendedGDBusArgInfo _jivi_device_manager_device_method_info_get_name_OUT_ARG_resultCode =
+{
+  {
+    -1,
+    (gchar *) "resultCode",
+    (gchar *) "i",
+    NULL
+  },
+  FALSE
+};
+
+static const GDBusArgInfo * const _jivi_device_manager_device_method_info_get_name_OUT_ARG_pointers[] =
+{
+  &_jivi_device_manager_device_method_info_get_name_OUT_ARG_deviceName.parent_struct,
+  &_jivi_device_manager_device_method_info_get_name_OUT_ARG_resultCode.parent_struct,
+  NULL
+};
+
+static const GDBusAnnotationInfo _jivi_device_manager_device_method_get_name_annotation_info_0 =
+{
+  -1,
+  (gchar *) "comment",
+  (gchar *) "디바이스 이름 가져오기",
+  NULL
+};
+
+static const GDBusAnnotationInfo * const _jivi_device_manager_device_method_get_name_annotation_info_pointers[] =
+{
+  &_jivi_device_manager_device_method_get_name_annotation_info_0,
+  NULL
+};
+
+static const _ExtendedGDBusMethodInfo _jivi_device_manager_device_method_info_get_name =
+{
+  {
+    -1,
+    (gchar *) "GetName",
+    NULL,
+    (GDBusArgInfo **) &_jivi_device_manager_device_method_info_get_name_OUT_ARG_pointers,
+    (GDBusAnnotationInfo **) &_jivi_device_manager_device_method_get_name_annotation_info_pointers
+  },
+  "handle-get-name",
   FALSE
 };
 
 static const GDBusMethodInfo * const _jivi_device_manager_device_method_info_pointers[] =
 {
   &_jivi_device_manager_device_method_info_get_info.parent_struct,
-  &_jivi_device_manager_device_method_info_get_state.parent_struct,
-  &_jivi_device_manager_device_method_info_set_state.parent_struct,
+  &_jivi_device_manager_device_method_info_get_endpoint_id_path_list.parent_struct,
+  &_jivi_device_manager_device_method_info_set_name.parent_struct,
+  &_jivi_device_manager_device_method_info_get_name.parent_struct,
   NULL
 };
 
-static const _ExtendedGDBusArgInfo _jivi_device_manager_device_signal_info_state_notify_ARG_stateJson =
+static const _ExtendedGDBusArgInfo _jivi_device_manager_device_signal_info_name_changed_ARG_deviceName =
 {
   {
     -1,
-    (gchar *) "stateJson",
+    (gchar *) "deviceName",
     (gchar *) "s",
     NULL
   },
   FALSE
 };
 
-static const GDBusArgInfo * const _jivi_device_manager_device_signal_info_state_notify_ARG_pointers[] =
+static const GDBusArgInfo * const _jivi_device_manager_device_signal_info_name_changed_ARG_pointers[] =
 {
-  &_jivi_device_manager_device_signal_info_state_notify_ARG_stateJson.parent_struct,
+  &_jivi_device_manager_device_signal_info_name_changed_ARG_deviceName.parent_struct,
   NULL
 };
 
-static const GDBusAnnotationInfo _jivi_device_manager_device_signal_state_notify_annotation_info_0 =
-{
-  -1,
-  (gchar *) "comment",
-  (gchar *) "상태 값 변경이 없어도 디바이스로부터 상태 정보 수신 시 발생",
-  NULL
-};
-
-static const GDBusAnnotationInfo * const _jivi_device_manager_device_signal_state_notify_annotation_info_pointers[] =
-{
-  &_jivi_device_manager_device_signal_state_notify_annotation_info_0,
-  NULL
-};
-
-static const _ExtendedGDBusSignalInfo _jivi_device_manager_device_signal_info_state_notify =
+static const _ExtendedGDBusSignalInfo _jivi_device_manager_device_signal_info_name_changed =
 {
   {
     -1,
-    (gchar *) "StateNotify",
-    (GDBusArgInfo **) &_jivi_device_manager_device_signal_info_state_notify_ARG_pointers,
-    (GDBusAnnotationInfo **) &_jivi_device_manager_device_signal_state_notify_annotation_info_pointers
-  },
-  "state-notify"
-};
-
-static const _ExtendedGDBusArgInfo _jivi_device_manager_device_signal_info_state_changed_ARG_stateJson =
-{
-  {
-    -1,
-    (gchar *) "stateJson",
-    (gchar *) "s",
+    (gchar *) "NameChanged",
+    (GDBusArgInfo **) &_jivi_device_manager_device_signal_info_name_changed_ARG_pointers,
     NULL
   },
-  FALSE
-};
-
-static const GDBusArgInfo * const _jivi_device_manager_device_signal_info_state_changed_ARG_pointers[] =
-{
-  &_jivi_device_manager_device_signal_info_state_changed_ARG_stateJson.parent_struct,
-  NULL
-};
-
-static const GDBusAnnotationInfo _jivi_device_manager_device_signal_state_changed_annotation_info_0 =
-{
-  -1,
-  (gchar *) "comment",
-  (gchar *) "상태 값 변경이 있을 때만 발생",
-  NULL
-};
-
-static const GDBusAnnotationInfo * const _jivi_device_manager_device_signal_state_changed_annotation_info_pointers[] =
-{
-  &_jivi_device_manager_device_signal_state_changed_annotation_info_0,
-  NULL
-};
-
-static const _ExtendedGDBusSignalInfo _jivi_device_manager_device_signal_info_state_changed =
-{
-  {
-    -1,
-    (gchar *) "StateChanged",
-    (GDBusArgInfo **) &_jivi_device_manager_device_signal_info_state_changed_ARG_pointers,
-    (GDBusAnnotationInfo **) &_jivi_device_manager_device_signal_state_changed_annotation_info_pointers
-  },
-  "state-changed"
-};
-
-static const _ExtendedGDBusArgInfo _jivi_device_manager_device_signal_info_info_updated_ARG_infoJson =
-{
-  {
-    -1,
-    (gchar *) "infoJson",
-    (gchar *) "s",
-    NULL
-  },
-  FALSE
-};
-
-static const GDBusArgInfo * const _jivi_device_manager_device_signal_info_info_updated_ARG_pointers[] =
-{
-  &_jivi_device_manager_device_signal_info_info_updated_ARG_infoJson.parent_struct,
-  NULL
-};
-
-static const _ExtendedGDBusSignalInfo _jivi_device_manager_device_signal_info_info_updated =
-{
-  {
-    -1,
-    (gchar *) "InfoUpdated",
-    (GDBusArgInfo **) &_jivi_device_manager_device_signal_info_info_updated_ARG_pointers,
-    NULL
-  },
-  "info-updated"
+  "name-changed"
 };
 
 static const GDBusSignalInfo * const _jivi_device_manager_device_signal_info_pointers[] =
 {
-  &_jivi_device_manager_device_signal_info_state_notify.parent_struct,
-  &_jivi_device_manager_device_signal_info_state_changed.parent_struct,
-  &_jivi_device_manager_device_signal_info_info_updated.parent_struct,
+  &_jivi_device_manager_device_signal_info_name_changed.parent_struct,
   NULL
 };
 
@@ -631,33 +600,7 @@ jivi_device_manager_device_override_properties (GObjectClass *klass G_GNUC_UNUSE
 
 
 inline static void
-jivi_device_manager_device_signal_marshal_state_notify (
-    GClosure     *closure,
-    GValue       *return_value,
-    unsigned int  n_param_values,
-    const GValue *param_values,
-    void         *invocation_hint,
-    void         *marshal_data)
-{
-  g_cclosure_marshal_VOID__STRING (closure,
-    return_value, n_param_values, param_values, invocation_hint, marshal_data);
-}
-
-inline static void
-jivi_device_manager_device_signal_marshal_state_changed (
-    GClosure     *closure,
-    GValue       *return_value,
-    unsigned int  n_param_values,
-    const GValue *param_values,
-    void         *invocation_hint,
-    void         *marshal_data)
-{
-  g_cclosure_marshal_VOID__STRING (closure,
-    return_value, n_param_values, param_values, invocation_hint, marshal_data);
-}
-
-inline static void
-jivi_device_manager_device_signal_marshal_info_updated (
+jivi_device_manager_device_signal_marshal_name_changed (
     GClosure     *closure,
     GValue       *return_value,
     unsigned int  n_param_values,
@@ -683,7 +626,7 @@ jivi_device_manager_device_method_marshal_get_info (
 }
 
 inline static void
-jivi_device_manager_device_method_marshal_get_state (
+jivi_device_manager_device_method_marshal_get_endpoint_id_path_list (
     GClosure     *closure,
     GValue       *return_value,
     unsigned int  n_param_values,
@@ -696,7 +639,7 @@ jivi_device_manager_device_method_marshal_get_state (
 }
 
 inline static void
-jivi_device_manager_device_method_marshal_set_state (
+jivi_device_manager_device_method_marshal_set_name (
     GClosure     *closure,
     GValue       *return_value,
     unsigned int  n_param_values,
@@ -705,6 +648,19 @@ jivi_device_manager_device_method_marshal_set_state (
     void         *marshal_data)
 {
   _g_dbus_codegen_marshal_BOOLEAN__OBJECT_STRING (closure,
+    return_value, n_param_values, param_values, invocation_hint, marshal_data);
+}
+
+inline static void
+jivi_device_manager_device_method_marshal_get_name (
+    GClosure     *closure,
+    GValue       *return_value,
+    unsigned int  n_param_values,
+    const GValue *param_values,
+    void         *invocation_hint,
+    void         *marshal_data)
+{
+  _g_dbus_codegen_marshal_BOOLEAN__OBJECT (closure,
     return_value, n_param_values, param_values, invocation_hint, marshal_data);
 }
 
@@ -718,12 +674,11 @@ jivi_device_manager_device_method_marshal_set_state (
 /**
  * JiviDeviceManagerDeviceIface:
  * @parent_iface: The parent interface.
+ * @handle_get_endpoint_id_path_list: Handler for the #JiviDeviceManagerDevice::handle-get-endpoint-id-path-list signal.
  * @handle_get_info: Handler for the #JiviDeviceManagerDevice::handle-get-info signal.
- * @handle_get_state: Handler for the #JiviDeviceManagerDevice::handle-get-state signal.
- * @handle_set_state: Handler for the #JiviDeviceManagerDevice::handle-set-state signal.
- * @info_updated: Handler for the #JiviDeviceManagerDevice::info-updated signal.
- * @state_changed: Handler for the #JiviDeviceManagerDevice::state-changed signal.
- * @state_notify: Handler for the #JiviDeviceManagerDevice::state-notify signal.
+ * @handle_get_name: Handler for the #JiviDeviceManagerDevice::handle-get-name signal.
+ * @handle_set_name: Handler for the #JiviDeviceManagerDevice::handle-set-name signal.
+ * @name_changed: Handler for the #JiviDeviceManagerDevice::name-changed signal.
  *
  * Virtual table for the D-Bus interface <link linkend="gdbus-interface-com-jivi-DeviceManager-Device.top_of_page">com.jivi.DeviceManager.Device</link>.
  */
@@ -758,156 +713,108 @@ jivi_device_manager_device_default_init (JiviDeviceManagerDeviceIface *iface)
     G_TYPE_DBUS_METHOD_INVOCATION);
 
   /**
-   * JiviDeviceManagerDevice::handle-get-state:
+   * JiviDeviceManagerDevice::handle-get-endpoint-id-path-list:
    * @object: A #JiviDeviceManagerDevice.
    * @invocation: A #GDBusMethodInvocation.
    *
-   * Signal emitted when a remote caller is invoking the <link linkend="gdbus-method-com-jivi-DeviceManager-Device.GetState">GetState()</link> D-Bus method.
+   * Signal emitted when a remote caller is invoking the <link linkend="gdbus-method-com-jivi-DeviceManager-Device.GetEndpointIdPathList">GetEndpointIdPathList()</link> D-Bus method.
    *
-   * If a signal handler returns %TRUE, it means the signal handler will handle the invocation (e.g. take a reference to @invocation and eventually call jivi_device_manager_device_complete_get_state() or e.g. g_dbus_method_invocation_return_error() on it) and no other signal handlers will run. If no signal handler handles the invocation, the %G_DBUS_ERROR_UNKNOWN_METHOD error is returned.
+   * If a signal handler returns %TRUE, it means the signal handler will handle the invocation (e.g. take a reference to @invocation and eventually call jivi_device_manager_device_complete_get_endpoint_id_path_list() or e.g. g_dbus_method_invocation_return_error() on it) and no other signal handlers will run. If no signal handler handles the invocation, the %G_DBUS_ERROR_UNKNOWN_METHOD error is returned.
    *
    * Returns: %G_DBUS_METHOD_INVOCATION_HANDLED or %TRUE if the invocation was handled, %G_DBUS_METHOD_INVOCATION_UNHANDLED or %FALSE to let other signal handlers run.
    */
-  g_signal_new ("handle-get-state",
+  g_signal_new ("handle-get-endpoint-id-path-list",
     G_TYPE_FROM_INTERFACE (iface),
     G_SIGNAL_RUN_LAST,
-    G_STRUCT_OFFSET (JiviDeviceManagerDeviceIface, handle_get_state),
+    G_STRUCT_OFFSET (JiviDeviceManagerDeviceIface, handle_get_endpoint_id_path_list),
     g_signal_accumulator_true_handled,
     NULL,
-      jivi_device_manager_device_method_marshal_get_state,
+      jivi_device_manager_device_method_marshal_get_endpoint_id_path_list,
     G_TYPE_BOOLEAN,
     1,
     G_TYPE_DBUS_METHOD_INVOCATION);
 
   /**
-   * JiviDeviceManagerDevice::handle-set-state:
+   * JiviDeviceManagerDevice::handle-set-name:
    * @object: A #JiviDeviceManagerDevice.
    * @invocation: A #GDBusMethodInvocation.
-   * @arg_stateJson: Argument passed by remote caller.
+   * @arg_deviceName: Argument passed by remote caller.
    *
-   * Signal emitted when a remote caller is invoking the <link linkend="gdbus-method-com-jivi-DeviceManager-Device.SetState">SetState()</link> D-Bus method.
+   * Signal emitted when a remote caller is invoking the <link linkend="gdbus-method-com-jivi-DeviceManager-Device.SetName">SetName()</link> D-Bus method.
    *
-   * If a signal handler returns %TRUE, it means the signal handler will handle the invocation (e.g. take a reference to @invocation and eventually call jivi_device_manager_device_complete_set_state() or e.g. g_dbus_method_invocation_return_error() on it) and no other signal handlers will run. If no signal handler handles the invocation, the %G_DBUS_ERROR_UNKNOWN_METHOD error is returned.
+   * If a signal handler returns %TRUE, it means the signal handler will handle the invocation (e.g. take a reference to @invocation and eventually call jivi_device_manager_device_complete_set_name() or e.g. g_dbus_method_invocation_return_error() on it) and no other signal handlers will run. If no signal handler handles the invocation, the %G_DBUS_ERROR_UNKNOWN_METHOD error is returned.
    *
    * Returns: %G_DBUS_METHOD_INVOCATION_HANDLED or %TRUE if the invocation was handled, %G_DBUS_METHOD_INVOCATION_UNHANDLED or %FALSE to let other signal handlers run.
    */
-  g_signal_new ("handle-set-state",
+  g_signal_new ("handle-set-name",
     G_TYPE_FROM_INTERFACE (iface),
     G_SIGNAL_RUN_LAST,
-    G_STRUCT_OFFSET (JiviDeviceManagerDeviceIface, handle_set_state),
+    G_STRUCT_OFFSET (JiviDeviceManagerDeviceIface, handle_set_name),
     g_signal_accumulator_true_handled,
     NULL,
-      jivi_device_manager_device_method_marshal_set_state,
+      jivi_device_manager_device_method_marshal_set_name,
     G_TYPE_BOOLEAN,
     2,
     G_TYPE_DBUS_METHOD_INVOCATION, G_TYPE_STRING);
 
+  /**
+   * JiviDeviceManagerDevice::handle-get-name:
+   * @object: A #JiviDeviceManagerDevice.
+   * @invocation: A #GDBusMethodInvocation.
+   *
+   * Signal emitted when a remote caller is invoking the <link linkend="gdbus-method-com-jivi-DeviceManager-Device.GetName">GetName()</link> D-Bus method.
+   *
+   * If a signal handler returns %TRUE, it means the signal handler will handle the invocation (e.g. take a reference to @invocation and eventually call jivi_device_manager_device_complete_get_name() or e.g. g_dbus_method_invocation_return_error() on it) and no other signal handlers will run. If no signal handler handles the invocation, the %G_DBUS_ERROR_UNKNOWN_METHOD error is returned.
+   *
+   * Returns: %G_DBUS_METHOD_INVOCATION_HANDLED or %TRUE if the invocation was handled, %G_DBUS_METHOD_INVOCATION_UNHANDLED or %FALSE to let other signal handlers run.
+   */
+  g_signal_new ("handle-get-name",
+    G_TYPE_FROM_INTERFACE (iface),
+    G_SIGNAL_RUN_LAST,
+    G_STRUCT_OFFSET (JiviDeviceManagerDeviceIface, handle_get_name),
+    g_signal_accumulator_true_handled,
+    NULL,
+      jivi_device_manager_device_method_marshal_get_name,
+    G_TYPE_BOOLEAN,
+    1,
+    G_TYPE_DBUS_METHOD_INVOCATION);
+
   /* GObject signals for received D-Bus signals: */
   /**
-   * JiviDeviceManagerDevice::state-notify:
+   * JiviDeviceManagerDevice::name-changed:
    * @object: A #JiviDeviceManagerDevice.
-   * @arg_stateJson: Argument.
+   * @arg_deviceName: Argument.
    *
-   * On the client-side, this signal is emitted whenever the D-Bus signal <link linkend="gdbus-signal-com-jivi-DeviceManager-Device.StateNotify">"StateNotify"</link> is received.
+   * On the client-side, this signal is emitted whenever the D-Bus signal <link linkend="gdbus-signal-com-jivi-DeviceManager-Device.NameChanged">"NameChanged"</link> is received.
    *
    * On the service-side, this signal can be used with e.g. g_signal_emit_by_name() to make the object emit the D-Bus signal.
    */
-  _JIVI_DEVICE_MANAGER_DEVICE_SIGNALS[_JIVI_DEVICE_MANAGER_DEVICE_STATE_NOTIFY] =
-    g_signal_new ("state-notify",
+  _JIVI_DEVICE_MANAGER_DEVICE_SIGNALS[_JIVI_DEVICE_MANAGER_DEVICE_NAME_CHANGED] =
+    g_signal_new ("name-changed",
       G_TYPE_FROM_INTERFACE (iface),
       G_SIGNAL_RUN_LAST,
-      G_STRUCT_OFFSET (JiviDeviceManagerDeviceIface, state_notify),
+      G_STRUCT_OFFSET (JiviDeviceManagerDeviceIface, name_changed),
       NULL,
       NULL,
-      jivi_device_manager_device_signal_marshal_state_notify,
-      G_TYPE_NONE,
-      1, G_TYPE_STRING);
-
-  /**
-   * JiviDeviceManagerDevice::state-changed:
-   * @object: A #JiviDeviceManagerDevice.
-   * @arg_stateJson: Argument.
-   *
-   * On the client-side, this signal is emitted whenever the D-Bus signal <link linkend="gdbus-signal-com-jivi-DeviceManager-Device.StateChanged">"StateChanged"</link> is received.
-   *
-   * On the service-side, this signal can be used with e.g. g_signal_emit_by_name() to make the object emit the D-Bus signal.
-   */
-  _JIVI_DEVICE_MANAGER_DEVICE_SIGNALS[_JIVI_DEVICE_MANAGER_DEVICE_STATE_CHANGED] =
-    g_signal_new ("state-changed",
-      G_TYPE_FROM_INTERFACE (iface),
-      G_SIGNAL_RUN_LAST,
-      G_STRUCT_OFFSET (JiviDeviceManagerDeviceIface, state_changed),
-      NULL,
-      NULL,
-      jivi_device_manager_device_signal_marshal_state_changed,
-      G_TYPE_NONE,
-      1, G_TYPE_STRING);
-
-  /**
-   * JiviDeviceManagerDevice::info-updated:
-   * @object: A #JiviDeviceManagerDevice.
-   * @arg_infoJson: Argument.
-   *
-   * On the client-side, this signal is emitted whenever the D-Bus signal <link linkend="gdbus-signal-com-jivi-DeviceManager-Device.InfoUpdated">"InfoUpdated"</link> is received.
-   *
-   * On the service-side, this signal can be used with e.g. g_signal_emit_by_name() to make the object emit the D-Bus signal.
-   */
-  _JIVI_DEVICE_MANAGER_DEVICE_SIGNALS[_JIVI_DEVICE_MANAGER_DEVICE_INFO_UPDATED] =
-    g_signal_new ("info-updated",
-      G_TYPE_FROM_INTERFACE (iface),
-      G_SIGNAL_RUN_LAST,
-      G_STRUCT_OFFSET (JiviDeviceManagerDeviceIface, info_updated),
-      NULL,
-      NULL,
-      jivi_device_manager_device_signal_marshal_info_updated,
+      jivi_device_manager_device_signal_marshal_name_changed,
       G_TYPE_NONE,
       1, G_TYPE_STRING);
 
 }
 
 /**
- * jivi_device_manager_device_emit_state_notify:
+ * jivi_device_manager_device_emit_name_changed:
  * @object: A #JiviDeviceManagerDevice.
- * @arg_stateJson: Argument to pass with the signal.
+ * @arg_deviceName: Argument to pass with the signal.
  *
- * Emits the <link linkend="gdbus-signal-com-jivi-DeviceManager-Device.StateNotify">"StateNotify"</link> D-Bus signal.
+ * Emits the <link linkend="gdbus-signal-com-jivi-DeviceManager-Device.NameChanged">"NameChanged"</link> D-Bus signal.
  */
 void
-jivi_device_manager_device_emit_state_notify (
+jivi_device_manager_device_emit_name_changed (
     JiviDeviceManagerDevice *object,
-    const gchar *arg_stateJson)
+    const gchar *arg_deviceName)
 {
-  g_signal_emit (object, _JIVI_DEVICE_MANAGER_DEVICE_SIGNALS[_JIVI_DEVICE_MANAGER_DEVICE_STATE_NOTIFY], 0, arg_stateJson);
-}
-
-/**
- * jivi_device_manager_device_emit_state_changed:
- * @object: A #JiviDeviceManagerDevice.
- * @arg_stateJson: Argument to pass with the signal.
- *
- * Emits the <link linkend="gdbus-signal-com-jivi-DeviceManager-Device.StateChanged">"StateChanged"</link> D-Bus signal.
- */
-void
-jivi_device_manager_device_emit_state_changed (
-    JiviDeviceManagerDevice *object,
-    const gchar *arg_stateJson)
-{
-  g_signal_emit (object, _JIVI_DEVICE_MANAGER_DEVICE_SIGNALS[_JIVI_DEVICE_MANAGER_DEVICE_STATE_CHANGED], 0, arg_stateJson);
-}
-
-/**
- * jivi_device_manager_device_emit_info_updated:
- * @object: A #JiviDeviceManagerDevice.
- * @arg_infoJson: Argument to pass with the signal.
- *
- * Emits the <link linkend="gdbus-signal-com-jivi-DeviceManager-Device.InfoUpdated">"InfoUpdated"</link> D-Bus signal.
- */
-void
-jivi_device_manager_device_emit_info_updated (
-    JiviDeviceManagerDevice *object,
-    const gchar *arg_infoJson)
-{
-  g_signal_emit (object, _JIVI_DEVICE_MANAGER_DEVICE_SIGNALS[_JIVI_DEVICE_MANAGER_DEVICE_INFO_UPDATED], 0, arg_infoJson);
+  g_signal_emit (object, _JIVI_DEVICE_MANAGER_DEVICE_SIGNALS[_JIVI_DEVICE_MANAGER_DEVICE_NAME_CHANGED], 0, arg_deviceName);
 }
 
 /**
@@ -1009,27 +916,27 @@ _out:
 }
 
 /**
- * jivi_device_manager_device_call_get_state:
+ * jivi_device_manager_device_call_get_endpoint_id_path_list:
  * @proxy: A #JiviDeviceManagerDeviceProxy.
  * @cancellable: (nullable): A #GCancellable or %NULL.
  * @callback: A #GAsyncReadyCallback to call when the request is satisfied or %NULL.
  * @user_data: User data to pass to @callback.
  *
- * Asynchronously invokes the <link linkend="gdbus-method-com-jivi-DeviceManager-Device.GetState">GetState()</link> D-Bus method on @proxy.
+ * Asynchronously invokes the <link linkend="gdbus-method-com-jivi-DeviceManager-Device.GetEndpointIdPathList">GetEndpointIdPathList()</link> D-Bus method on @proxy.
  * When the operation is finished, @callback will be invoked in the thread-default main loop of the thread you are calling this method from (see g_main_context_push_thread_default()).
- * You can then call jivi_device_manager_device_call_get_state_finish() to get the result of the operation.
+ * You can then call jivi_device_manager_device_call_get_endpoint_id_path_list_finish() to get the result of the operation.
  *
- * See jivi_device_manager_device_call_get_state_sync() for the synchronous, blocking version of this method.
+ * See jivi_device_manager_device_call_get_endpoint_id_path_list_sync() for the synchronous, blocking version of this method.
  */
 void
-jivi_device_manager_device_call_get_state (
+jivi_device_manager_device_call_get_endpoint_id_path_list (
     JiviDeviceManagerDevice *proxy,
     GCancellable *cancellable,
     GAsyncReadyCallback callback,
     gpointer user_data)
 {
   g_dbus_proxy_call (G_DBUS_PROXY (proxy),
-    "GetState",
+    "GetEndpointIdPathList",
     g_variant_new ("()"),
     G_DBUS_CALL_FLAGS_NONE,
     -1,
@@ -1039,20 +946,20 @@ jivi_device_manager_device_call_get_state (
 }
 
 /**
- * jivi_device_manager_device_call_get_state_finish:
+ * jivi_device_manager_device_call_get_endpoint_id_path_list_finish:
  * @proxy: A #JiviDeviceManagerDeviceProxy.
- * @out_stateJson: (out) (optional): Return location for return parameter or %NULL to ignore.
- * @res: The #GAsyncResult obtained from the #GAsyncReadyCallback passed to jivi_device_manager_device_call_get_state().
+ * @out_endpointIdPathList: (out) (optional): Return location for return parameter or %NULL to ignore.
+ * @res: The #GAsyncResult obtained from the #GAsyncReadyCallback passed to jivi_device_manager_device_call_get_endpoint_id_path_list().
  * @error: Return location for error or %NULL.
  *
- * Finishes an operation started with jivi_device_manager_device_call_get_state().
+ * Finishes an operation started with jivi_device_manager_device_call_get_endpoint_id_path_list().
  *
  * Returns: (skip): %TRUE if the call succeeded, %FALSE if @error is set.
  */
 gboolean
-jivi_device_manager_device_call_get_state_finish (
+jivi_device_manager_device_call_get_endpoint_id_path_list_finish (
     JiviDeviceManagerDevice *proxy,
-    gchar **out_stateJson,
+    GVariant **out_endpointIdPathList,
     GAsyncResult *res,
     GError **error)
 {
@@ -1061,36 +968,36 @@ jivi_device_manager_device_call_get_state_finish (
   if (_ret == NULL)
     goto _out;
   g_variant_get (_ret,
-                 "(s)",
-                 out_stateJson);
+                 "(@a{ss})",
+                 out_endpointIdPathList);
   g_variant_unref (_ret);
 _out:
   return _ret != NULL;
 }
 
 /**
- * jivi_device_manager_device_call_get_state_sync:
+ * jivi_device_manager_device_call_get_endpoint_id_path_list_sync:
  * @proxy: A #JiviDeviceManagerDeviceProxy.
- * @out_stateJson: (out) (optional): Return location for return parameter or %NULL to ignore.
+ * @out_endpointIdPathList: (out) (optional): Return location for return parameter or %NULL to ignore.
  * @cancellable: (nullable): A #GCancellable or %NULL.
  * @error: Return location for error or %NULL.
  *
- * Synchronously invokes the <link linkend="gdbus-method-com-jivi-DeviceManager-Device.GetState">GetState()</link> D-Bus method on @proxy. The calling thread is blocked until a reply is received.
+ * Synchronously invokes the <link linkend="gdbus-method-com-jivi-DeviceManager-Device.GetEndpointIdPathList">GetEndpointIdPathList()</link> D-Bus method on @proxy. The calling thread is blocked until a reply is received.
  *
- * See jivi_device_manager_device_call_get_state() for the asynchronous version of this method.
+ * See jivi_device_manager_device_call_get_endpoint_id_path_list() for the asynchronous version of this method.
  *
  * Returns: (skip): %TRUE if the call succeeded, %FALSE if @error is set.
  */
 gboolean
-jivi_device_manager_device_call_get_state_sync (
+jivi_device_manager_device_call_get_endpoint_id_path_list_sync (
     JiviDeviceManagerDevice *proxy,
-    gchar **out_stateJson,
+    GVariant **out_endpointIdPathList,
     GCancellable *cancellable,
     GError **error)
 {
   GVariant *_ret;
   _ret = g_dbus_proxy_call_sync (G_DBUS_PROXY (proxy),
-    "GetState",
+    "GetEndpointIdPathList",
     g_variant_new ("()"),
     G_DBUS_CALL_FLAGS_NONE,
     -1,
@@ -1099,39 +1006,39 @@ jivi_device_manager_device_call_get_state_sync (
   if (_ret == NULL)
     goto _out;
   g_variant_get (_ret,
-                 "(s)",
-                 out_stateJson);
+                 "(@a{ss})",
+                 out_endpointIdPathList);
   g_variant_unref (_ret);
 _out:
   return _ret != NULL;
 }
 
 /**
- * jivi_device_manager_device_call_set_state:
+ * jivi_device_manager_device_call_set_name:
  * @proxy: A #JiviDeviceManagerDeviceProxy.
- * @arg_stateJson: Argument to pass with the method invocation.
+ * @arg_deviceName: Argument to pass with the method invocation.
  * @cancellable: (nullable): A #GCancellable or %NULL.
  * @callback: A #GAsyncReadyCallback to call when the request is satisfied or %NULL.
  * @user_data: User data to pass to @callback.
  *
- * Asynchronously invokes the <link linkend="gdbus-method-com-jivi-DeviceManager-Device.SetState">SetState()</link> D-Bus method on @proxy.
+ * Asynchronously invokes the <link linkend="gdbus-method-com-jivi-DeviceManager-Device.SetName">SetName()</link> D-Bus method on @proxy.
  * When the operation is finished, @callback will be invoked in the thread-default main loop of the thread you are calling this method from (see g_main_context_push_thread_default()).
- * You can then call jivi_device_manager_device_call_set_state_finish() to get the result of the operation.
+ * You can then call jivi_device_manager_device_call_set_name_finish() to get the result of the operation.
  *
- * See jivi_device_manager_device_call_set_state_sync() for the synchronous, blocking version of this method.
+ * See jivi_device_manager_device_call_set_name_sync() for the synchronous, blocking version of this method.
  */
 void
-jivi_device_manager_device_call_set_state (
+jivi_device_manager_device_call_set_name (
     JiviDeviceManagerDevice *proxy,
-    const gchar *arg_stateJson,
+    const gchar *arg_deviceName,
     GCancellable *cancellable,
     GAsyncReadyCallback callback,
     gpointer user_data)
 {
   g_dbus_proxy_call (G_DBUS_PROXY (proxy),
-    "SetState",
+    "SetName",
     g_variant_new ("(s)",
-                   arg_stateJson),
+                   arg_deviceName),
     G_DBUS_CALL_FLAGS_NONE,
     -1,
     cancellable,
@@ -1140,18 +1047,18 @@ jivi_device_manager_device_call_set_state (
 }
 
 /**
- * jivi_device_manager_device_call_set_state_finish:
+ * jivi_device_manager_device_call_set_name_finish:
  * @proxy: A #JiviDeviceManagerDeviceProxy.
  * @out_resultCode: (out) (optional): Return location for return parameter or %NULL to ignore.
- * @res: The #GAsyncResult obtained from the #GAsyncReadyCallback passed to jivi_device_manager_device_call_set_state().
+ * @res: The #GAsyncResult obtained from the #GAsyncReadyCallback passed to jivi_device_manager_device_call_set_name().
  * @error: Return location for error or %NULL.
  *
- * Finishes an operation started with jivi_device_manager_device_call_set_state().
+ * Finishes an operation started with jivi_device_manager_device_call_set_name().
  *
  * Returns: (skip): %TRUE if the call succeeded, %FALSE if @error is set.
  */
 gboolean
-jivi_device_manager_device_call_set_state_finish (
+jivi_device_manager_device_call_set_name_finish (
     JiviDeviceManagerDevice *proxy,
     gint *out_resultCode,
     GAsyncResult *res,
@@ -1170,32 +1077,32 @@ _out:
 }
 
 /**
- * jivi_device_manager_device_call_set_state_sync:
+ * jivi_device_manager_device_call_set_name_sync:
  * @proxy: A #JiviDeviceManagerDeviceProxy.
- * @arg_stateJson: Argument to pass with the method invocation.
+ * @arg_deviceName: Argument to pass with the method invocation.
  * @out_resultCode: (out) (optional): Return location for return parameter or %NULL to ignore.
  * @cancellable: (nullable): A #GCancellable or %NULL.
  * @error: Return location for error or %NULL.
  *
- * Synchronously invokes the <link linkend="gdbus-method-com-jivi-DeviceManager-Device.SetState">SetState()</link> D-Bus method on @proxy. The calling thread is blocked until a reply is received.
+ * Synchronously invokes the <link linkend="gdbus-method-com-jivi-DeviceManager-Device.SetName">SetName()</link> D-Bus method on @proxy. The calling thread is blocked until a reply is received.
  *
- * See jivi_device_manager_device_call_set_state() for the asynchronous version of this method.
+ * See jivi_device_manager_device_call_set_name() for the asynchronous version of this method.
  *
  * Returns: (skip): %TRUE if the call succeeded, %FALSE if @error is set.
  */
 gboolean
-jivi_device_manager_device_call_set_state_sync (
+jivi_device_manager_device_call_set_name_sync (
     JiviDeviceManagerDevice *proxy,
-    const gchar *arg_stateJson,
+    const gchar *arg_deviceName,
     gint *out_resultCode,
     GCancellable *cancellable,
     GError **error)
 {
   GVariant *_ret;
   _ret = g_dbus_proxy_call_sync (G_DBUS_PROXY (proxy),
-    "SetState",
+    "SetName",
     g_variant_new ("(s)",
-                   arg_stateJson),
+                   arg_deviceName),
     G_DBUS_CALL_FLAGS_NONE,
     -1,
     cancellable,
@@ -1204,6 +1111,110 @@ jivi_device_manager_device_call_set_state_sync (
     goto _out;
   g_variant_get (_ret,
                  "(i)",
+                 out_resultCode);
+  g_variant_unref (_ret);
+_out:
+  return _ret != NULL;
+}
+
+/**
+ * jivi_device_manager_device_call_get_name:
+ * @proxy: A #JiviDeviceManagerDeviceProxy.
+ * @cancellable: (nullable): A #GCancellable or %NULL.
+ * @callback: A #GAsyncReadyCallback to call when the request is satisfied or %NULL.
+ * @user_data: User data to pass to @callback.
+ *
+ * Asynchronously invokes the <link linkend="gdbus-method-com-jivi-DeviceManager-Device.GetName">GetName()</link> D-Bus method on @proxy.
+ * When the operation is finished, @callback will be invoked in the thread-default main loop of the thread you are calling this method from (see g_main_context_push_thread_default()).
+ * You can then call jivi_device_manager_device_call_get_name_finish() to get the result of the operation.
+ *
+ * See jivi_device_manager_device_call_get_name_sync() for the synchronous, blocking version of this method.
+ */
+void
+jivi_device_manager_device_call_get_name (
+    JiviDeviceManagerDevice *proxy,
+    GCancellable *cancellable,
+    GAsyncReadyCallback callback,
+    gpointer user_data)
+{
+  g_dbus_proxy_call (G_DBUS_PROXY (proxy),
+    "GetName",
+    g_variant_new ("()"),
+    G_DBUS_CALL_FLAGS_NONE,
+    -1,
+    cancellable,
+    callback,
+    user_data);
+}
+
+/**
+ * jivi_device_manager_device_call_get_name_finish:
+ * @proxy: A #JiviDeviceManagerDeviceProxy.
+ * @out_deviceName: (out) (optional): Return location for return parameter or %NULL to ignore.
+ * @out_resultCode: (out) (optional): Return location for return parameter or %NULL to ignore.
+ * @res: The #GAsyncResult obtained from the #GAsyncReadyCallback passed to jivi_device_manager_device_call_get_name().
+ * @error: Return location for error or %NULL.
+ *
+ * Finishes an operation started with jivi_device_manager_device_call_get_name().
+ *
+ * Returns: (skip): %TRUE if the call succeeded, %FALSE if @error is set.
+ */
+gboolean
+jivi_device_manager_device_call_get_name_finish (
+    JiviDeviceManagerDevice *proxy,
+    gchar **out_deviceName,
+    gint *out_resultCode,
+    GAsyncResult *res,
+    GError **error)
+{
+  GVariant *_ret;
+  _ret = g_dbus_proxy_call_finish (G_DBUS_PROXY (proxy), res, error);
+  if (_ret == NULL)
+    goto _out;
+  g_variant_get (_ret,
+                 "(si)",
+                 out_deviceName,
+                 out_resultCode);
+  g_variant_unref (_ret);
+_out:
+  return _ret != NULL;
+}
+
+/**
+ * jivi_device_manager_device_call_get_name_sync:
+ * @proxy: A #JiviDeviceManagerDeviceProxy.
+ * @out_deviceName: (out) (optional): Return location for return parameter or %NULL to ignore.
+ * @out_resultCode: (out) (optional): Return location for return parameter or %NULL to ignore.
+ * @cancellable: (nullable): A #GCancellable or %NULL.
+ * @error: Return location for error or %NULL.
+ *
+ * Synchronously invokes the <link linkend="gdbus-method-com-jivi-DeviceManager-Device.GetName">GetName()</link> D-Bus method on @proxy. The calling thread is blocked until a reply is received.
+ *
+ * See jivi_device_manager_device_call_get_name() for the asynchronous version of this method.
+ *
+ * Returns: (skip): %TRUE if the call succeeded, %FALSE if @error is set.
+ */
+gboolean
+jivi_device_manager_device_call_get_name_sync (
+    JiviDeviceManagerDevice *proxy,
+    gchar **out_deviceName,
+    gint *out_resultCode,
+    GCancellable *cancellable,
+    GError **error)
+{
+  GVariant *_ret;
+  _ret = g_dbus_proxy_call_sync (G_DBUS_PROXY (proxy),
+    "GetName",
+    g_variant_new ("()"),
+    G_DBUS_CALL_FLAGS_NONE,
+    -1,
+    cancellable,
+    error);
+  if (_ret == NULL)
+    goto _out;
+  g_variant_get (_ret,
+                 "(si)",
+                 out_deviceName,
                  out_resultCode);
   g_variant_unref (_ret);
 _out:
@@ -1232,44 +1243,68 @@ jivi_device_manager_device_complete_get_info (
 }
 
 /**
- * jivi_device_manager_device_complete_get_state:
+ * jivi_device_manager_device_complete_get_endpoint_id_path_list:
  * @object: A #JiviDeviceManagerDevice.
  * @invocation: (transfer full): A #GDBusMethodInvocation.
- * @stateJson: Parameter to return.
+ * @endpointIdPathList: Parameter to return.
  *
- * Helper function used in service implementations to finish handling invocations of the <link linkend="gdbus-method-com-jivi-DeviceManager-Device.GetState">GetState()</link> D-Bus method. If you instead want to finish handling an invocation by returning an error, use g_dbus_method_invocation_return_error() or similar.
+ * Helper function used in service implementations to finish handling invocations of the <link linkend="gdbus-method-com-jivi-DeviceManager-Device.GetEndpointIdPathList">GetEndpointIdPathList()</link> D-Bus method. If you instead want to finish handling an invocation by returning an error, use g_dbus_method_invocation_return_error() or similar.
  *
  * This method will free @invocation, you cannot use it afterwards.
  */
 void
-jivi_device_manager_device_complete_get_state (
+jivi_device_manager_device_complete_get_endpoint_id_path_list (
     JiviDeviceManagerDevice *object G_GNUC_UNUSED,
     GDBusMethodInvocation *invocation,
-    const gchar *stateJson)
+    GVariant *endpointIdPathList)
 {
   g_dbus_method_invocation_return_value (invocation,
-    g_variant_new ("(s)",
-                   stateJson));
+    g_variant_new ("(@a{ss})",
+                   endpointIdPathList));
 }
 
 /**
- * jivi_device_manager_device_complete_set_state:
+ * jivi_device_manager_device_complete_set_name:
  * @object: A #JiviDeviceManagerDevice.
  * @invocation: (transfer full): A #GDBusMethodInvocation.
  * @resultCode: Parameter to return.
  *
- * Helper function used in service implementations to finish handling invocations of the <link linkend="gdbus-method-com-jivi-DeviceManager-Device.SetState">SetState()</link> D-Bus method. If you instead want to finish handling an invocation by returning an error, use g_dbus_method_invocation_return_error() or similar.
+ * Helper function used in service implementations to finish handling invocations of the <link linkend="gdbus-method-com-jivi-DeviceManager-Device.SetName">SetName()</link> D-Bus method. If you instead want to finish handling an invocation by returning an error, use g_dbus_method_invocation_return_error() or similar.
  *
  * This method will free @invocation, you cannot use it afterwards.
  */
 void
-jivi_device_manager_device_complete_set_state (
+jivi_device_manager_device_complete_set_name (
     JiviDeviceManagerDevice *object G_GNUC_UNUSED,
     GDBusMethodInvocation *invocation,
     gint resultCode)
 {
   g_dbus_method_invocation_return_value (invocation,
     g_variant_new ("(i)",
+                   resultCode));
+}
+
+/**
+ * jivi_device_manager_device_complete_get_name:
+ * @object: A #JiviDeviceManagerDevice.
+ * @invocation: (transfer full): A #GDBusMethodInvocation.
+ * @deviceName: Parameter to return.
+ * @resultCode: Parameter to return.
+ *
+ * Helper function used in service implementations to finish handling invocations of the <link linkend="gdbus-method-com-jivi-DeviceManager-Device.GetName">GetName()</link> D-Bus method. If you instead want to finish handling an invocation by returning an error, use g_dbus_method_invocation_return_error() or similar.
+ *
+ * This method will free @invocation, you cannot use it afterwards.
+ */
+void
+jivi_device_manager_device_complete_get_name (
+    JiviDeviceManagerDevice *object G_GNUC_UNUSED,
+    GDBusMethodInvocation *invocation,
+    const gchar *deviceName,
+    gint resultCode)
+{
+  g_dbus_method_invocation_return_value (invocation,
+    g_variant_new ("(si)",
+                   deviceName,
                    resultCode));
 }
 
@@ -1829,9 +1864,9 @@ jivi_device_manager_device_skeleton_dbus_interface_flush (GDBusInterfaceSkeleton
 }
 
 static void
-_jivi_device_manager_device_on_signal_state_notify (
+_jivi_device_manager_device_on_signal_name_changed (
     JiviDeviceManagerDevice *object,
-    const gchar *arg_stateJson)
+    const gchar *arg_deviceName)
 {
   JiviDeviceManagerDeviceSkeleton *skeleton = JIVI_DEVICE_MANAGER_DEVICE_SKELETON (object);
 
@@ -1840,60 +1875,12 @@ _jivi_device_manager_device_on_signal_state_notify (
   connections = g_dbus_interface_skeleton_get_connections (G_DBUS_INTERFACE_SKELETON (skeleton));
 
   signal_variant = g_variant_ref_sink (g_variant_new ("(s)",
-                   arg_stateJson));
+                   arg_deviceName));
   for (l = connections; l != NULL; l = l->next)
     {
       GDBusConnection *connection = l->data;
       g_dbus_connection_emit_signal (connection,
-        NULL, g_dbus_interface_skeleton_get_object_path (G_DBUS_INTERFACE_SKELETON (skeleton)), "com.jivi.DeviceManager.Device", "StateNotify",
-        signal_variant, NULL);
-    }
-  g_variant_unref (signal_variant);
-  g_list_free_full (connections, g_object_unref);
-}
-
-static void
-_jivi_device_manager_device_on_signal_state_changed (
-    JiviDeviceManagerDevice *object,
-    const gchar *arg_stateJson)
-{
-  JiviDeviceManagerDeviceSkeleton *skeleton = JIVI_DEVICE_MANAGER_DEVICE_SKELETON (object);
-
-  GList      *connections, *l;
-  GVariant   *signal_variant;
-  connections = g_dbus_interface_skeleton_get_connections (G_DBUS_INTERFACE_SKELETON (skeleton));
-
-  signal_variant = g_variant_ref_sink (g_variant_new ("(s)",
-                   arg_stateJson));
-  for (l = connections; l != NULL; l = l->next)
-    {
-      GDBusConnection *connection = l->data;
-      g_dbus_connection_emit_signal (connection,
-        NULL, g_dbus_interface_skeleton_get_object_path (G_DBUS_INTERFACE_SKELETON (skeleton)), "com.jivi.DeviceManager.Device", "StateChanged",
-        signal_variant, NULL);
-    }
-  g_variant_unref (signal_variant);
-  g_list_free_full (connections, g_object_unref);
-}
-
-static void
-_jivi_device_manager_device_on_signal_info_updated (
-    JiviDeviceManagerDevice *object,
-    const gchar *arg_infoJson)
-{
-  JiviDeviceManagerDeviceSkeleton *skeleton = JIVI_DEVICE_MANAGER_DEVICE_SKELETON (object);
-
-  GList      *connections, *l;
-  GVariant   *signal_variant;
-  connections = g_dbus_interface_skeleton_get_connections (G_DBUS_INTERFACE_SKELETON (skeleton));
-
-  signal_variant = g_variant_ref_sink (g_variant_new ("(s)",
-                   arg_infoJson));
-  for (l = connections; l != NULL; l = l->next)
-    {
-      GDBusConnection *connection = l->data;
-      g_dbus_connection_emit_signal (connection,
-        NULL, g_dbus_interface_skeleton_get_object_path (G_DBUS_INTERFACE_SKELETON (skeleton)), "com.jivi.DeviceManager.Device", "InfoUpdated",
+        NULL, g_dbus_interface_skeleton_get_object_path (G_DBUS_INTERFACE_SKELETON (skeleton)), "com.jivi.DeviceManager.Device", "NameChanged",
         signal_variant, NULL);
     }
   g_variant_unref (signal_variant);
@@ -1959,9 +1946,7 @@ jivi_device_manager_device_skeleton_class_init (JiviDeviceManagerDeviceSkeletonC
 static void
 jivi_device_manager_device_skeleton_iface_init (JiviDeviceManagerDeviceIface *iface)
 {
-  iface->state_notify = _jivi_device_manager_device_on_signal_state_notify;
-  iface->state_changed = _jivi_device_manager_device_on_signal_state_changed;
-  iface->info_updated = _jivi_device_manager_device_on_signal_info_updated;
+  iface->name_changed = _jivi_device_manager_device_on_signal_name_changed;
 }
 
 /**

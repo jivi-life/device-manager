@@ -32,10 +32,42 @@
           "type": 9
         }
       ]
+    },
+    {
+      "id": "2:3853142918533347625",
+      "lastPropertyId": "4:2164002552800208489",
+      "name": "EndpointIdName",
+      "properties": [
+        {
+          "id": "1:1340994985656086563",
+          "name": "id",
+          "type": 6,
+          "flags": 1
+        },
+        {
+          "id": "2:7151517412896285684",
+          "name": "deviceId",
+          "indexId": "2:4417784977612241625",
+          "type": 9,
+          "flags": 2048
+        },
+        {
+          "id": "3:5474862536492410338",
+          "name": "endpointId",
+          "indexId": "3:5197712221813655458",
+          "type": 9,
+          "flags": 2048
+        },
+        {
+          "id": "4:2164002552800208489",
+          "name": "endpointName",
+          "type": 9
+        }
+      ]
     }
   ],
-  "lastEntityId": "1:8856314906101776671",
-  "lastIndexId": "1:8712570181577110261",
+  "lastEntityId": "2:3853142918533347625",
+  "lastIndexId": "3:5197712221813655458",
   "lastRelationId": "",
   "modelVersion": 5,
   "modelVersionParserMinimum": 5,

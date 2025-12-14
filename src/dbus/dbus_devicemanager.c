@@ -393,10 +393,9 @@ enum
 {
   _JIVI_DEVICE_MANAGER_DEVICE_ADDED,
   _JIVI_DEVICE_MANAGER_DEVICE_REMOVED,
-  _JIVI_DEVICE_MANAGER_DEVICE_RENAMED,
 };
 
-static unsigned _JIVI_DEVICE_MANAGER_SIGNALS[3] = { 0 };
+static unsigned _JIVI_DEVICE_MANAGER_SIGNALS[2] = { 0 };
 
 /* ---- Introspection data for com.jivi.DeviceManager ---- */
 
@@ -690,51 +689,10 @@ static const _ExtendedGDBusSignalInfo _jivi_device_manager_signal_info_device_re
   "device-removed"
 };
 
-static const _ExtendedGDBusArgInfo _jivi_device_manager_signal_info_device_renamed_ARG_deviceId =
-{
-  {
-    -1,
-    (gchar *) "deviceId",
-    (gchar *) "s",
-    NULL
-  },
-  FALSE
-};
-
-static const _ExtendedGDBusArgInfo _jivi_device_manager_signal_info_device_renamed_ARG_deviceName =
-{
-  {
-    -1,
-    (gchar *) "deviceName",
-    (gchar *) "s",
-    NULL
-  },
-  FALSE
-};
-
-static const GDBusArgInfo * const _jivi_device_manager_signal_info_device_renamed_ARG_pointers[] =
-{
-  &_jivi_device_manager_signal_info_device_renamed_ARG_deviceId.parent_struct,
-  &_jivi_device_manager_signal_info_device_renamed_ARG_deviceName.parent_struct,
-  NULL
-};
-
-static const _ExtendedGDBusSignalInfo _jivi_device_manager_signal_info_device_renamed =
-{
-  {
-    -1,
-    (gchar *) "DeviceRenamed",
-    (GDBusArgInfo **) &_jivi_device_manager_signal_info_device_renamed_ARG_pointers,
-    NULL
-  },
-  "device-renamed"
-};
-
 static const GDBusSignalInfo * const _jivi_device_manager_signal_info_pointers[] =
 {
   &_jivi_device_manager_signal_info_device_added.parent_struct,
   &_jivi_device_manager_signal_info_device_removed.parent_struct,
-  &_jivi_device_manager_signal_info_device_renamed.parent_struct,
   NULL
 };
 
@@ -809,19 +767,6 @@ jivi_device_manager_signal_marshal_device_removed (
 }
 
 inline static void
-jivi_device_manager_signal_marshal_device_renamed (
-    GClosure     *closure,
-    GValue       *return_value,
-    unsigned int  n_param_values,
-    const GValue *param_values,
-    void         *invocation_hint,
-    void         *marshal_data)
-{
-  _g_dbus_codegen_marshal_VOID__STRING_STRING (closure,
-    return_value, n_param_values, param_values, invocation_hint, marshal_data);
-}
-
-inline static void
 jivi_device_manager_method_marshal_get_device_id_path_list (
     GClosure     *closure,
     GValue       *return_value,
@@ -875,7 +820,6 @@ jivi_device_manager_method_marshal_request_set_device_name (
  * @handle_request_set_device_name: Handler for the #JiviDeviceManager::handle-request-set-device-name signal.
  * @device_added: Handler for the #JiviDeviceManager::device-added signal.
  * @device_removed: Handler for the #JiviDeviceManager::device-removed signal.
- * @device_renamed: Handler for the #JiviDeviceManager::device-renamed signal.
  *
  * Virtual table for the D-Bus interface <link linkend="gdbus-interface-com-jivi-DeviceManager.top_of_page">com.jivi.DeviceManager</link>.
  */
@@ -1001,27 +945,6 @@ jivi_device_manager_default_init (JiviDeviceManagerIface *iface)
       G_TYPE_NONE,
       2, G_TYPE_STRING, G_TYPE_STRING);
 
-  /**
-   * JiviDeviceManager::device-renamed:
-   * @object: A #JiviDeviceManager.
-   * @arg_deviceId: Argument.
-   * @arg_deviceName: Argument.
-   *
-   * On the client-side, this signal is emitted whenever the D-Bus signal <link linkend="gdbus-signal-com-jivi-DeviceManager.DeviceRenamed">"DeviceRenamed"</link> is received.
-   *
-   * On the service-side, this signal can be used with e.g. g_signal_emit_by_name() to make the object emit the D-Bus signal.
-   */
-  _JIVI_DEVICE_MANAGER_SIGNALS[_JIVI_DEVICE_MANAGER_DEVICE_RENAMED] =
-    g_signal_new ("device-renamed",
-      G_TYPE_FROM_INTERFACE (iface),
-      G_SIGNAL_RUN_LAST,
-      G_STRUCT_OFFSET (JiviDeviceManagerIface, device_renamed),
-      NULL,
-      NULL,
-      jivi_device_manager_signal_marshal_device_renamed,
-      G_TYPE_NONE,
-      2, G_TYPE_STRING, G_TYPE_STRING);
-
 }
 
 /**
@@ -1056,23 +979,6 @@ jivi_device_manager_emit_device_removed (
     const gchar *arg_devicePath)
 {
   g_signal_emit (object, _JIVI_DEVICE_MANAGER_SIGNALS[_JIVI_DEVICE_MANAGER_DEVICE_REMOVED], 0, arg_deviceId, arg_devicePath);
-}
-
-/**
- * jivi_device_manager_emit_device_renamed:
- * @object: A #JiviDeviceManager.
- * @arg_deviceId: Argument to pass with the signal.
- * @arg_deviceName: Argument to pass with the signal.
- *
- * Emits the <link linkend="gdbus-signal-com-jivi-DeviceManager.DeviceRenamed">"DeviceRenamed"</link> D-Bus signal.
- */
-void
-jivi_device_manager_emit_device_renamed (
-    JiviDeviceManager *object,
-    const gchar *arg_deviceId,
-    const gchar *arg_deviceName)
-{
-  g_signal_emit (object, _JIVI_DEVICE_MANAGER_SIGNALS[_JIVI_DEVICE_MANAGER_DEVICE_RENAMED], 0, arg_deviceId, arg_deviceName);
 }
 
 /**
@@ -2069,32 +1975,6 @@ _jivi_device_manager_on_signal_device_removed (
   g_list_free_full (connections, g_object_unref);
 }
 
-static void
-_jivi_device_manager_on_signal_device_renamed (
-    JiviDeviceManager *object,
-    const gchar *arg_deviceId,
-    const gchar *arg_deviceName)
-{
-  JiviDeviceManagerSkeleton *skeleton = JIVI_DEVICE_MANAGER_SKELETON (object);
-
-  GList      *connections, *l;
-  GVariant   *signal_variant;
-  connections = g_dbus_interface_skeleton_get_connections (G_DBUS_INTERFACE_SKELETON (skeleton));
-
-  signal_variant = g_variant_ref_sink (g_variant_new ("(ss)",
-                   arg_deviceId,
-                   arg_deviceName));
-  for (l = connections; l != NULL; l = l->next)
-    {
-      GDBusConnection *connection = l->data;
-      g_dbus_connection_emit_signal (connection,
-        NULL, g_dbus_interface_skeleton_get_object_path (G_DBUS_INTERFACE_SKELETON (skeleton)), "com.jivi.DeviceManager", "DeviceRenamed",
-        signal_variant, NULL);
-    }
-  g_variant_unref (signal_variant);
-  g_list_free_full (connections, g_object_unref);
-}
-
 static void jivi_device_manager_skeleton_iface_init (JiviDeviceManagerIface *iface);
 #if GLIB_VERSION_MAX_ALLOWED >= GLIB_VERSION_2_38
 G_DEFINE_TYPE_WITH_CODE (JiviDeviceManagerSkeleton, jivi_device_manager_skeleton, G_TYPE_DBUS_INTERFACE_SKELETON,
@@ -2156,7 +2036,6 @@ jivi_device_manager_skeleton_iface_init (JiviDeviceManagerIface *iface)
 {
   iface->device_added = _jivi_device_manager_on_signal_device_added;
   iface->device_removed = _jivi_device_manager_on_signal_device_removed;
-  iface->device_renamed = _jivi_device_manager_on_signal_device_renamed;
 }
 
 /**

@@ -4,6 +4,7 @@
 #include <vector>
 #include <memory>
 #include <optional>
+#include <utility>
 #include <json/json.h>
 #include "controller/device/expose/zigbee_expose_defs.h"
 
@@ -14,12 +15,6 @@ class ZigbeeExposeEnum;
 class ZigbeeExposeComposite;
 class ZigbeeExposeList;
 class ZigbeeExposeText;
-class ZigbeeExposeSwitch;
-class ZigbeeExposeLock;
-class ZigbeeExposeLight;
-class ZigbeeExposeCover;
-class ZigbeeExposeFan;
-class ZigbeeExposeClimate;
 
 class ZigbeeExpose {
 public:
@@ -28,37 +23,37 @@ public:
     // Factory method to create expose from JSON
     static std::shared_ptr<ZigbeeExpose> fromJson(const Json::Value& json);
 
-    // Serialize to JSON
+    // Serialize to JSON (for DBus deviceinfo exposure)
     virtual Json::Value toJson() const = 0;
 
-    // Validate value
-    virtual zigbee::expose::CheckResultCode checkValue(const Json::Value& value) const = 0;
+    // Validate value and prepare MQTT JSON
+    // Returns: pair<CheckResultCode, Json::Value for MQTT request>
+    // On success: {OK, {"property": value}}
+    // On failure: {ErrorCode, {}}
+    virtual std::pair<zigbee::expose::CheckResultCode, Json::Value> validateAndPrepareMqttJson(const Json::Value& value) const = 0;
 
     // Check if has SET access
     bool hasSetAccess() const;
 
-    // Getters
-    int getAccess() const { return _access; }
-    const std::string& getDescription() const { return _description; }
+    // Label getter (needed for map key lookup in ZigbeeDevice)
     const std::string& getLabel() const { return _label; }
-    const std::string& getName() const { return _name; }
+    // Property getter (needed for fallback lookup)
     const std::string& getProperty() const { return _property; }
+    // Type getter (needed for type checking)
     zigbee::expose::Type getType() const { return _type; }
-    const std::optional<std::string>& getCategory() const { return _category; }
-    const std::optional<std::string>& getEndpointName() const { return _endpoint; }
 
 protected:
     ZigbeeExpose(int access, const std::string& description, const std::string& label,
-                  const std::string& name, const std::string& property, zigbee::expose::Type type,
+                  const std::string& property, zigbee::expose::Type type,
                   const std::optional<std::string>& category = std::nullopt,
                   const std::optional<std::string>& endpoint = std::nullopt);
 
     int _access;
     std::string _description;
     std::string _label;
-    std::string _name;
     std::string _property;
     zigbee::expose::Type _type;
     std::optional<std::string> _category;
     std::optional<std::string> _endpoint;
+    Json::Value _value;  // Current value storage
 };

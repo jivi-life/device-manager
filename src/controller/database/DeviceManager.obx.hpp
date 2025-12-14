@@ -45,3 +45,38 @@ struct DeviceIdName_ {
     static const obx::Property<DeviceIdName, OBXPropertyType_String> location;
 };
 
+
+struct EndpointIdName_;
+
+struct EndpointIdName {
+    obx_id id;
+    std::string deviceId;
+    std::string endpointId;
+    std::string endpointName;
+
+    struct _OBX_MetaInfo {
+        static constexpr obx_schema_id entityId() { return 2; }
+    
+        static void setObjectId(EndpointIdName& object, obx_id newId) { object.id = newId; }
+    
+        /// Write given object to the FlatBufferBuilder
+        static void toFlatBuffer(flatbuffers::FlatBufferBuilder& fbb, const EndpointIdName& object);
+    
+        /// Read an object from a valid FlatBuffer
+        static EndpointIdName fromFlatBuffer(const void* data, size_t size);
+    
+        /// Read an object from a valid FlatBuffer
+        static std::unique_ptr<EndpointIdName> newFromFlatBuffer(const void* data, size_t size);
+    
+        /// Read an object from a valid FlatBuffer
+        static void fromFlatBuffer(const void* data, size_t size, EndpointIdName& outObject);
+    };
+};
+
+struct EndpointIdName_ {
+    static const obx::Property<EndpointIdName, OBXPropertyType_Long> id;
+    static const obx::Property<EndpointIdName, OBXPropertyType_String> deviceId;
+    static const obx::Property<EndpointIdName, OBXPropertyType_String> endpointId;
+    static const obx::Property<EndpointIdName, OBXPropertyType_String> endpointName;
+};
+

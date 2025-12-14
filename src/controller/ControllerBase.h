@@ -12,16 +12,17 @@
 #include "controller/device/DeviceBase.h"
 #include "common/util/log.h"
 
-class BaseController {
+class ControllerBase {
 public:
     // Device Map 변경 콜백
     using DeviceAddRemoveCallback = std::function<void(const std::string& deviceId)>;
 
-    BaseController(GDBusConnection* connection, const std::string& dbusObjectPath);
-    virtual ~BaseController();
+    ControllerBase(GDBusConnection* connection, const std::string& dbusObjectPath);
+    virtual ~ControllerBase();
 
     static bool SetCallback(DeviceAddRemoveCallback deviceAddCallback, DeviceAddRemoveCallback deviceRemoveCallback);
     static void SetDeviceIdNameMap(std::map<std::string, std::string>* deviceIdNameMap);
+    static void UpdateDeviceName(const std::string& deviceId, const std::string& deviceName);
 
     // DBus 시그널 emit
     void EmitPairingCountdown(int32_t countdownSec);
@@ -35,7 +36,7 @@ protected:
     // Device 삭제시 자식 클래스에서 호출해야 함
     void DeviceRemoved(const std::string& deviceId);
 
-    // BaseController 의 _workerThread 구동하면서 호출함
+    // ControllerBase 의 _workerThread 구동하면서 호출함
     std::thread _workerThread;
     bool _running = false;
 

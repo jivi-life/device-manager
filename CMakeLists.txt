@@ -64,17 +64,19 @@ set(SOURCES
     src/dbus/dbus_devicemanager.c
     src/dbus/dbus_devicemanager_controller.c
     src/dbus/dbus_devicemanager_device.c
+    src/dbus/dbus_devicemanager_endpoint.c
     
     # MQTT
     src/mqtt/MqttAdapter.cpp
     
     # Controller
-    src/controller/BaseController.cpp
+    src/controller/ControllerBase.cpp
     src/controller/ZigbeeController.cpp
     src/controller/MatterController.cpp
     
     # Device
     src/controller/device/DeviceBase.cpp
+    src/controller/device/DeviceEndpoint.cpp
     src/controller/device/ZigbeeDevice.cpp
     
     # Device Expose
@@ -85,13 +87,6 @@ set(SOURCES
     src/controller/device/expose/ZigbeeExposeComposite.cpp
     src/controller/device/expose/ZigbeeExposeList.cpp
     src/controller/device/expose/ZigbeeExposeText.cpp
-    src/controller/device/expose/ZigbeeExposeSwitch.cpp
-    src/controller/device/expose/ZigbeeExposeLock.cpp
-    src/controller/device/expose/ZigbeeExposeLight.cpp
-    src/controller/device/expose/ZigbeeExposeCover.cpp
-    src/controller/device/expose/ZigbeeExposeFan.cpp
-    src/controller/device/expose/ZigbeeExposeClimate.cpp
-    src/controller/device/expose/ZigbeeExposeUtils.cpp
     
     # Database
     src/controller/database/DeviceDAO.cpp

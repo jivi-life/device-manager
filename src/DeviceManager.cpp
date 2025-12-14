@@ -14,8 +14,8 @@ DeviceManager::DeviceManager(GDBusConnection* connection)
     
     // RestoreBackup -> Controller 생성의 순서로 해야함. 기존 등록되어 있던 device인지 판단할 데이터가 필요하기 때문.
     RestoreBackup();
-    BaseController::SetDeviceIdNameMap(&_deviceIdNameMap);
-    BaseController::SetCallback(std::bind(&DeviceManager::DeviceAdded, this, std::placeholders::_1),
+    ControllerBase::SetDeviceIdNameMap(&_deviceIdNameMap);
+    ControllerBase::SetCallback(std::bind(&DeviceManager::DeviceAdded, this, std::placeholders::_1),
                                 std::bind(&DeviceManager::DeviceRemoved, this, std::placeholders::_1));
     _zigbeeController = new ZigbeeController(_connection);
     _matterController = new MatterController(_connection);
@@ -118,17 +118,9 @@ void DeviceManager::EmitDeviceRemoved(const std::string& deviceId, const std::st
     }
 }
 
-void DeviceManager::EmitDeviceRenamed(const std::string& deviceId, const std::string& deviceName) {
-    if (_dbusSkeleton) {
-        LOG("EmitDeviceRenamed: %s, %s", deviceId.c_str(), deviceName.c_str());
-        jivi_device_manager_emit_device_renamed(JIVI_DEVICE_MANAGER(_dbusSkeleton),
-                                                deviceId.c_str(), deviceName.c_str());
-    }
-}
-
 dbus::ResultCode DeviceManager::RemoveDevice(const std::string& deviceIdOrName, const bool& forceRemove, const bool& block) {
     dbus::ResultCode result = dbus::ResultCode::SUCCESS;
-    Device* targetDevice = GetDevice(deviceIdOrName);
+    DeviceBase* targetDevice = GetDevice(deviceIdOrName);
     if (targetDevice != nullptr) {
         std::string deviceId = targetDevice->GetDeviceId();
         if (targetDevice->GetProtocolType() == "Zigbee") {
@@ -144,7 +136,7 @@ dbus::ResultCode DeviceManager::RemoveDevice(const std::string& deviceIdOrName, 
     return result;
 }
 
-Device* DeviceManager::GetDevice(const std::string& deviceIdOrName) {
+DeviceBase* DeviceManager::GetDevice(const std::string& deviceIdOrName) {
     // deviceIdOrName이 deviceId인지 deviceName인지 판단하여 deviceId를 반환
     // deviceId 의 일치 판단이 우선순위가 높음.
     std::string deviceId;
@@ -164,7 +156,7 @@ Device* DeviceManager::GetDevice(const std::string& deviceIdOrName) {
     }
 
     if (!deviceId.empty()) {
-        Device* device = nullptr;
+        DeviceBase* device = nullptr;
         device = _zigbeeController->GetDevice(deviceId);
         if (device != nullptr) return device;
         // TODO : Matter Device 추가.
@@ -175,21 +167,20 @@ Device* DeviceManager::GetDevice(const std::string& deviceIdOrName) {
 }
 
 dbus::ResultCode DeviceManager::SetDeviceName(const std::string& deviceId, const std::string& deviceName) {
-    dbus::ResultCode result = dbus::ResultCode::DEVICE_NOT_FOUND;
-    if (_deviceIdNameMap.find(deviceId) != _deviceIdNameMap.end()) {
-        if (_deviceIdNameMap[deviceId] != deviceName) {
+    // Device 객체를 찾아서 실제 Device의 SetName을 호출
+    DeviceBase* device = GetDevice(deviceId);
+    if (device != nullptr) {
+        dbus::ResultCode result = device->SetName(deviceName);
+        if (result == dbus::ResultCode::SUCCESS) {
+            // Device의 SetName이 성공하면 _deviceIdNameMap도 동기화
             _deviceIdNameMap[deviceId] = deviceName;
-            EmitDeviceRenamed(deviceId, deviceName);
-            DeviceDAO::GetInstance().InsertOrUpdateDeviceIdName(deviceId, deviceName);
-            result = dbus::ResultCode::SUCCESS;
-        } else {
-            result = dbus::ResultCode::SUCCESS;
         }
+        TEST("result: %s", dbus::GetResultCodeString(result).c_str());
+        return result;
     } else {
-        result = dbus::ResultCode::DEVICE_NOT_FOUND;
+        TEST("result: %s", dbus::GetResultCodeString(dbus::ResultCode::DEVICE_NOT_FOUND).c_str());
+        return dbus::ResultCode::DEVICE_NOT_FOUND;
     }
-    TEST("result: %s", dbus::GetResultCodeString(result).c_str());
-    return result;
 }
 
 // DBus 메서드 핸들러 구현

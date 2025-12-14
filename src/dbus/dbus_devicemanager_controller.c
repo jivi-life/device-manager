@@ -346,7 +346,7 @@ static const GDBusAnnotationInfo _jivi_device_manager_controller_method_start_pa
 {
   -1,
   (gchar *) "comment",
-  (gchar *) "Zigbee 페어링 요청",
+  (gchar *) "페어링 시작 요청",
   NULL
 };
 
@@ -386,6 +386,20 @@ static const GDBusArgInfo * const _jivi_device_manager_controller_method_info_st
   NULL
 };
 
+static const GDBusAnnotationInfo _jivi_device_manager_controller_method_stop_pairing_annotation_info_0 =
+{
+  -1,
+  (gchar *) "comment",
+  (gchar *) "페어링 중지 요청",
+  NULL
+};
+
+static const GDBusAnnotationInfo * const _jivi_device_manager_controller_method_stop_pairing_annotation_info_pointers[] =
+{
+  &_jivi_device_manager_controller_method_stop_pairing_annotation_info_0,
+  NULL
+};
+
 static const _ExtendedGDBusMethodInfo _jivi_device_manager_controller_method_info_stop_pairing =
 {
   {
@@ -393,7 +407,7 @@ static const _ExtendedGDBusMethodInfo _jivi_device_manager_controller_method_inf
     (gchar *) "StopPairing",
     NULL,
     (GDBusArgInfo **) &_jivi_device_manager_controller_method_info_stop_pairing_OUT_ARG_pointers,
-    NULL
+    (GDBusAnnotationInfo **) &_jivi_device_manager_controller_method_stop_pairing_annotation_info_pointers
   },
   "handle-stop-pairing",
   FALSE
@@ -423,13 +437,27 @@ static const GDBusArgInfo * const _jivi_device_manager_controller_signal_info_pa
   NULL
 };
 
+static const GDBusAnnotationInfo _jivi_device_manager_controller_signal_pairing_countdown_annotation_info_0 =
+{
+  -1,
+  (gchar *) "comment",
+  (gchar *) "페어링 중일때 남은 시간",
+  NULL
+};
+
+static const GDBusAnnotationInfo * const _jivi_device_manager_controller_signal_pairing_countdown_annotation_info_pointers[] =
+{
+  &_jivi_device_manager_controller_signal_pairing_countdown_annotation_info_0,
+  NULL
+};
+
 static const _ExtendedGDBusSignalInfo _jivi_device_manager_controller_signal_info_pairing_countdown =
 {
   {
     -1,
     (gchar *) "PairingCountdown",
     (GDBusArgInfo **) &_jivi_device_manager_controller_signal_info_pairing_countdown_ARG_pointers,
-    NULL
+    (GDBusAnnotationInfo **) &_jivi_device_manager_controller_signal_pairing_countdown_annotation_info_pointers
   },
   "pairing-countdown"
 };
@@ -451,13 +479,27 @@ static const GDBusArgInfo * const _jivi_device_manager_controller_signal_info_co
   NULL
 };
 
+static const GDBusAnnotationInfo _jivi_device_manager_controller_signal_controller_state_changed_annotation_info_0 =
+{
+  -1,
+  (gchar *) "comment",
+  (gchar *) "컨트롤러의 상태 변경. false: 사용불가, true: 사용가능",
+  NULL
+};
+
+static const GDBusAnnotationInfo * const _jivi_device_manager_controller_signal_controller_state_changed_annotation_info_pointers[] =
+{
+  &_jivi_device_manager_controller_signal_controller_state_changed_annotation_info_0,
+  NULL
+};
+
 static const _ExtendedGDBusSignalInfo _jivi_device_manager_controller_signal_info_controller_state_changed =
 {
   {
     -1,
     (gchar *) "ControllerStateChanged",
     (GDBusArgInfo **) &_jivi_device_manager_controller_signal_info_controller_state_changed_ARG_pointers,
-    NULL
+    (GDBusAnnotationInfo **) &_jivi_device_manager_controller_signal_controller_state_changed_annotation_info_pointers
   },
   "controller-state-changed"
 };

@@ -1,22 +1,22 @@
-#include "controller/BaseController.h"
+#include "controller/ControllerBase.h"
 
 // static 멤버 변수 초기화
-std::map<std::string, std::string>* BaseController::_deviceIdNameMap = nullptr;
-BaseController::DeviceAddRemoveCallback BaseController::_deviceAddCallback = nullptr;
-BaseController::DeviceAddRemoveCallback BaseController::_deviceRemoveCallback = nullptr;
+std::map<std::string, std::string>* ControllerBase::_deviceIdNameMap = nullptr;
+ControllerBase::DeviceAddRemoveCallback ControllerBase::_deviceAddCallback = nullptr;
+ControllerBase::DeviceAddRemoveCallback ControllerBase::_deviceRemoveCallback = nullptr;
 
-BaseController::BaseController(GDBusConnection* connection, const std::string& dbusObjectPath)
+ControllerBase::ControllerBase(GDBusConnection* connection, const std::string& dbusObjectPath)
     : _connection(connection), _dbusSkeleton(nullptr), _dbusObjectPath(dbusObjectPath) {
     if (!InitializeDBus()) {
         ERROR("Failed to initialize DBus for Controller at %s", dbusObjectPath.c_str());
     }
 }
 
-BaseController::~BaseController() {
+ControllerBase::~ControllerBase() {
     CleanupDBus();
 }
 
-bool BaseController::InitializeDBus() {
+bool ControllerBase::InitializeDBus() {
     _dbusSkeleton = jivi_device_manager_controller_skeleton_new();
     if (!_dbusSkeleton) {
         ERROR("Failed to create JiviDeviceManagerController skeleton");
@@ -46,7 +46,7 @@ bool BaseController::InitializeDBus() {
     return true;
 }
 
-void BaseController::CleanupDBus() {
+void ControllerBase::CleanupDBus() {
     if (_dbusSkeleton) {
         g_dbus_interface_skeleton_unexport(G_DBUS_INTERFACE_SKELETON(_dbusSkeleton));
         g_object_unref(_dbusSkeleton);
@@ -54,7 +54,7 @@ void BaseController::CleanupDBus() {
     }
 }
 
-void BaseController::EmitPairingCountdown(int32_t countdownSec) {
+void ControllerBase::EmitPairingCountdown(int32_t countdownSec) {
     if (_dbusSkeleton) {
         LOG("EmitPairingCountdown: %d", countdownSec);
         jivi_device_manager_controller_emit_pairing_countdown(
@@ -62,7 +62,7 @@ void BaseController::EmitPairingCountdown(int32_t countdownSec) {
     }
 }
 
-void BaseController::EmitControllerStateChanged(bool state) {
+void ControllerBase::EmitControllerStateChanged(bool state) {
     if (_dbusSkeleton) {
         LOG("EmitControllerStateChanged: %d", state);
         jivi_device_manager_controller_emit_controller_state_changed(
@@ -70,7 +70,7 @@ void BaseController::EmitControllerStateChanged(bool state) {
     }
 }
 
-bool BaseController::SetCallback(DeviceAddRemoveCallback deviceAddCallback, DeviceAddRemoveCallback deviceRemoveCallback) {
+bool ControllerBase::SetCallback(DeviceAddRemoveCallback deviceAddCallback, DeviceAddRemoveCallback deviceRemoveCallback) {
     _deviceAddCallback = deviceAddCallback;
     _deviceRemoveCallback = deviceRemoveCallback;
 
@@ -81,28 +81,34 @@ bool BaseController::SetCallback(DeviceAddRemoveCallback deviceAddCallback, Devi
     return true;
 }
 
-void BaseController::SetDeviceIdNameMap(std::map<std::string, std::string>* deviceIdNameMap) {
+void ControllerBase::SetDeviceIdNameMap(std::map<std::string, std::string>* deviceIdNameMap) {
     _deviceIdNameMap = deviceIdNameMap;
 }
 
-void BaseController::DeviceAdded(const std::string& deviceId) {
+void ControllerBase::UpdateDeviceName(const std::string& deviceId, const std::string& deviceName) {
+    if (_deviceIdNameMap) {
+        (*_deviceIdNameMap)[deviceId] = deviceName;
+    }
+}
+
+void ControllerBase::DeviceAdded(const std::string& deviceId) {
     if (_deviceAddCallback) {
         _deviceAddCallback(deviceId);
     }
 }
 
-void BaseController::DeviceRemoved(const std::string& deviceId) {
+void ControllerBase::DeviceRemoved(const std::string& deviceId) {
     if (_deviceRemoveCallback) {
         _deviceRemoveCallback(deviceId);
     }
 }
 
 // DBus 메서드 핸들러 구현
-gboolean BaseController::OnHandleStartPairing(JiviDeviceManagerController* object,
+gboolean ControllerBase::OnHandleStartPairing(JiviDeviceManagerController* object,
                                               GDBusMethodInvocation* invocation,
                                               gint time,
                                               gpointer user_data) {
-    auto* self = static_cast<BaseController*>(user_data);
+    auto* self = static_cast<ControllerBase*>(user_data);
     LOG("[DBus] StartPairing called with time: %d", time);
 
     int32_t resultCode = self->OnStartPairing(time);
@@ -110,10 +116,10 @@ gboolean BaseController::OnHandleStartPairing(JiviDeviceManagerController* objec
     return TRUE;
 }
 
-gboolean BaseController::OnHandleStopPairing(JiviDeviceManagerController* object,
+gboolean ControllerBase::OnHandleStopPairing(JiviDeviceManagerController* object,
                                              GDBusMethodInvocation* invocation,
                                              gpointer user_data) {
-    auto* self = static_cast<BaseController*>(user_data);
+    auto* self = static_cast<ControllerBase*>(user_data);
     LOG("[DBus] StopPairing called");
 
     int32_t resultCode = self->OnStopPairing();

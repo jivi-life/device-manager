@@ -7,7 +7,7 @@
 #include "common/dbus/dbus_defs.h"
 #include "common/util/log.h"
 #include <json/json.h>
-#include "controller/BaseController.h"
+#include "controller/ControllerBase.h"
 #include "controller/device/DeviceBase.h"
 #include "controller/ZigbeeController.h"
 #include "controller/MatterController.h"
@@ -17,7 +17,6 @@ class DeviceManager {
     /* DeviceManager는 모든 Device를 가장 상위단에서 관리하는 class.
      * - ZigbeeController, MatterController를 관리.
      * - DBus로 수신된 제어 명령을 전달.
-     * - DeviceManager는 deviceName을 관리하고 Controller와 Device 객체들은 자신의 Name을 모른다.
      * - deviceName 데이터는 DB에 저장되고 초기화 시 복구된다.
      */
 public:
@@ -39,7 +38,6 @@ public:
     // DBus 시그널 emit
     void EmitDeviceAdded(const std::string& deviceId, const std::string& devicePath);
     void EmitDeviceRemoved(const std::string& deviceId, const std::string& devicePath);
-    void EmitDeviceRenamed(const std::string& deviceId, const std::string& deviceName);
 
 private:
     // DBus
@@ -53,7 +51,7 @@ private:
 
     bool InitializeDBus();
     void CleanupDBus();
-    Device* GetDevice(const std::string& deviceIdOrName);
+    DeviceBase* GetDevice(const std::string& deviceIdOrName);
     void RestoreBackup();
     std::string GetDeviceDbusPath(const std::string& deviceId);
 

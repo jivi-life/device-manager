@@ -164,6 +164,7 @@ std::future<std::string> MqttAdapter::addRequestTransaction(const std::string ke
                     tempResponse["status"] = "timeout";
                     Json::StreamWriterBuilder writer;
                     writer["indentation"] = "";
+                    writer["emitUTF8"] = true;
                     it->second.set_value(Json::writeString(writer, tempResponse));
                     _requestTransactionMap.erase(it);
                 } catch (const std::exception& e) {
@@ -210,6 +211,7 @@ std::future<std::string> MqttAdapter::publishWithTransactionResponse(const std::
     msgWithTransaction["transaction"] = transactionId;
     Json::StreamWriterBuilder writer;
     writer["indentation"] = "";
+    writer["emitUTF8"] = true;
     publish(topic, Json::writeString(writer, msgWithTransaction), qos, retained);
 
     return future;
@@ -220,6 +222,7 @@ std::future<std::string> MqttAdapter::publishWithSetResponse(const std::string& 
     std::future<std::string> future = addRequestTransaction(key);
     Json::StreamWriterBuilder writer;
     writer["indentation"] = "";
+    writer["emitUTF8"] = true;
     publish(topic, Json::writeString(writer, message), qos, retained);
     return future;
 }

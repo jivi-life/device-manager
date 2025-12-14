@@ -58,11 +58,6 @@ struct _JiviDeviceManagerIface
     const gchar *arg_deviceId,
     const gchar *arg_devicePath);
 
-  void (*device_renamed) (
-    JiviDeviceManager *object,
-    const gchar *arg_deviceId,
-    const gchar *arg_deviceName);
-
 };
 
 GType jivi_device_manager_get_type (void) G_GNUC_CONST;
@@ -99,11 +94,6 @@ void jivi_device_manager_emit_device_removed (
     JiviDeviceManager *object,
     const gchar *arg_deviceId,
     const gchar *arg_devicePath);
-
-void jivi_device_manager_emit_device_renamed (
-    JiviDeviceManager *object,
-    const gchar *arg_deviceId,
-    const gchar *arg_deviceName);
 
 
 

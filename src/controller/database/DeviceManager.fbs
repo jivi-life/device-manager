@@ -10,3 +10,15 @@ table DeviceIdName {
 
     location: string;
 }
+
+table EndpointIdName {
+    id: ulong;
+    
+    /// objectbox:index
+    deviceId: string;
+    
+    /// objectbox:index
+    endpointId: string;
+    
+    endpointName: string;
+}
