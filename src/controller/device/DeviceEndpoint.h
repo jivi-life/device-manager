@@ -5,24 +5,24 @@
 #include <string>
 #include <map>
 
-#include <gio/gio.h>
+#include <sdbus-c++/sdbus-c++.h>
 #include <json/json.h>
 
-#include "dbus/dbus_devicemanager_endpoint.h"
-#include "common/dbus/dbus_defs.h"
+#include "shared_core/dbus/devicemanager/server/DeviceManager.Endpoint-glue.h"
+#include "shared_core/util/dbus_defs.h"
 #include "controller/device/expose/ZigbeeExpose.h"
 #include "mqtt/MqttAdapter.h"
 
-class DeviceEndpoint {
+class DeviceEndpoint : public sdbus::AdaptorInterfaces<com::jivi::DeviceManager::Endpoint_adaptor> {
 public:
     using GetStateCallback = std::function<Json::Value()>;
 
-    DeviceEndpoint(GDBusConnection* connection,
-                   const std::string& objectPath,
-                   const std::string& endpointId,
-                   const std::string& deviceId,
-                   std::map<std::string, std::shared_ptr<ZigbeeExpose>> exposes,
-                   GetStateCallback getState);
+    DeviceEndpoint(sdbus::IConnection& connection,
+                  const std::string& objectPath,
+                  const std::string& endpointId,
+                  const std::string& deviceId,
+                  std::map<std::string, std::shared_ptr<ZigbeeExpose>> exposes,
+                  GetStateCallback getState);
     ~DeviceEndpoint();
 
     std::string GetEndpointId() const { return _endpointId; }
@@ -32,53 +32,35 @@ public:
     void EmitStateChanged(const std::string& stateJson);
 
     // State 업데이트를 위한 메서드
-    void UpdateState(const Json::Value& stateJson);
+    void UpdateState(const Json::Value& receivedState, const Json::Value& oldState);
     bool HasProperty(const std::string& property) const;
-    
-    // DBus 메서드에서 사용할 JSON 생성 메서드
+
+    // DBus 메서드에서 사용할 JSON 생성
     Json::Value GetInfoJson() const;
 
-    // Endpoint name 관련 메서드
-    dbus::ResultCode SetName(const std::string& endpointName);
-    dbus::ResultCode GetName(std::string& endpointName) const;
+    // Endpoint name 관련
+    dbus::ResultCode SetEndpointName(const std::string& endpointName);
+    dbus::ResultCode GetEndpointName(std::string& endpointName) const;
     void EmitNameChanged(const std::string& endpointName);
 
 private:
-    bool InitializeDBus();
-    void CleanupDBus();
+    // DBus adaptor 가상 함수 구현
+    std::string GetInfo() override;
+    std::string GetState() override;
+    int32_t SetState(const std::string& stateJson) override;
+    int32_t SetName(const std::string& deviceName) override;
+    std::tuple<std::string, int32_t> GetName() override;
 
     Json::Value GetStateJson() const;
-    int32_t SetState(const std::string& requestJson);
+    int32_t SetStateImpl(const std::string& requestJson);
 
-    static gboolean OnHandleGetInfo(JiviDeviceManagerEndpoint* object,
-                                    GDBusMethodInvocation* invocation,
-                                    gpointer user_data);
-    static gboolean OnHandleGetState(JiviDeviceManagerEndpoint* object,
-                                     GDBusMethodInvocation* invocation,
-                                     gpointer user_data);
-    static gboolean OnHandleSetState(JiviDeviceManagerEndpoint* object,
-                                     GDBusMethodInvocation* invocation,
-                                     const gchar* stateJson,
-                                     gpointer user_data);
-    static gboolean OnHandleSetName(JiviDeviceManagerEndpoint* object,
-                                    GDBusMethodInvocation* invocation,
-                                    const gchar* arg_deviceName,
-                                    gpointer user_data);
-    static gboolean OnHandleGetName(JiviDeviceManagerEndpoint* object,
-                                    GDBusMethodInvocation* invocation,
-                                    gpointer user_data);
-
-    GDBusConnection* _connection;
-    JiviDeviceManagerEndpoint* _dbusSkeleton;
     std::string _dbusObjectPath;
     std::string _endpointId;
     std::string _deviceId;
-    std::string _endpointName; // 사용자가 설정한 엔드포인트 이름
+    std::string _endpointName;  // 사용자가 설정한 엔드포인트 이름
 
     std::map<std::string, std::shared_ptr<ZigbeeExpose>> _exposes;
     GetStateCallback _getState;
 
     MqttAdapter& _mqttAdapter = MqttAdapter::GetInstance();
 };
-
-

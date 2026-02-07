@@ -6,18 +6,21 @@
 #include <mutex>
 #include <condition_variable>
 #include <queue>
-#include <gio/gio.h>
-#include "dbus/dbus_devicemanager_controller.h"
-#include "common/dbus/dbus_defs.h"
+#include <memory>
+#include <sdbus-c++/sdbus-c++.h>
+#include "shared_core/dbus/devicemanager/server/DeviceManager.Controller-glue.h"
+#include "shared_core/util/dbus_defs.h"
 #include "controller/device/DeviceBase.h"
-#include "common/util/log.h"
+#include "shared_core/util/log.h"
 
-class ControllerBase {
+/** com.jivi.DeviceManager.Controller DBus 인터페이스 구현 (Zigbee/Matter 공통).
+ *  sdbus::AdaptorInterfaces 사용으로 IObject 생성/초기화를 라이브러리에서 처리. */
+class ControllerBase : public sdbus::AdaptorInterfaces<com::jivi::DeviceManager::Controller_adaptor> {
 public:
-    // Device Map 변경 콜백
+    // Device Map 변경 시 DeviceManager에게 알림하는 콜백
     using DeviceAddRemoveCallback = std::function<void(const std::string& deviceId)>;
 
-    ControllerBase(GDBusConnection* connection, const std::string& dbusObjectPath);
+    ControllerBase(sdbus::IConnection& connection, const std::string& dbusObjectPath);
     virtual ~ControllerBase();
 
     static bool SetCallback(DeviceAddRemoveCallback deviceAddCallback, DeviceAddRemoveCallback deviceRemoveCallback);
@@ -31,39 +34,29 @@ public:
 protected:
     // DeviceManager에서 관리하는 deviceId, deviceName 데이터
     static std::map<std::string, std::string>* _deviceIdNameMap;
-    // Device 추가시 자식 클래스에서 호출해야 함
+    // Device 추가 시 자식 클래스에서 호출해야 함
     void DeviceAdded(const std::string& deviceId);
-    // Device 삭제시 자식 클래스에서 호출해야 함
+    // Device 삭제 시 자식 클래스에서 호출해야 함
     void DeviceRemoved(const std::string& deviceId);
 
-    // ControllerBase 의 _workerThread 구동하면서 호출함
+    // ControllerBase 의 _workerThread 구동용
     std::thread _workerThread;
     bool _running = false;
 
-    // DBus
-    GDBusConnection* _connection;
-    JiviDeviceManagerController* _dbusSkeleton;
+    sdbus::IConnection* _connection;
     std::string _dbusObjectPath;
 
-    bool InitializeDBus();
-    void CleanupDBus();
+    // DBus adaptor 가상 함수 (com.jivi.DeviceManager.Controller)
+    int32_t StartPairing(const int32_t& time) override;
+    int32_t StopPairing() override;
 
     // DBus 메서드 핸들러 (자식 클래스에서 구현)
     virtual dbus::ResultCode OnStartPairing(int32_t time) = 0;
     virtual dbus::ResultCode OnStopPairing() = 0;
 
 private:
-    // 새로운 Device 추가되었을때 호출됨. DeviceManager에게 알림용도. SetCallback 에서 할당함.
+    // 새로운 Device 추가되었을 때 호출됨. DeviceManager에게 알림. SetCallback에서 할당.
     static DeviceAddRemoveCallback _deviceAddCallback;
-    // Device 삭제되었을때 호출됨. DeviceManager에게 알림용도. SetCallback 에서 할당함.
+    // Device 삭제되었을 때 호출됨. DeviceManager에게 알림. SetCallback에서 할당.
     static DeviceAddRemoveCallback _deviceRemoveCallback;
-
-    // DBus 메서드 핸들러 (static)
-    static gboolean OnHandleStartPairing(JiviDeviceManagerController* object,
-                                         GDBusMethodInvocation* invocation,
-                                         gint time,
-                                         gpointer user_data);
-    static gboolean OnHandleStopPairing(JiviDeviceManagerController* object,
-                                        GDBusMethodInvocation* invocation,
-                                        gpointer user_data);
 };

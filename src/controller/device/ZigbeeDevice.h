@@ -13,12 +13,13 @@
 #include "controller/device/expose/ZigbeeExpose.h"
 #include "controller/device/DeviceEndpoint.h"
 #include "mqtt/MqttAdapter.h"
-#include "common/util/log.h"
+#include "shared_core/util/log.h"
 #include <json/json.h>
+#include <sdbus-c++/sdbus-c++.h>
 
 class ZigbeeDevice : public DeviceBase {
 public:
-    ZigbeeDevice(const Json::Value& z2mDeviceJsonData, GDBusConnection* connection);
+    ZigbeeDevice(const Json::Value& z2mDeviceJsonData, sdbus::IConnection& connection);
     ~ZigbeeDevice();
 
     void update(const Json::Value& z2mDeviceJsonData);
@@ -35,8 +36,6 @@ public:
     Json::Value GetDeviceInfoJson() const override;
     std::map<std::string, std::string> GetEndpointIdPathMap() const override;
 
-    // Device는 Endpoint-only로 제어하므로, 외부에서 호출될 일이 없다.
-    dbus::ResultCode RequestSet(const std::string& requestJson) override;
     void requestGetAllState();
 
 
@@ -68,6 +67,7 @@ protected:
 
     // Endpoint 오브젝트 관리
     std::map<std::string, std::unique_ptr<DeviceEndpoint>> _endpointObjects;
+    sdbus::IConnection* _connection;
 
 private:
 

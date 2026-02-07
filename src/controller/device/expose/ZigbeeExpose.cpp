@@ -5,7 +5,7 @@
 #include "controller/device/expose/ZigbeeExposeComposite.h"
 #include "controller/device/expose/ZigbeeExposeList.h"
 #include "controller/device/expose/ZigbeeExposeText.h"
-#include "common/util/log.h"
+#include "shared_core/util/log.h"
 
 ZigbeeExpose::ZigbeeExpose(int access, const std::string& description, const std::string& label,
                             const std::string& property, zigbee::expose::Type type,

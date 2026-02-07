@@ -10,18 +10,43 @@ MqttAdapter::MqttAdapter(const std::string& brokerAddress, const std::string& cl
 
     _client.set_callback(*this); // 클래스 자신을 콜백으로 설정
     _publishThread = std::thread(&MqttAdapter::processPublishQueue, this);
-    LOG("MqttAdapter instance created");
+    _timeoutThread = std::thread(&MqttAdapter::processTimeoutQueue, this);
+    LOG("MqttAdapter instance created with broker: %s", brokerAddress.c_str());
 }
 
 MqttAdapter::~MqttAdapter() {
     _threadRunning = false;
-    {
-        std::lock_guard<std::mutex> lock(_queueMutex);
-    }
-    _conditionVariable.notify_one(); // 대기 중인 스레드를 깨움
+    
+    // Publish 스레드 종료
+    _conditionVariable.notify_one();
     if (_publishThread.joinable()) {
         _publishThread.join();
     }
+    
+    // Timeout 스레드 종료
+    _timeoutCondition.notify_one();
+    if (_timeoutThread.joinable()) {
+        _timeoutThread.join();
+    }
+    
+    // 남은 pending transaction들에 대해 타임아웃 응답 설정
+    {
+        std::lock_guard<std::mutex> lock(_requestTransactionMutex);
+        for (auto& [key, pending] : _requestTransactionMap) {
+            try {
+                Json::Value tempResponse;
+                tempResponse["status"] = "shutdown";
+                Json::StreamWriterBuilder writer;
+                writer["indentation"] = "";
+                writer["emitUTF8"] = true;
+                pending.promise.set_value(Json::writeString(writer, tempResponse));
+            } catch (const std::exception& e) {
+                WARN("Error setting shutdown response for key %s: %s", key.c_str(), e.what());
+            }
+        }
+        _requestTransactionMap.clear();
+    }
+    
     disconnect();
     LOG("MqttAdapter instance destroyed");
 }
@@ -147,34 +172,87 @@ std::string MqttAdapter::generateTransactionId() {
     return std::to_string(_requestTransactionId++);
 }
 
-std::future<std::string> MqttAdapter::addRequestTransaction(const std::string key) {
-    std::promise<std::string> promise;
-    std::future<std::string> future = promise.get_future();
-    _requestTransactionMap[key] = std::move(promise);
-    // TEST("addRequestTransaction key[%s]", key.c_str());
-    // 5초 타임 아웃.
-    std::thread([this, key]() {
-        std::this_thread::sleep_for(std::chrono::seconds(5));
-        std::lock_guard<std::mutex> lock(_requestTransactionMutex);
-        if (_threadRunning) {  // 여전히 실행 중인 경우에만 처리
-            auto it = _requestTransactionMap.find(key);
-            if (it != _requestTransactionMap.end()) {
+std::future<std::string> MqttAdapter::addRequestTransaction(const std::string& key) {
+    std::lock_guard<std::mutex> lock(_requestTransactionMutex);
+    
+    PendingTransaction pending;
+    pending.expireTime = std::chrono::steady_clock::now() + std::chrono::seconds(5);
+    std::future<std::string> future = pending.promise.get_future();
+    
+    _requestTransactionMap[key] = std::move(pending);
+    _timeoutCondition.notify_one();  // 타임아웃 스레드에게 새 항목 추가됨을 알림
+    
+    return future;
+}
+
+void MqttAdapter::processTimeoutQueue() {
+    while (_threadRunning) {
+        std::unique_lock<std::mutex> lock(_requestTransactionMutex);
+        
+        if (_requestTransactionMap.empty()) {
+            // 새 항목이 추가되거나 종료 신호가 올 때까지 대기
+            _timeoutCondition.wait(lock, [this] {
+                return !_requestTransactionMap.empty() || !_threadRunning;
+            });
+        }
+        
+        if (!_threadRunning) {
+            break;
+        }
+        
+        // 가장 빠른 만료 시간 찾기
+        auto now = std::chrono::steady_clock::now();
+        auto nextExpire = std::chrono::steady_clock::time_point::max();
+        
+        for (const auto& [key, pending] : _requestTransactionMap) {
+            if (pending.expireTime < nextExpire) {
+                nextExpire = pending.expireTime;
+            }
+        }
+        
+        if (nextExpire > now) {
+            // 가장 빠른 만료 시간까지 대기
+            _timeoutCondition.wait_until(lock, nextExpire, [this, &nextExpire] {
+                // 새 항목이 추가되어 더 빠른 만료 시간이 생겼는지 확인
+                for (const auto& [key, pending] : _requestTransactionMap) {
+                    if (pending.expireTime < nextExpire) {
+                        return true;
+                    }
+                }
+                return !_threadRunning || std::chrono::steady_clock::now() >= nextExpire;
+            });
+        }
+        
+        if (!_threadRunning) {
+            break;
+        }
+        
+        // 만료된 항목 처리
+        now = std::chrono::steady_clock::now();
+        std::vector<std::string> expiredKeys;
+        
+        for (auto& [key, pending] : _requestTransactionMap) {
+            if (pending.expireTime <= now) {
                 try {
                     Json::Value tempResponse;
                     tempResponse["status"] = "timeout";
                     Json::StreamWriterBuilder writer;
                     writer["indentation"] = "";
                     writer["emitUTF8"] = true;
-                    it->second.set_value(Json::writeString(writer, tempResponse));
-                    _requestTransactionMap.erase(it);
+                    pending.promise.set_value(Json::writeString(writer, tempResponse));
+                    expiredKeys.push_back(key);
                 } catch (const std::exception& e) {
                     ERROR("Error setting timeout response: %s", e.what());
+                    expiredKeys.push_back(key);
                 }
             }
         }
-    }).detach();
-
-    return future;
+        
+        for (const auto& key : expiredKeys) {
+            _requestTransactionMap.erase(key);
+        }
+    }
+    LOG("Timeout thread exiting");
 }
 
 void MqttAdapter::checkRequestTransaction(const std::string& topic, const std::string& message) {
@@ -197,8 +275,11 @@ void MqttAdapter::checkRequestTransaction(const std::string& topic, const std::s
         std::lock_guard<std::mutex> lock(_requestTransactionMutex);
         auto it = _requestTransactionMap.find(transactionKey);
         if (it != _requestTransactionMap.end()) {
-            // TEST("checkRequestTransaction key[%s]", transactionKey.c_str());
-            it->second.set_value(message);
+            try {
+                it->second.promise.set_value(message);
+            } catch (const std::exception& e) {
+                WARN("Error setting transaction response: %s", e.what());
+            }
             _requestTransactionMap.erase(it);
         }
     }

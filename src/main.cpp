@@ -1,60 +1,48 @@
 #include <atomic>
 #include <csignal>
-#include "common/util/log.h"
+#include "shared_core/util/log.h"
 #include "DeviceManager.h"
-#include <gio/gio.h>
+#include <sdbus-c++/sdbus-c++.h>
 #include <systemd/sd-daemon.h>
 
-GMainLoop *loop = nullptr;
-// FOR TEST : 시그널 핸들러 설정
+static sdbus::IConnection* g_connection = nullptr;
+
+// 시그널 핸들러: SIGINT/SIGTERM 시 이벤트 루프 종료
 void signalHandler(int signal) {
     LOG("Received signal %d. shutdown...", signal);
-    g_main_loop_quit(loop);  // GMainLoop 종료 추가
-};
+    if (g_connection) {
+        g_connection->leaveEventLoop();
+    }
+}
 
 int main() {
     LOG("Starting Device Manager.");
 
-    // FOR TEST : 시그널 핸들러 설정
     signal(SIGINT, signalHandler);
     signal(SIGTERM, signalHandler);
 
-    // D-Bus 연결 설정
-    GError *error = NULL;
-    GDBusConnection *connection = g_bus_get_sync(G_BUS_TYPE_SESSION, NULL, &error);
-    if (error != NULL) {
-        ERROR("Failed to connect to D-Bus: %s", error->message);
-        g_error_free(error);
+    // D-Bus(sdbus) 세션 버스 연결
+    auto connection = sdbus::createSessionBusConnection();
+    if (!connection) {
+        ERROR("Failed to connect to D-Bus");
         return 1;
     }
 
     // D-Bus 버스 이름 등록
-    g_bus_own_name_on_connection(connection, "com.jivi.DeviceManager",
-                               G_BUS_NAME_OWNER_FLAGS_NONE, NULL, NULL, NULL, NULL);
+    connection->requestName(sdbus::ServiceName("com.jivi.DeviceManager"));
 
+    g_connection = connection.get();
     // DeviceManager 초기화 (DBus 인터페이스 자체적으로 관리)
-    DeviceManager* deviceManager = new DeviceManager(connection);
+    DeviceManager deviceManager(*connection);
 
     // systemd에 서비스 준비 완료 알림. 이 명령 이후 다른 프로그램이 실행됨.
     LOG("Device Manager DBus setup completed. Notifying systemd...");
     sd_notify(0, "READY=1");
 
-    // 메인 루프 시작
-    loop = g_main_loop_new(NULL, FALSE);
-    g_main_loop_run(loop);
-    
-    // 정리
+    // 메인 루프 (sdbus 이벤트 루프)
+    connection->enterEventLoop();
+
     LOG("Shutting down Device Manager...");
-    if (deviceManager) {
-        delete deviceManager;
-        deviceManager = nullptr;
-    }
-    if (connection && G_IS_OBJECT(connection)) {
-        g_object_unref(connection);
-    }
-    if (loop) {
-        g_main_loop_unref(loop);
-        loop = nullptr;
-    }
+    g_connection = nullptr;
     return 0;
 }

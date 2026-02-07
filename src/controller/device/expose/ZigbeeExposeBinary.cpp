@@ -1,5 +1,5 @@
 #include "controller/device/expose/ZigbeeExposeBinary.h"
-#include "common/util/log.h"
+#include "shared_core/util/log.h"
 #include <algorithm>
 #include <cctype>
 

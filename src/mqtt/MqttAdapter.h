@@ -12,7 +12,9 @@
 #include <tuple>
 #include <atomic>
 #include <future>
-#include "common/util/log.h"
+#include <chrono>
+#include <cstdlib>
+#include "shared_core/util/log.h"
 #include <json/json.h>
 
 class MqttAdapter : public virtual mqtt::callback {
@@ -50,7 +52,7 @@ private:
     std::set<std::string> _deviceStateCallbacks; // 디바이스 상태 수신용 topic List
     std::queue<std::tuple<std::string, std::string, int, bool>> _messageQueue;
     std::mutex _queueMutex;
-    bool _threadRunning = true;
+    std::atomic<bool> _threadRunning{true};
     std::thread _publishThread;
     std::condition_variable _conditionVariable;
 
@@ -59,15 +61,21 @@ private:
      * 'zigbee2mqtt/bridge/response/' 으로 시작하는 응답을 받음.
     */
     // 요청 시 사용할 변수들
-    std::map<std::string, std::promise<std::string>> _requestTransactionMap; // key: transaction value, value: payload
+    struct PendingTransaction {
+        std::promise<std::string> promise;
+        std::chrono::steady_clock::time_point expireTime;
+    };
+    std::map<std::string, PendingTransaction> _requestTransactionMap; // key: transaction value, value: promise + expireTime
     std::mutex _requestTransactionMutex;
+    std::condition_variable _timeoutCondition;
     std::atomic<uint64_t> _requestTransactionId{0};
-    std::string generateTransactionId();
+    std::thread _timeoutThread;
 
-    std::future<std::string> addRequestTransaction(const std::string key);
+    std::string generateTransactionId();
+    std::future<std::string> addRequestTransaction(const std::string& key);
     void checkRequestTransaction(const std::string& topic, const std::string& message);
-    
     void processPublishQueue();
+    void processTimeoutQueue();  // 타임아웃 처리 전용 스레드
 
     // mqtt::callback override
     void message_arrived(mqtt::const_message_ptr msg) override;

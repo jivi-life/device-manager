@@ -2,10 +2,12 @@
 
 #include <vector>
 #include <string>
-#include <gio/gio.h>
-#include "dbus/dbus_devicemanager.h"
-#include "common/dbus/dbus_defs.h"
-#include "common/util/log.h"
+#include <map>
+#include <memory>
+#include <sdbus-c++/sdbus-c++.h>
+#include "shared_core/dbus/devicemanager/server/DeviceManager-glue.h"
+#include "shared_core/util/dbus_defs.h"
+#include "shared_core/util/log.h"
 #include <json/json.h>
 #include "controller/ControllerBase.h"
 #include "controller/device/DeviceBase.h"
@@ -13,61 +15,47 @@
 #include "controller/MatterController.h"
 #include "controller/database/DeviceDAO.h"
 
-class DeviceManager {
-    /* DeviceManager는 모든 Device를 가장 상위단에서 관리하는 class.
-     * - ZigbeeController, MatterController를 관리.
-     * - DBus로 수신된 제어 명령을 전달.
-     * - deviceName 데이터는 DB에 저장되고 초기화 시 복구된다.
-     */
+#define DEVICE_MANAGER_DBUS_PATH "/com/jivi/DeviceManager"
+
+/**
+ * DeviceManager는 모든 Device를 가장 상위단에서 관리하는 class.
+ * - ZigbeeController, MatterController를 관리.
+ * - DBus(sdbus-c++)로 수신된 제어 명령을 전달.
+ * - deviceName 데이터는 DB에 저장되고 초기화 시 복구된다.
+ * 
+ * sdbus::AdaptorInterfaces를 사용하여 IObject 생성 및 adaptor 초기화를
+ * 자동으로 처리함 (sdbus-c++ 권장 패턴).
+ */
+class DeviceManager : public sdbus::AdaptorInterfaces<com::jivi::DeviceManager_adaptor> {
 public:
-    DeviceManager(GDBusConnection* connection);
+    DeviceManager(sdbus::IConnection& connection);
     ~DeviceManager();
 
-    // 복사 및 할당 방지
     DeviceManager(const DeviceManager&) = delete;
     DeviceManager& operator=(const DeviceManager&) = delete;
 
     std::map<std::string, std::string> GetDeviceIdPathMap();
     dbus::ResultCode RemoveDevice(const std::string& deviceIdOrName, const bool& forceRemove, const bool& block);
     dbus::ResultCode SetDeviceName(const std::string& deviceId, const std::string& deviceName);
-    
-    // Controller에서 Device 추가/삭제시 호출되는 콜백 함수
+
     void DeviceAdded(const std::string& deviceId);
     void DeviceRemoved(const std::string& deviceId);
 
-    // DBus 시그널 emit
     void EmitDeviceAdded(const std::string& deviceId, const std::string& devicePath);
     void EmitDeviceRemoved(const std::string& deviceId, const std::string& devicePath);
 
 private:
-    // DBus
-    GDBusConnection* _connection;
-    JiviDeviceManager* _dbusSkeleton;
-    
-    // Controllers
-    ZigbeeController* _zigbeeController;
-    MatterController* _matterController;
-    std::map<std::string, std::string> _deviceIdNameMap;
+    // DBus adaptor 가상 함수 구현 (com.jivi.DeviceManager)
+    std::map<std::string, std::string> GetDeviceIdPathList() override;
+    int32_t RequestDeviceRemove(const std::string& deviceId, const bool& forceRemove, const bool& block) override;
+    int32_t RequestSetDeviceName(const std::string& deviceId, const std::string& deviceName) override;
 
-    bool InitializeDBus();
-    void CleanupDBus();
-    DeviceBase* GetDevice(const std::string& deviceIdOrName);
-    void RestoreBackup();
+    sdbus::IConnection* _connection;
+    std::unique_ptr<ZigbeeController> _zigbeeController;
+    std::unique_ptr<MatterController> _matterController;
+    std::map<std::string, std::string> _deviceIdNameMap;  // deviceId -> deviceName
+
+    DeviceBase* GetDevice(const std::string& deviceIdOrName);  // deviceId 또는 deviceName으로 검색
+    void RestoreBackup();  // deviceId, deviceName 데이터를 DB에서 읽어와 복구
     std::string GetDeviceDbusPath(const std::string& deviceId);
-
-    // DBus 메서드 핸들러
-    static gboolean OnGetDeviceIdPathList(JiviDeviceManager* object,
-                                          GDBusMethodInvocation* invocation,
-                                          gpointer user_data);
-    static gboolean OnRequestDeviceRemove(JiviDeviceManager* object,
-                                          GDBusMethodInvocation* invocation,
-                                          const gchar* deviceId,
-                                          gboolean forceRemove,
-                                          gboolean block,
-                                          gpointer user_data);
-    static gboolean OnRequestSetDeviceName(JiviDeviceManager* object,
-                                           GDBusMethodInvocation* invocation,
-                                           const gchar* deviceId,
-                                           const gchar* deviceName,
-                                           gpointer user_data);
 };

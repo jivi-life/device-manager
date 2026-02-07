@@ -1,75 +1,29 @@
 #include "DeviceManager.h"
 
-#define DEVICE_MANAGER_DBUS_PATH "/com/jivi/DeviceManager"
 #define DEVICE_DBUS_PATH_PREFIX "/com/jivi/DeviceManager/Device/"
 
-DeviceManager::DeviceManager(GDBusConnection* connection)
-    : _connection(connection), _dbusSkeleton(nullptr), _zigbeeController(nullptr), _matterController(nullptr) {
+DeviceManager::DeviceManager(sdbus::IConnection& connection)
+    : AdaptorInterfaces(connection, sdbus::ObjectPath{DEVICE_MANAGER_DBUS_PATH})
+    , _connection(&connection)
+    , _zigbeeController(nullptr)
+    , _matterController(nullptr) {
     LOG("DeviceManager initialized.");
-    
-    // DBus 초기화
-    if (!InitializeDBus()) {
-        ERROR("Failed to initialize DBus for DeviceManager");
-    }
-    
-    // RestoreBackup -> Controller 생성의 순서로 해야함. 기존 등록되어 있던 device인지 판단할 데이터가 필요하기 때문.
+
+    // sdbus-c++ 권장 패턴: AdaptorInterfaces 사용 시 registerAdaptor() 호출 필수
+    registerAdaptor();
+
+    // RestoreBackup -> Controller 생성 순서. 기존 등록되어 있던 device인지 판단할 데이터가 필요.
     RestoreBackup();
     ControllerBase::SetDeviceIdNameMap(&_deviceIdNameMap);
     ControllerBase::SetCallback(std::bind(&DeviceManager::DeviceAdded, this, std::placeholders::_1),
                                 std::bind(&DeviceManager::DeviceRemoved, this, std::placeholders::_1));
-    _zigbeeController = new ZigbeeController(_connection);
-    _matterController = new MatterController(_connection);
+    _zigbeeController = std::make_unique<ZigbeeController>(connection);
+    _matterController = std::make_unique<MatterController>(connection);
 }
 
 DeviceManager::~DeviceManager() {
-    if (_zigbeeController) {
-        delete _zigbeeController;
-        _zigbeeController = nullptr;
-    }
-    if (_matterController) {
-        delete _matterController;
-        _matterController = nullptr;
-    }
-    CleanupDBus();
-}
-
-bool DeviceManager::InitializeDBus() {
-    _dbusSkeleton = jivi_device_manager_skeleton_new();
-    if (!_dbusSkeleton) {
-        ERROR("Failed to create JiviDeviceManager skeleton");
-        return false;
-    }
-
-    // 메서드 핸들러 연결
-    g_signal_connect(_dbusSkeleton, "handle-get-device-id-path-list",
-                     G_CALLBACK(OnGetDeviceIdPathList), this);
-    g_signal_connect(_dbusSkeleton, "handle-request-device-remove",
-                     G_CALLBACK(OnRequestDeviceRemove), this);
-    g_signal_connect(_dbusSkeleton, "handle-request-set-device-name",
-                     G_CALLBACK(OnRequestSetDeviceName), this);
-
-    GError* error = nullptr;
-    if (!g_dbus_interface_skeleton_export(G_DBUS_INTERFACE_SKELETON(_dbusSkeleton),
-                                          _connection,
-                                          DEVICE_MANAGER_DBUS_PATH,
-                                          &error)) {
-        ERROR("Failed to export DeviceManager DBus interface: %s", error->message);
-        g_error_free(error);
-        g_object_unref(_dbusSkeleton);
-        _dbusSkeleton = nullptr;
-        return false;
-    }
-
-    LOG("DeviceManager DBus interface exported at %s", DEVICE_MANAGER_DBUS_PATH);
-    return true;
-}
-
-void DeviceManager::CleanupDBus() {
-    if (_dbusSkeleton) {
-        g_dbus_interface_skeleton_unexport(G_DBUS_INTERFACE_SKELETON(_dbusSkeleton));
-        g_object_unref(_dbusSkeleton);
-        _dbusSkeleton = nullptr;
-    }
+    unregisterAdaptor();
+    // _zigbeeController, _matterController는 멤버 소멸 시 자동 해제됨
 }
 
 void DeviceManager::RestoreBackup() {
@@ -80,9 +34,16 @@ void DeviceManager::RestoreBackup() {
 std::map<std::string, std::string> DeviceManager::GetDeviceIdPathMap() {
     std::map<std::string, std::string> deviceIdPathMap;
     for (const auto& [deviceId, deviceName] : _deviceIdNameMap) {
+        (void)deviceName;  // unused
         deviceIdPathMap[deviceId] = GetDeviceDbusPath(deviceId);
     }
     return deviceIdPathMap;
+}
+
+// DBus adaptor 인터페이스 구현 - GetDeviceIdPathMap()을 위임
+// DBus 인터페이스 이름과 내부 구현 메서드 이름을 분리하기 위해 존재
+std::map<std::string, std::string> DeviceManager::GetDeviceIdPathList() {
+    return GetDeviceIdPathMap();
 }
 
 std::string DeviceManager::GetDeviceDbusPath(const std::string& deviceId) {
@@ -103,19 +64,23 @@ void DeviceManager::DeviceRemoved(const std::string& deviceId) {
 }
 
 void DeviceManager::EmitDeviceAdded(const std::string& deviceId, const std::string& devicePath) {
-    if (_dbusSkeleton) {
-        LOG("EmitDeviceAdded: %s, %s", deviceId.c_str(), devicePath.c_str());
-        jivi_device_manager_emit_device_added(JIVI_DEVICE_MANAGER(_dbusSkeleton),
-                                              deviceId.c_str(), devicePath.c_str());
-    }
+    LOG("EmitDeviceAdded: %s, %s", deviceId.c_str(), devicePath.c_str());
+    emitDeviceAdded(deviceId, devicePath);
 }
 
 void DeviceManager::EmitDeviceRemoved(const std::string& deviceId, const std::string& devicePath) {
-    if (_dbusSkeleton) {
-        LOG("EmitDeviceRemoved: %s, %s", deviceId.c_str(), devicePath.c_str());
-        jivi_device_manager_emit_device_removed(JIVI_DEVICE_MANAGER(_dbusSkeleton),
-                                                deviceId.c_str(), devicePath.c_str());
-    }
+    LOG("EmitDeviceRemoved: %s, %s", deviceId.c_str(), devicePath.c_str());
+    emitDeviceRemoved(deviceId, devicePath);
+}
+
+int32_t DeviceManager::RequestDeviceRemove(const std::string& deviceId, const bool& forceRemove, const bool& block) {
+    LOG("[DBus] RequestDeviceRemove called with: %s, %d, %d", deviceId.c_str(), forceRemove, block);
+    return static_cast<int32_t>(RemoveDevice(deviceId, forceRemove, block));
+}
+
+int32_t DeviceManager::RequestSetDeviceName(const std::string& deviceId, const std::string& deviceName) {
+    LOG("[DBus] RequestSetDeviceName called with: %s, %s", deviceId.c_str(), deviceName.c_str());
+    return static_cast<int32_t>(SetDeviceName(deviceId, deviceName));
 }
 
 dbus::ResultCode DeviceManager::RemoveDevice(const std::string& deviceIdOrName, const bool& forceRemove, const bool& block) {
@@ -140,7 +105,7 @@ DeviceBase* DeviceManager::GetDevice(const std::string& deviceIdOrName) {
     // deviceIdOrName이 deviceId인지 deviceName인지 판단하여 deviceId를 반환
     // deviceId 의 일치 판단이 우선순위가 높음.
     std::string deviceId;
-    int nameFound = 0;
+    [[maybe_unused]] int nameFound = 0;
     for (const auto& [devId, devName] : _deviceIdNameMap) {
         if (devId == deviceIdOrName) {
             deviceId = devId;
@@ -151,28 +116,29 @@ DeviceBase* DeviceManager::GetDevice(const std::string& deviceIdOrName) {
         }
     }
 
-    if (deviceId.empty() && nameFound > 1) {
-        // TODO [검토] : 여러개의 deviceName이 일치하는 경우 처리할지 설계 검토 필요. 중복 deviceName을 가능하게 할지?
-    }
-
     if (!deviceId.empty()) {
-        DeviceBase* device = nullptr;
-        device = _zigbeeController->GetDevice(deviceId);
-        if (device != nullptr) return device;
-        // TODO : Matter Device 추가.
+        // Zigbee 컨트롤러에서 검색
+        DeviceBase* device = _zigbeeController->GetDevice(deviceId);
+        if (device != nullptr) {
+            return device;
+        }
+        
+        // TODO: Matter 컨트롤러 구현 시 GetDevice 메서드 추가 후 활성화
         // device = _matterController->GetDevice(deviceId);
-        // if(device != nullptr) return device;
+        // if (device != nullptr) {
+        //     return device;
+        // }
     }
     return nullptr;
 }
 
 dbus::ResultCode DeviceManager::SetDeviceName(const std::string& deviceId, const std::string& deviceName) {
-    // Device 객체를 찾아서 실제 Device의 SetName을 호출
+    // Device 객체를 찾아서 실제 Device의 SetDeviceName을 호출
     DeviceBase* device = GetDevice(deviceId);
     if (device != nullptr) {
-        dbus::ResultCode result = device->SetName(deviceName);
+        dbus::ResultCode result = device->SetDeviceName(deviceName);
         if (result == dbus::ResultCode::SUCCESS) {
-            // Device의 SetName이 성공하면 _deviceIdNameMap도 동기화
+            // Device의 SetDeviceName이 성공하면 _deviceIdNameMap도 동기화
             _deviceIdNameMap[deviceId] = deviceName;
         }
         TEST("result: %s", dbus::GetResultCodeString(result).c_str());
@@ -181,49 +147,4 @@ dbus::ResultCode DeviceManager::SetDeviceName(const std::string& deviceId, const
         TEST("result: %s", dbus::GetResultCodeString(dbus::ResultCode::DEVICE_NOT_FOUND).c_str());
         return dbus::ResultCode::DEVICE_NOT_FOUND;
     }
-}
-
-// DBus 메서드 핸들러 구현
-gboolean DeviceManager::OnGetDeviceIdPathList(JiviDeviceManager* object,
-                                              GDBusMethodInvocation* invocation,
-                                              gpointer user_data) {
-    auto* self = static_cast<DeviceManager*>(user_data);
-    LOG("[DBus] GetDeviceIdPathList called");
-
-    std::map<std::string, std::string> deviceIdPathMap = self->GetDeviceIdPathMap();
-    GVariantBuilder builder;
-    g_variant_builder_init(&builder, G_VARIANT_TYPE("a{ss}"));
-    for (const auto& pair : deviceIdPathMap) {
-        g_variant_builder_add(&builder, "{ss}", pair.first.c_str(), pair.second.c_str());
-    }
-    GVariant* variant = g_variant_builder_end(&builder);
-    jivi_device_manager_complete_get_device_id_path_list(object, invocation, variant);
-    return TRUE;
-}
-
-gboolean DeviceManager::OnRequestDeviceRemove(JiviDeviceManager* object,
-                                              GDBusMethodInvocation* invocation,
-                                              const gchar* deviceId,
-                                              gboolean forceRemove,
-                                              gboolean block,
-                                              gpointer user_data) {
-    auto* self = static_cast<DeviceManager*>(user_data);
-    LOG("[DBus] RequestDeviceRemove called with: %s, %d, %d", deviceId, forceRemove, block);
-
-    int32_t resultCode = self->RemoveDevice(std::string(deviceId), forceRemove, block);
-    jivi_device_manager_complete_request_device_remove(object, invocation, resultCode);
-    return TRUE;
-}
-
-gboolean DeviceManager::OnRequestSetDeviceName(JiviDeviceManager* object,
-                                               GDBusMethodInvocation* invocation,
-                                               const gchar* deviceId,
-                                               const gchar* deviceName,
-                                               gpointer user_data) {
-    auto* self = static_cast<DeviceManager*>(user_data);
-    LOG("[DBus] RequestSetDeviceName called with: %s, %s", deviceId, deviceName);
-
-    int32_t resultCode = self->SetDeviceName(std::string(deviceId), std::string(deviceName));
-    jivi_device_manager_complete_request_set_device_name(object, invocation, resultCode);
-    return TRUE;
 }

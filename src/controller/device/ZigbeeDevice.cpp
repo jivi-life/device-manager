@@ -12,8 +12,9 @@
 #include "controller/device/expose/ZigbeeExposeText.h"
 #include "controller/database/DeviceDAO.h"
 
-ZigbeeDevice::ZigbeeDevice(const Json::Value& z2mDeviceJsonData, GDBusConnection* connection)
-    : DeviceBase(connection, z2mDeviceJsonData["ieee_address"].asString()) {
+ZigbeeDevice::ZigbeeDevice(const Json::Value& z2mDeviceJsonData, sdbus::IConnection& connection)
+    : DeviceBase(connection, z2mDeviceJsonData["ieee_address"].asString())
+    , _connection(&connection) {
     _protocolType = "Zigbee";
     
     // 저장된 device name을 DB에서 읽어와서 restore
@@ -137,8 +138,7 @@ Json::Value ZigbeeDevice::GetDeviceInfoJson() const {
     }
 
     Json::Value endpointIds(Json::arrayValue);
-    for (const auto& [endpointId, endpointObj] : _endpointObjects) {
-        (void)endpointObj;
+    for (const auto& [endpointId, _] : _endpointObjects) {
         endpointIds.append(endpointId);
     }
     deviceInfoJson["endpointIds"] = endpointIds;
@@ -183,12 +183,6 @@ void ZigbeeDevice::setInterviewing(bool interviewing) {
     }
 }
 
-dbus::ResultCode ZigbeeDevice::RequestSet(const std::string& requestJson) {
-    // Device 인터페이스에는 SetState가 없고, Endpoint에서만 제어한다.
-    (void)requestJson;
-    return dbus::ResultCode::INVALID_REQUEST;
-}
-
 void ZigbeeDevice::updateState(const std::string& stateJsonString) {
     Json::Value receivedState;
     Json::CharReaderBuilder builder;
@@ -198,6 +192,9 @@ void ZigbeeDevice::updateState(const std::string& stateJsonString) {
         ERROR("JSON Parse Error: %s", errors.c_str());
         return;
     }
+    
+    // _state를 업데이트하기 전에 oldState를 저장
+    Json::Value oldState = _state;
     
     // receivedState와 _state를 비교하여 변경된 값 확인
     Json::Value updatedStates;
@@ -215,10 +212,10 @@ void ZigbeeDevice::updateState(const std::string& stateJsonString) {
     _lastSeen = static_cast<uint32_t>(std::time(nullptr));
 
     // 각 Endpoint에 state 업데이트 전달 (endpoint가 자신과 관련된 property만 필터링)
-    for (const auto& [endpointId, endpointObj] : _endpointObjects) {
-        (void)endpointId;
+    // oldState를 전달하여 변경 감지가 올바르게 동작하도록 함
+    for (const auto& [_, endpointObj] : _endpointObjects) {
         if (endpointObj) {
-            endpointObj->UpdateState(receivedState);
+            endpointObj->UpdateState(receivedState, oldState);
         }
     }
 }
@@ -331,8 +328,12 @@ void ZigbeeDevice::BuildEndpoints(const Json::Value& exposesJson, const Json::Va
 
     // 필요한 endpoint ID 수집
     std::set<std::string> desired;
-    for (const auto& [endpointId, _] : endpointExposes) desired.insert(endpointId);
-    for (const auto& [endpointId, _] : endpointOptions) desired.insert(endpointId);
+    for (const auto& pair : endpointExposes) {
+        desired.insert(pair.first);
+    }
+    for (const auto& pair : endpointOptions) {
+        desired.insert(pair.first);
+    }
     if (endpointExposes.find(ENDPOINT_ID_GLOBAL) != endpointExposes.end()) desired.insert(ENDPOINT_ID_GLOBAL);
     if (!endpointOptions.empty()) desired.insert(ENDPOINT_ID_CONFIG);
 
@@ -363,7 +364,7 @@ void ZigbeeDevice::BuildEndpoints(const Json::Value& exposesJson, const Json::Va
 
         // DeviceEndpoint 생성 (생성자에서 endpoint name을 restore함)
         _endpointObjects[endpointId] = std::make_unique<DeviceEndpoint>(
-            _connection,
+            *_connection,
             path,
             endpointId,
             _deviceId,

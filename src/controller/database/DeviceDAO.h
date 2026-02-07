@@ -1,44 +1,39 @@
 #pragma once
 
-#include "controller/database/DeviceManager.obx.hpp"
-#include "common/objectbox-c/include/objectbox.hpp"
-#include "controller/database/objectbox-model.h"
+#include "shared_core/objectbox/devicemanager/DeviceManager.obx.hpp"
+#include "shared_core/objectbox/devicemanager/objectbox-model.h"
+#include <objectbox.hpp>
 
 #include <string>
 #include <map>
 #include <optional>
 #include <memory>
 #include <stdexcept>
-#include "common/util/log.h"
+#include "shared_core/util/log.h"
 
+/** ObjectBox 기반 Device/Endpoint 메타데이터(이름 등) 저장. jivi shared_core 모델 사용. */
 class DeviceDAO {
 public:
     static DeviceDAO& GetInstance();
-    
+
     // Get All DeviceId, DeviceName
     std::map<std::string, std::string> ReadAllDevicesIdName();
-    
     // Insert or Update DeviceId, DeviceName
     void InsertOrUpdateDeviceIdName(const std::string& deviceId, const std::string& deviceName);
-    
     // Delete Device by deviceId
     void DeleteDevice(const std::string& deviceId);
-    
     // Get Device by deviceId
     std::optional<DeviceIdName> GetDeviceByDeviceId(const std::string& deviceId);
-    
+
     // Get All EndpointId, EndpointName
     std::map<std::pair<std::string, std::string>, std::string> ReadAllEndpointsIdName();
-    
     // Insert or Update EndpointId, EndpointName
     void InsertOrUpdateEndpointIdName(const std::string& deviceId, const std::string& endpointId, const std::string& endpointName);
-    
     // Get Endpoint by deviceId and endpointId
     std::optional<EndpointIdName> GetEndpointByDeviceIdAndEndpointId(const std::string& deviceId, const std::string& endpointId);
-    
     // Delete Endpoint by deviceId and endpointId
     void DeleteEndpoint(const std::string& deviceId, const std::string& endpointId);
-    
+
     bool IsInitialized() const;
 
 private:

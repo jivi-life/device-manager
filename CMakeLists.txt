@@ -18,53 +18,31 @@ set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} -O2")
 # Find required packages
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(JSONCPP REQUIRED jsoncpp)
-pkg_check_modules(GLIB REQUIRED glib-2.0)
-pkg_check_modules(GIO REQUIRED gio-2.0)
-pkg_check_modules(GOBJECT REQUIRED gobject-2.0)
-
-# Find systemd
+pkg_check_modules(SDBUS REQUIRED sdbus-c++)
 pkg_check_modules(SYSTEMD REQUIRED libsystemd)
 
 # Paho MQTT libraries (system installed)
 find_library(PAHO_MQTT3AS paho-mqtt3as REQUIRED)
 find_library(PAHO_MQTTPP3 paho-mqttpp3 REQUIRED)
 
-# ObjectBox - add as subdirectory
-add_subdirectory(src/common/objectbox-c)
+# Jivi (/opt/jivi: DBus glue, ObjectBox headers/util)
+set(JIVI_PREFIX "/opt/jivi")
 
 # Include directories
 include_directories(
     ${CMAKE_SOURCE_DIR}/src
-    ${CMAKE_SOURCE_DIR}/src/common
-    ${CMAKE_SOURCE_DIR}/src/common/objectbox-c/include
-    ${CMAKE_SOURCE_DIR}/src/common/objectbox-c/external
     ${JSONCPP_INCLUDE_DIRS}
-    ${GLIB_INCLUDE_DIRS}
-    ${GIO_INCLUDE_DIRS}
-    ${GOBJECT_INCLUDE_DIRS}
+    ${SDBUS_INCLUDE_DIRS}
     ${SYSTEMD_INCLUDE_DIRS}
+    ${JIVI_PREFIX}/include/shared_core
+    ${JIVI_PREFIX}/include
+    ${JIVI_PREFIX}/include/shared_core/objectbox/devicemanager
 )
-
-# GLib/GIO specific include path for gio-unix
-execute_process(
-    COMMAND ${PKG_CONFIG_EXECUTABLE} --variable=includedir gio-unix-2.0
-    OUTPUT_VARIABLE GIO_UNIX_INCLUDE_DIR
-    OUTPUT_STRIP_TRAILING_WHITESPACE
-)
-if(GIO_UNIX_INCLUDE_DIR)
-    include_directories(${GIO_UNIX_INCLUDE_DIR}/gio-unix-2.0)
-endif()
 
 # Source files
 set(SOURCES
     src/main.cpp
     src/DeviceManager.cpp
-    
-    # DBus (gdbus-codegen generated)
-    src/dbus/dbus_devicemanager.c
-    src/dbus/dbus_devicemanager_controller.c
-    src/dbus/dbus_devicemanager_device.c
-    src/dbus/dbus_devicemanager_endpoint.c
     
     # MQTT
     src/mqtt/MqttAdapter.cpp
@@ -88,33 +66,36 @@ set(SOURCES
     src/controller/device/expose/ZigbeeExposeList.cpp
     src/controller/device/expose/ZigbeeExposeText.cpp
     
-    # Database
+    # Database (ObjectBox generated impl from jivi)
     src/controller/database/DeviceDAO.cpp
-    src/controller/database/DeviceManager.obx.cpp
+    ${JIVI_PREFIX}/include/shared_core/objectbox/devicemanager/DeviceManager.obx.cpp
 )
 
 # Create executable
 add_executable(${PROJECT_NAME} ${SOURCES})
 
+# Ensure sdbus-c++ and jivi libs are found at link time
+target_link_directories(${PROJECT_NAME} PRIVATE
+    ${SDBUS_LIBRARY_DIRS}
+    ${JIVI_PREFIX}/lib
+)
+
 # Link directories
 link_directories(
     ${JSONCPP_LIBRARY_DIRS}
-    ${GLIB_LIBRARY_DIRS}
-    ${GIO_LIBRARY_DIRS}
-    ${GOBJECT_LIBRARY_DIRS}
+    ${SDBUS_LIBRARY_DIRS}
     ${SYSTEMD_LIBRARY_DIRS}
+    ${JIVI_PREFIX}/lib
 )
 
-# Link libraries
+# Link libraries (objectbox from jivi; sdbus-c++ from pkg-config)
 target_link_libraries(${PROJECT_NAME}
     ${JSONCPP_LIBRARIES}
-    ${GLIB_LIBRARIES}
-    ${GIO_LIBRARIES}
-    ${GOBJECT_LIBRARIES}
+    sdbus-c++
     ${SYSTEMD_LIBRARIES}
     ${PAHO_MQTT3AS}
     ${PAHO_MQTTPP3}
-    objectbox
+    ${JIVI_PREFIX}/lib/libobjectbox.so
     pthread
 )
 

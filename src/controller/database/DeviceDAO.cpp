@@ -1,4 +1,3 @@
-// OBX_CPP_FILE은 정확히 하나의 .cpp 파일에서만 정의해야 함
 #define OBX_CPP_FILE
 #include "controller/database/DeviceDAO.h"
 

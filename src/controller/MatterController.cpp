@@ -1,6 +1,6 @@
 #include "controller/MatterController.h"
 
-MatterController::MatterController(GDBusConnection* connection)
+MatterController::MatterController(sdbus::IConnection& connection)
     : ControllerBase(connection, MATTER_CONTROLLER_DBUS_PATH)
 {
     LOG("MatterController initialized.");
@@ -20,7 +20,7 @@ dbus::ResultCode MatterController::OnStartPairing(int32_t time) {
 }
 
 dbus::ResultCode MatterController::OnStopPairing() {
-    return StopPairing();
+    return StopMatterPairing();
 }
 
 dbus::ResultCode MatterController::StartPairing(const std::string& setupPayload) {
@@ -29,7 +29,7 @@ dbus::ResultCode MatterController::StartPairing(const std::string& setupPayload)
     return dbus::ResultCode::NOT_IMPLEMENTED;
 }
 
-dbus::ResultCode MatterController::StopPairing() {
+dbus::ResultCode MatterController::StopMatterPairing() {
     LOG("MatterController StopPairing");
     // TODO: Matter pairing 중지 구현
     return dbus::ResultCode::NOT_IMPLEMENTED;
