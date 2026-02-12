@@ -30,22 +30,6 @@ for cmd in "${NEED_CMDS[@]}"; do
     fi
 done
 
-# GLib 관련 라이브러리 검사
-echo "🔍 Checking GLib dependencies..."
-for pkg in glib-2.0; do
-    if ! pkg-config --exists "$pkg"; then
-        if [[ "$OS" == "Darwin" ]]; then
-            MISSING_CMDS+=("glib")
-        else
-            MISSING_CMDS+=("libglib2.0-dev")
-        fi
-        
-        echo "[❌] pkg-config: $pkg not found"
-    else
-        echo "[✅] pkg-config: $pkg found"
-    fi
-done
-
 # jsoncpp 개발 패키지 검사
 echo "🔍 Checking jsoncpp development package..."
 if ! pkg-config --exists jsoncpp; then
@@ -59,44 +43,106 @@ else
     echo "[✅] pkg-config: jsoncpp found"
 fi
 
-# SSL 개발 패키지 검사
-echo "🔍 Checking SSL development package..."
-if ! pkg-config --exists libssl; then
+# sdbus-c++ 개발 패키지 검사
+echo "🔍 Checking sdbus-c++ development package..."
+if ! pkg-config --exists sdbus-c++; then
     if [[ "$OS" == "Darwin" ]]; then
-        MISSING_CMDS+=("openssl")
+        MISSING_CMDS+=("sdbus-c++")
     else
-        MISSING_CMDS+=("libssl-dev")
+        MISSING_CMDS+=("libsdbus-c++-dev")
     fi
-    echo "[❌] pkg-config: libssl not found"
+    echo "[❌] pkg-config: sdbus-c++ not found"
 else
-    echo "[✅] pkg-config: libssl found"
+    echo "[✅] pkg-config: sdbus-c++ found"
 fi
 
-# 누락된 패키지가 있는 경우 설치 가이드 제공
+# systemd 개발 패키지 검사
+echo "🔍 Checking systemd development package..."
+if ! pkg-config --exists libsystemd; then
+    if [[ "$OS" == "Darwin" ]]; then
+        # macOS는 systemd가 없으므로 경고만 출력
+        echo "[⚠️]  pkg-config: libsystemd not found (macOS doesn't have systemd)"
+    else
+        MISSING_CMDS+=("libsystemd-dev")
+        echo "[❌] pkg-config: libsystemd not found"
+    fi
+else
+    echo "[✅] pkg-config: libsystemd found"
+fi
+
+# OpenSSL 개발 패키지 검사 (paho-mqtt-cpp 빌드에 필요)
+echo "🔍 Checking OpenSSL development package..."
+if [ "$OS" = "Linux" ]; then
+    # Linux에서는 pkg-config로 libssl 체크
+    if ! pkg-config --exists libssl; then
+        MISSING_CMDS+=("libssl-dev")
+        echo "[❌] pkg-config: libssl not found"
+    else
+        echo "[✅] pkg-config: libssl found"
+    fi
+elif [ "$OS" = "Darwin" ]; then
+    # macOS에서는 openssl 체크
+    if ! brew list openssl@3 &>/dev/null && ! brew list openssl@1.1 &>/dev/null; then
+        MISSING_CMDS+=("openssl")
+        echo "[❌] OpenSSL not found"
+    else
+        echo "[✅] OpenSSL found"
+    fi
+fi
+
+# 누락된 패키지가 있는 경우 자동 설치
 if [ ${#MISSING_CMDS[@]} -gt 0 ]; then
-    echo -e "\n❌ Missing dependencies found. Please install them using:"
+    echo -e "\n📦 Missing dependencies found. Installing..."
     
     if [ "$OS" = "Linux" ]; then
-        echo "sudo apt install ${MISSING_CMDS[*]}"
+        echo "Installing: ${MISSING_CMDS[*]}"
+        sudo apt update
+        sudo apt install -y ${MISSING_CMDS[*]}
+        if [ $? -ne 0 ]; then
+            echo "❌ Failed to install dependencies"
+            exit 1
+        fi
+        echo "✅ Dependencies installed successfully"
     elif [ "$OS" = "Darwin" ]; then
-        echo "brew install ${MISSING_CMDS[*]}"
+        echo "Installing: ${MISSING_CMDS[*]}"
+        brew install ${MISSING_CMDS[*]}
+        if [ $? -ne 0 ]; then
+            echo "❌ Failed to install dependencies"
+            exit 1
+        fi
+        echo "✅ Dependencies installed successfully"
     fi
-    exit 1
 fi
 
 echo "📦 Initializing submodules..."
 git submodule update --init --recursive
 
-# Check if paho-mqtt-cpp is installed
-if ! ldconfig -p | grep -q libpaho-mqttpp3; then
-    echo "📡 Building and installing paho-mqtt-cpp..."
-    pushd "$ROOT_DIR/third_party/paho-mqtt-cpp" > /dev/null
-    cmake -Bbuild -H. -DPAHO_WITH_MQTT_C=ON -DPAHO_BUILD_EXAMPLES=ON
-    sudo cmake --build build/ --target install
-    popd > /dev/null
-    sudo ldconfig
-else
-    echo "✅ paho-mqtt-cpp is already installed."
+# Check if paho-mqtt libraries are installed
+if [ "$OS" = "Linux" ]; then
+    if ! ldconfig -p 2>/dev/null | grep -q libpaho-mqtt3as || ! ldconfig -p 2>/dev/null | grep -q libpaho-mqttpp3; then
+        echo "📡 Building and installing paho-mqtt-cpp..."
+        if [ ! -d "$ROOT_DIR/third_party/paho.mqtt.cpp" ]; then
+            echo "❌ paho.mqtt.cpp submodule not found. Please run: git submodule update --init --recursive"
+            exit 1
+        fi
+        pushd "$ROOT_DIR/third_party/paho.mqtt.cpp" > /dev/null
+        cmake -Bbuild -H. -DPAHO_WITH_MQTT_C=ON -DPAHO_BUILD_EXAMPLES=OFF -DPAHO_BUILD_STATIC=OFF -DPAHO_BUILD_SHARED=ON
+        sudo cmake --build build/ --target install
+        popd > /dev/null
+        sudo ldconfig
+        echo "✅ paho-mqtt-cpp installed successfully."
+    else
+        echo "✅ paho-mqtt libraries are already installed."
+    fi
+elif [ "$OS" = "Darwin" ]; then
+    # macOS에서는 Homebrew로 설치된 라이브러리를 확인
+    if ! brew list paho-mqtt-cpp &>/dev/null; then
+        echo "📡 Installing paho-mqtt-cpp via Homebrew..."
+        brew install paho-mqtt-cpp
+        echo "✅ paho-mqtt-cpp installed successfully."
+    else
+        echo "✅ paho-mqtt-cpp is already installed."
+    fi
 fi
 
 # Check if mosquitto is installed and running
