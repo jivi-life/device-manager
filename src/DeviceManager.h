@@ -6,8 +6,8 @@
 #include <memory>
 #include <sdbus-c++/sdbus-c++.h>
 #include "shared_core/dbus/devicemanager/server/DeviceManager-glue.h"
-#include "shared_core/util/dbus_defs.h"
-#include "shared_core/util/log.h"
+#include "shared_core/common/dbus_defs.h"
+#include "shared_core/common/util/log.h"
 #include <json/json.h>
 #include "controller/ControllerBase.h"
 #include "controller/device/DeviceBase.h"

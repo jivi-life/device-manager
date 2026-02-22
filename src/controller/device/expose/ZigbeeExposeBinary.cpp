@@ -1,5 +1,5 @@
 #include "controller/device/expose/ZigbeeExposeBinary.h"
-#include "shared_core/util/log.h"
+#include "shared_core/common/util/log.h"
 #include <algorithm>
 #include <cctype>
 
@@ -35,31 +35,15 @@ std::shared_ptr<ZigbeeExposeBinary> ZigbeeExposeBinary::fromJson(const Json::Val
     }
 }
 
-Json::Value ZigbeeExposeBinary::toJson() const {
-    Json::Value json;
-    json["access"] = _access;
-    json["description"] = _description;
-    json["label"] = _label;
-    json["property"] = _property;
-    json["type"] = "binary";
+ExposeInfoDBus ZigbeeExposeBinary::toExposeInfo() const {
+    std::map<std::string, sdbus::Variant> attrs;
+    if (!_valueOn.isNull())        attrs["value_on"]     = sdbus::Variant(_valueOn.asString());
+    if (!_valueOff.isNull())       attrs["value_off"]    = sdbus::Variant(_valueOff.asString());
+    if (_valueToggle.has_value())  attrs["value_toggle"] = sdbus::Variant(_valueToggle.value());
+    if (_category.has_value())     attrs["category"]     = sdbus::Variant(_category.value());
+    if (_endpoint.has_value())     attrs["endpoint"]     = sdbus::Variant(_endpoint.value());
 
-    if (_category.has_value()) {
-        json["category"] = _category.value();
-    }
-    if (_endpoint.has_value()) {
-        json["endpoint"] = _endpoint.value();
-    }
-    if (!_valueOn.isNull()) {
-        json["value_on"] = _valueOn;
-    }
-    if (!_valueOff.isNull()) {
-        json["value_off"] = _valueOff;
-    }
-    if (_valueToggle.has_value()) {
-        json["value_toggle"] = _valueToggle.value();
-    }
-
-    return json;
+    return ExposeInfoDBus{typeToString(), _property, _label, _description, _access, std::move(attrs)};
 }
 
 std::pair<zigbee::expose::CheckResultCode, Json::Value> ZigbeeExposeBinary::validateAndPrepareMqttJson(const Json::Value& value) const {

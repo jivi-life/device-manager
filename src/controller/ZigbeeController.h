@@ -5,11 +5,11 @@
 #include <variant>
 #include <shared_mutex>
 #include <condition_variable>
-#include "shared_core/util/log.h"
+#include "shared_core/common/util/log.h"
 #include <json/json.h>
 #include "controller/device/ZigbeeDevice.h"
 #include "mqtt/MqttAdapter.h"
-#include "shared_core/util/dbus_defs.h"
+#include "shared_core/common/dbus_defs.h"
 #include "controller/ControllerBase.h"
 
 #define ZIGBEE_CONTROLLER_DBUS_PATH "/com/jivi/DeviceManager/ZigbeeController"

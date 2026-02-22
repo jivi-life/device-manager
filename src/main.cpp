@@ -1,6 +1,6 @@
 #include <atomic>
 #include <csignal>
-#include "shared_core/util/log.h"
+#include "shared_core/common/util/log.h"
 #include "DeviceManager.h"
 #include <sdbus-c++/sdbus-c++.h>
 #include <systemd/sd-daemon.h>

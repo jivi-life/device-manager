@@ -113,37 +113,33 @@ zigbee::device::Type ZigbeeDevice::getType() {
     return _type;
 }
 
-Json::Value ZigbeeDevice::GetDeviceInfoJson() const {
-    Json::Value deviceInfoJson;
-    deviceInfoJson["protocolType"] = _protocolType;
-    deviceInfoJson["deviceId"] = _deviceId;
-    deviceInfoJson["name"] = _deviceName;
-    deviceInfoJson["type"] = _type==zigbee::device::Type::COORDINATOR ? "Coordinator" : _type==zigbee::device::Type::ROUTER ? "Router" : _type==zigbee::device::Type::ENDDEVICE ? "EndDevice" : _type==zigbee::device::Type::GREENPOWER ? "GreenPower" : "Unknown";
-    deviceInfoJson["interviewCompleted"] = _interviewCompleted;
-    deviceInfoJson["interviewing"] = _interviewing;
-    
-    // Definition 필드들을 최상위 레벨로 직접 추가
-    if(!_description.empty()) {
-        deviceInfoJson["description"] = _description;
-    }
-    if(!_model.empty()) {
-        deviceInfoJson["model"] = _model;
-    }
-    if(!_vendor.empty()) {
-        deviceInfoJson["vendor"] = _vendor;
-    }
-    deviceInfoJson["supports_ota"] = _supportsOta;
-    if(_powerSource.has_value()) {
-        deviceInfoJson["powerSource"] = _powerSource.value();
+dm_client::DeviceInfo ZigbeeDevice::GetDeviceInfoStruct() const {
+    dm_client::DeviceInfo info;
+    info.protocolType = _protocolType;
+    info.deviceId = _deviceId;
+    info.name = _deviceName;
+
+    switch (_type) {
+        case zigbee::device::Type::COORDINATOR: info.type = "Coordinator"; break;
+        case zigbee::device::Type::ROUTER:      info.type = "Router";      break;
+        case zigbee::device::Type::ENDDEVICE:   info.type = "EndDevice";   break;
+        case zigbee::device::Type::GREENPOWER:  info.type = "GreenPower";  break;
+        default:                                info.type = "Unknown";     break;
     }
 
-    Json::Value endpointIds(Json::arrayValue);
+    info.description = _description;
+    info.model = _model;
+    info.vendor = _vendor;
+    info.powerSource = _powerSource.value_or("");
+    info.interviewCompleted = _interviewCompleted;
+    info.interviewing = _interviewing;
+    info.supportsOta = _supportsOta;
+
     for (const auto& [endpointId, _] : _endpointObjects) {
-        endpointIds.append(endpointId);
+        info.endpointIds.push_back(endpointId);
     }
-    deviceInfoJson["endpointIds"] = endpointIds;
 
-    return deviceInfoJson;
+    return info;
 }
 
 std::map<std::string, std::string> ZigbeeDevice::GetEndpointIdPathMap() const {
@@ -362,7 +358,12 @@ void ZigbeeDevice::BuildEndpoints(const Json::Value& exposesJson, const Json::Va
             allExposes.insert(itOpt->second.begin(), itOpt->second.end());
         }
 
-        // DeviceEndpoint 생성 (생성자에서 endpoint name을 restore함)
+        // 기존 endpoint를 먼저 파괴하여 DBus unregister → register 순서를 보장
+        auto existingIt = _endpointObjects.find(endpointId);
+        if (existingIt != _endpointObjects.end()) {
+            existingIt->second.reset();
+        }
+
         _endpointObjects[endpointId] = std::make_unique<DeviceEndpoint>(
             *_connection,
             path,

@@ -13,7 +13,7 @@
 #include "controller/device/expose/ZigbeeExpose.h"
 #include "controller/device/DeviceEndpoint.h"
 #include "mqtt/MqttAdapter.h"
-#include "shared_core/util/log.h"
+#include "shared_core/common/util/log.h"
 #include <json/json.h>
 #include <sdbus-c++/sdbus-c++.h>
 
@@ -31,9 +31,8 @@ public:
     void setInterviewing(bool interviewing);
     void updateState(const std::string& stateJsonString);
 
-    // getter
     zigbee::device::Type getType();
-    Json::Value GetDeviceInfoJson() const override;
+    dm_client::DeviceInfo GetDeviceInfoStruct() const override;
     std::map<std::string, std::string> GetEndpointIdPathMap() const override;
 
     void requestGetAllState();

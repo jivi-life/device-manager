@@ -9,7 +9,7 @@
 #include <optional>
 #include <memory>
 #include <stdexcept>
-#include "shared_core/util/log.h"
+#include "shared_core/common/util/log.h"
 
 /** ObjectBox 기반 Device/Endpoint 메타데이터(이름 등) 저장. jivi shared_core 모델 사용. */
 class DeviceDAO {

@@ -173,19 +173,17 @@ void ZigbeeController::onMqttDevices(const std::string& topic, [[maybe_unused]] 
             }
 
             std::string deviceId = deviceJson["ieee_address"].asString();
-            
-            // Race condition 방지: 먼저 존재 여부만 확인
+
+            // 최적화: 이미 있으면 shared_lock만 쓰는 updateDevice 경로 사용 (동시성 유지)
             bool deviceExists = false;
             {
                 std::shared_lock<std::shared_mutex> lock(_devicesMapMutex);
                 deviceExists = (_devicesMap.find(deviceId) != _devicesMap.end());
             }
-            
+
             if (!deviceExists) {
-                // 새로운 디바이스 추가 (내부에서 unique_lock 사용)
-                addNewDevice(deviceJson);
+                addNewDevice(deviceJson);  // unique_lock 후 없을 때만 생성, 있으면 update
             } else {
-                // 이미 존재하는 디바이스 업데이트
                 updateDevice(deviceJson);
             }
         }
@@ -195,25 +193,26 @@ void ZigbeeController::onMqttDevices(const std::string& topic, [[maybe_unused]] 
 }
 
 void ZigbeeController::addNewDevice(const Json::Value& deviceJson) {
-    std::unique_ptr<ZigbeeDevice> newDevice = std::make_unique<ZigbeeDevice>(deviceJson, *_connection);
-    std::string deviceId = newDevice->GetDeviceId();
-    zigbee::device::Type deviceType = newDevice->getType();
-    
+    std::string deviceId = deviceJson["ieee_address"].asString();
+    zigbee::device::Type deviceType = zigbee::device::Type::UNKNOWN;
+
     {
         std::unique_lock<std::shared_mutex> lock(_devicesMapMutex);
-        // Double-check: 다른 스레드가 먼저 추가했는지 확인
-        if (_devicesMap.find(deviceId) != _devicesMap.end()) {
-            LOG("Device %s already added by another thread", deviceId.c_str());
+        auto it = _devicesMap.find(deviceId);
+        if (it != _devicesMap.end()) {
+            // 레이스로 이미 추가된 경우: unique_lock으로 보유 중이므로 여기서 바로 update (updateDevice 재호출로 인한 이중 잠금 방지)
+            std::shared_ptr<ZigbeeDevice> device = it->second;
+            lock.unlock();
+            device->update(deviceJson);
             return;
         }
+        std::unique_ptr<ZigbeeDevice> newDevice = std::make_unique<ZigbeeDevice>(deviceJson, *_connection);
+        deviceType = newDevice->getType();
         _devicesMap[deviceId] = std::move(newDevice);
     }
-    
+
     if (deviceType != zigbee::device::Type::COORDINATOR && deviceType != zigbee::device::Type::GROUP) {
-        // Device 상태 수신 MQTT 콜백 등록
         _mqttAdapter.addDeviceStateCallbackList(deviceId);
-        
-        // 이미 등록된 Device인지 확인 후 New Device 이벤트 발송
         if (_deviceIdNameMap->find(deviceId) == _deviceIdNameMap->end()) {
             DeviceAdded(deviceId);
         }

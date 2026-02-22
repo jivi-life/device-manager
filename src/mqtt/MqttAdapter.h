@@ -14,7 +14,7 @@
 #include <future>
 #include <chrono>
 #include <cstdlib>
-#include "shared_core/util/log.h"
+#include "shared_core/common/util/log.h"
 #include <json/json.h>
 
 class MqttAdapter : public virtual mqtt::callback {

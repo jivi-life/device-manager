@@ -1,5 +1,5 @@
 #include "controller/device/expose/ZigbeeExposeEnum.h"
-#include "shared_core/util/log.h"
+#include "shared_core/common/util/log.h"
 
 ZigbeeExposeEnum::ZigbeeExposeEnum(int access, const std::string& description, const std::string& label,
                                    const std::string& property,
@@ -33,28 +33,19 @@ std::shared_ptr<ZigbeeExposeEnum> ZigbeeExposeEnum::fromJson(const Json::Value& 
     }
 }
 
-Json::Value ZigbeeExposeEnum::toJson() const {
-    Json::Value json;
-    json["access"] = _access;
-    json["description"] = _description;
-    json["label"] = _label;
-    json["property"] = _property;
-    json["type"] = "enum";
+ExposeInfoDBus ZigbeeExposeEnum::toExposeInfo() const {
+    std::map<std::string, sdbus::Variant> attrs;
 
-    if (_category.has_value()) {
-        json["category"] = _category.value();
+    std::vector<std::string> valuesVec;
+    for (const auto& v : _values) {
+        valuesVec.push_back(v.asString());
     }
-    if (_endpoint.has_value()) {
-        json["endpoint"] = _endpoint.value();
-    }
+    attrs["values"] = sdbus::Variant(valuesVec);
 
-    Json::Value valuesArray(Json::arrayValue);
-    for (const auto& value : _values) {
-        valuesArray.append(value);
-    }
-    json["values"] = valuesArray;
+    if (_category.has_value()) attrs["category"] = sdbus::Variant(_category.value());
+    if (_endpoint.has_value()) attrs["endpoint"] = sdbus::Variant(_endpoint.value());
 
-    return json;
+    return ExposeInfoDBus{typeToString(), _property, _label, _description, _access, std::move(attrs)};
 }
 
 std::pair<zigbee::expose::CheckResultCode, Json::Value> ZigbeeExposeEnum::validateAndPrepareMqttJson(const Json::Value& value) const {

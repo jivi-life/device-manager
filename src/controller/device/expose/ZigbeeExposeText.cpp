@@ -1,5 +1,5 @@
 #include "controller/device/expose/ZigbeeExposeText.h"
-#include "shared_core/util/log.h"
+#include "shared_core/common/util/log.h"
 
 ZigbeeExposeText::ZigbeeExposeText(int access, const std::string& description, const std::string& label,
                                    const std::string& property,
@@ -24,22 +24,12 @@ std::shared_ptr<ZigbeeExposeText> ZigbeeExposeText::fromJson(const Json::Value& 
     }
 }
 
-Json::Value ZigbeeExposeText::toJson() const {
-    Json::Value json;
-    json["access"] = _access;
-    json["description"] = _description;
-    json["label"] = _label;
-    json["property"] = _property;
-    json["type"] = "text";
+ExposeInfoDBus ZigbeeExposeText::toExposeInfo() const {
+    std::map<std::string, sdbus::Variant> attrs;
+    if (_category.has_value()) attrs["category"] = sdbus::Variant(_category.value());
+    if (_endpoint.has_value()) attrs["endpoint"] = sdbus::Variant(_endpoint.value());
 
-    if (_category.has_value()) {
-        json["category"] = _category.value();
-    }
-    if (_endpoint.has_value()) {
-        json["endpoint"] = _endpoint.value();
-    }
-
-    return json;
+    return ExposeInfoDBus{typeToString(), _property, _label, _description, _access, std::move(attrs)};
 }
 
 std::pair<zigbee::expose::CheckResultCode, Json::Value> ZigbeeExposeText::validateAndPrepareMqttJson(const Json::Value& value) const {
