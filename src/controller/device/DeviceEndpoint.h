@@ -48,7 +48,6 @@ public:
     std::string GetDbusObjectPath() const { return _dbusObjectPath; }
 
     void EmitStateNotify(const StateVariantMap& state);
-    void EmitStateChanged(const StateVariantMap& state);
 
     void UpdateState(const Json::Value& receivedState, const Json::Value& oldState);
     bool HasProperty(const std::string& property) const;

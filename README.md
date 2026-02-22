@@ -12,9 +12,9 @@ DeviceManager는 Zigbee, Matter Device를 관리, 제어하는 프로그램입�
 
 ## 사용 라이브러리
 ### Shared libraries
-- gdbus (glib-2.0, gio-2.0, gobject-2.0)
+- [sdbus-c++](https://github.com/Kistler-Group/sdbus-c++) (DBus; libsystemd 연동)
 - [paho-mqtt-cpp](https://github.com/eclipse-paho/paho.mqtt.cpp)
-- ObjectBox (데이터베이스)
+- ObjectBox (Device/Endpoint 메타데이터 저장, jivi shared_core 모델)
 - jsoncpp
 
 ## build, 실행 방법
@@ -32,6 +32,9 @@ DeviceManager는 Zigbee, Matter Device를 관리, 제어하는 프로그램입�
 ```
 
 ## DBus Interface 가이드
+
+- 인터페이스는 JSON이 아닌 DBus 네이티브 타입(struct, `a{sv}` 등)을 사용합니다.
+- 상세 스키마는 shared_core의 `dbus/devicemanager/*.xml` 및 해당 README를 참고하세요.
 
 ### DBus Service
 - Service Name: `com.jivi.DeviceManager`
@@ -53,8 +56,6 @@ DeviceManager는 Zigbee, Matter Device를 관리, 제어하는 프로그램입�
     - 파라미터: `deviceId` (string), `devicePath` (string)
   - `DeviceRemoved`: Device 제거 시 발생
     - 파라미터: `deviceId` (string), `devicePath` (string)
-  - `DeviceRenamed`: Device 이름 변경 시 발생
-    - 파라미터: `deviceId` (string), `deviceName` (string)
 
 ### Controller Interface (Zigbee/Matter)
 - **Object Path**: 
@@ -78,7 +79,7 @@ DeviceManager는 Zigbee, Matter Device를 관리, 제어하는 프로그램입�
 - **Interface**: `com.jivi.DeviceManager.Device`
 - **Methods**:
   - `GetInfo`: Device 정보 조회
-    - 반환값: `infoJson` (string, JSON 형식)
+    - 반환값: `deviceInfo` struct `(ssssssssbbbas)` = protocolType, deviceId, name, type, description, model, vendor, powerSource, interviewCompleted, interviewing, supportsOta, endpointIds
   - `GetEndpointIdPathList`: Endpoint ID와 Path 목록 조회
     - 반환값: `a{ss}` (endpointId -> endpointPath 매핑)
   - `SetName`: Device 이름 변경 요청
@@ -91,15 +92,15 @@ DeviceManager는 Zigbee, Matter Device를 관리, 제어하는 프로그램입�
     - 파라미터: `deviceName` (string)
 
 ### Endpoint Interface
-- **Object Path**: `/com/jivi/DeviceManager/Device/{deviceId}/Endpoint/{endpointId}` (각 Endpoint마다 고유한 Object Path)
+- **Object Path**: `/com/jivi/DeviceManager/Device/{deviceId}/{endpointId}` (GetEndpointIdPathList로 얻은 path 사용. 예: `.../Device/0xa8.../_global`)
 - **Interface**: `com.jivi.DeviceManager.Endpoint`
 - **Methods**:
-  - `GetInfo`: Endpoint 정보 조회 (상태의 속성을 포함)
-    - 반환값: `infoJson` (string, JSON 형식)
+  - `GetInfo`: Endpoint 정보 조회
+    - 반환값: `endpointInfo` struct `(ssssa(ssssia{sv}))` = protocolType, deviceId, endpointId, name, exposes[] (type, property, label, description, access, attributes)
   - `GetState`: Endpoint 상태 조회
-    - 반환값: `stateJson` (string, JSON 형식)
+    - 반환값: `endpointState` struct `(ssa{sv}uy)` = deviceId, endpointId, state `a{sv}`(속성→값), lastSeen, linkQuality
   - `SetState`: Endpoint 제어(set) 요청
-    - 입력: `stateJson` (string, JSON 형식)
+    - 입력: `state` `a{sv}` (속성명→값 맵)
     - 반환값: `resultCode` (int32)
   - `SetName`: Endpoint 이름 변경 요청
     - 입력: `deviceName` (string)
@@ -107,10 +108,8 @@ DeviceManager는 Zigbee, Matter Device를 관리, 제어하는 프로그램입�
   - `GetName`: Endpoint 이름 조회
     - 반환값: `deviceName` (string), `resultCode` (int32)
 - **Signals**:
-  - `StateNotify`: 상태 값 변경이 없어도 주기적으로 발생
-    - 파라미터: `stateJson` (string, JSON 형식)
-  - `StateChanged`: 상태 값 변경이 있을 때만 발생
-    - 파라미터: `stateJson` (string, JSON 형식)
+  - `StateNotify`: 상태 알림 (변경 없어도 주기적 발생 가능)
+    - 파라미터: `state` `a{sv}` (속성→값 맵)
   - `NameChanged`: Endpoint 이름 변경 시 발생
     - 파라미터: `deviceName` (string)
 
@@ -154,7 +153,7 @@ DeviceManager는 Zigbee, Matter Device를 관리, 제어하는 프로그램입�
   ```
 
 ### Device Interface
-- **Get Device info**
+- **Get Device info** (반환: struct `(ssssssssbbbas)`)
   ```bash
   dbus-send --session --print-reply --dest=com.jivi.DeviceManager /com/jivi/DeviceManager/Device/0xa81710b91fc00000 com.jivi.DeviceManager.Device.GetInfo
   ```
@@ -175,20 +174,17 @@ DeviceManager는 Zigbee, Matter Device를 관리, 제어하는 프로그램입�
   ```
 
 ### Endpoint Interface
-- **Get Endpoint info**
+- **Get Endpoint info** (반환: struct `(ssssa(ssssia{sv}))`)
   ```bash
   dbus-send --session --print-reply --dest=com.jivi.DeviceManager /com/jivi/DeviceManager/Device/0xa81710b91fc00000/_global com.jivi.DeviceManager.Endpoint.GetInfo
   ```
 
-- **Get Endpoint state**
+- **Get Endpoint state** (반환: struct `(ssa{sv}uy)`)
   ```bash
   dbus-send --session --print-reply --dest=com.jivi.DeviceManager /com/jivi/DeviceManager/Device/0xa81710b91fc00000/_global com.jivi.DeviceManager.Endpoint.GetState
   ```
 
-- **Request Set Endpoint state**
-  ```bash
-  dbus-send --session --print-reply --dest=com.jivi.DeviceManager /com/jivi/DeviceManager/Device/0xa81710b91fc00000/_global com.jivi.DeviceManager.Endpoint.SetState string:'{"state":"ON"}'
-  ```
+- **Set Endpoint state** — 입력 타입이 `a{sv}`이므로 `dbus-send`로는 복합 인자 전달이 불편합니다. shared_core의 EndpointClient 등 클라이언트 사용을 권장합니다.
 
 - **Get Endpoint name**
   ```bash

@@ -79,10 +79,6 @@ void DeviceEndpoint::EmitStateNotify(const StateVariantMap& state) {
     emitStateNotify(state);
 }
 
-void DeviceEndpoint::EmitStateChanged(const StateVariantMap& state) {
-    emitStateChanged(state);
-}
-
 // --- State update from MQTT ---
 
 sdbus::Variant DeviceEndpoint::jsonValueToVariant(const Json::Value& val) {
@@ -106,8 +102,8 @@ StateVariantMap DeviceEndpoint::jsonToVariantMap(const Json::Value& jsonObj) {
 }
 
 void DeviceEndpoint::UpdateState(const Json::Value& receivedState, const Json::Value& oldState) {
+    (void)oldState;
     StateVariantMap endpointNotifyState;
-    StateVariantMap endpointChangedState;
 
     for (const auto& [key, expose] : _exposes) {
         if (!expose) continue;
@@ -117,19 +113,11 @@ void DeviceEndpoint::UpdateState(const Json::Value& receivedState, const Json::V
 
         if (receivedState.isMember(prop)) {
             endpointNotifyState[prop] = jsonValueToVariant(receivedState[prop]);
-
-            if (!oldState.isMember(prop) || oldState[prop] != receivedState[prop]) {
-                endpointChangedState[prop] = jsonValueToVariant(receivedState[prop]);
-            }
         }
     }
 
     if (!endpointNotifyState.empty()) {
         EmitStateNotify(endpointNotifyState);
-    }
-
-    if (!endpointChangedState.empty()) {
-        EmitStateChanged(endpointChangedState);
     }
 }
 
