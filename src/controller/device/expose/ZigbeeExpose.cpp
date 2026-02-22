@@ -5,7 +5,7 @@
 #include "controller/device/expose/ZigbeeExposeComposite.h"
 #include "controller/device/expose/ZigbeeExposeList.h"
 #include "controller/device/expose/ZigbeeExposeText.h"
-#include "shared_core/util/log.h"
+#include "shared_core/common/util/log.h"
 
 ZigbeeExpose::ZigbeeExpose(int access, const std::string& description, const std::string& label,
                             const std::string& property, zigbee::expose::Type type,
@@ -17,6 +17,24 @@ ZigbeeExpose::ZigbeeExpose(int access, const std::string& description, const std
 
 bool ZigbeeExpose::hasSetAccess() const {
     return (_access & zigbee::expose::ACCESS_SET) == zigbee::expose::ACCESS_SET;
+}
+
+std::string ZigbeeExpose::typeToString() const {
+    switch (_type) {
+        case zigbee::expose::Type::NUMERIC:   return "numeric";
+        case zigbee::expose::Type::BINARY:    return "binary";
+        case zigbee::expose::Type::ENUM:      return "enum";
+        case zigbee::expose::Type::COMPOSITE: return "composite";
+        case zigbee::expose::Type::LIST:      return "list";
+        case zigbee::expose::Type::TEXT:      return "text";
+        case zigbee::expose::Type::SWITCH:    return "switch";
+        case zigbee::expose::Type::LOCK:      return "lock";
+        case zigbee::expose::Type::LIGHT:     return "light";
+        case zigbee::expose::Type::COVER:     return "cover";
+        case zigbee::expose::Type::FAN:       return "fan";
+        case zigbee::expose::Type::CLIMATE:   return "climate";
+        default: return "unknown";
+    }
 }
 
 std::shared_ptr<ZigbeeExpose> ZigbeeExpose::fromJson(const Json::Value& json) {

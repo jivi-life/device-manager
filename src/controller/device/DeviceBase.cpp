@@ -1,5 +1,5 @@
 #include "controller/device/DeviceBase.h"
-#include "shared_core/util/log.h"
+#include "shared_core/common/util/log.h"
 #include "controller/database/DeviceDAO.h"
 #include "controller/ControllerBase.h"
 
@@ -17,13 +17,23 @@ DeviceBase::~DeviceBase() {
     unregisterAdaptor();
 }
 
-std::string DeviceBase::GetInfo() {
+DeviceInfoDBus DeviceBase::GetInfo() {
     LOG("[DBus] GetInfo called for device: %s", _deviceId.c_str());
-    Json::Value deviceInfoJson = GetDeviceInfoJson();
-    Json::StreamWriterBuilder writer;
-    writer["indentation"] = "";
-    writer["emitUTF8"] = true;
-    return Json::writeString(writer, deviceInfoJson);
+    auto info = GetDeviceInfoStruct();
+    return DeviceInfoDBus{
+        std::move(info.protocolType),
+        std::move(info.deviceId),
+        std::move(info.name),
+        std::move(info.type),
+        std::move(info.description),
+        std::move(info.model),
+        std::move(info.vendor),
+        std::move(info.powerSource),
+        info.interviewCompleted,
+        info.interviewing,
+        info.supportsOta,
+        std::move(info.endpointIds)
+    };
 }
 
 std::map<std::string, std::string> DeviceBase::GetEndpointIdPathList() {
@@ -47,7 +57,6 @@ dbus::ResultCode DeviceBase::SetDeviceName(const std::string& deviceName) {
     if (_deviceName != deviceName) {
         _deviceName = deviceName;
         DeviceDAO::GetInstance().InsertOrUpdateDeviceIdName(_deviceId, deviceName);
-        // DeviceManager의 _deviceIdNameMap도 동기화
         ControllerBase::UpdateDeviceName(_deviceId, deviceName);
         EmitNameChanged(deviceName);
         LOG("Device name updated: %s -> %s", _deviceId.c_str(), deviceName.c_str());

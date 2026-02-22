@@ -1,5 +1,5 @@
 #include "controller/device/DeviceEndpoint.h"
-#include "shared_core/util/log.h"
+#include "shared_core/common/util/log.h"
 #include "controller/device/expose/zigbee_expose_defs.h"
 #include "controller/database/DeviceDAO.h"
 #include <sstream>
@@ -33,24 +33,32 @@ DeviceEndpoint::~DeviceEndpoint() {
     unregisterAdaptor();
 }
 
-std::string DeviceEndpoint::GetInfo() {
-    Json::Value infoJson = GetInfoJson();
-    Json::StreamWriterBuilder writer;
-    writer["indentation"] = "";
-    writer["emitUTF8"] = true;
-    return Json::writeString(writer, infoJson);
+// --- D-Bus adaptor overrides ---
+
+EndpointInfoDBus DeviceEndpoint::GetInfo() {
+    std::string endpointName;
+    GetEndpointName(endpointName);
+
+    std::vector<ExposeInfoDBus> exposesVec;
+    for (const auto& [key, expose] : _exposes) {
+        if (expose) exposesVec.push_back(expose->toExposeInfo());
+    }
+
+    return EndpointInfoDBus{
+        std::string("Zigbee"),
+        _deviceId,
+        _endpointId,
+        std::move(endpointName),
+        std::move(exposesVec)
+    };
 }
 
-std::string DeviceEndpoint::GetState() {
-    Json::Value stateJson = GetStateJson();
-    Json::StreamWriterBuilder writer;
-    writer["indentation"] = "";
-    writer["emitUTF8"] = true;
-    return Json::writeString(writer, stateJson);
+EndpointStateDBus DeviceEndpoint::GetState() {
+    return BuildEndpointState();
 }
 
-int32_t DeviceEndpoint::SetState(const std::string& stateJson) {
-    return SetStateImpl(stateJson);
+int32_t DeviceEndpoint::SetState(const StateVariantMap& stateMap) {
+    return SetStateImpl(stateMap);
 }
 
 int32_t DeviceEndpoint::SetName(const std::string& deviceName) {
@@ -65,17 +73,41 @@ std::tuple<std::string, int32_t> DeviceEndpoint::GetName() {
     return {endpointName, static_cast<int32_t>(result)};
 }
 
-void DeviceEndpoint::EmitStateNotify(const std::string& stateJson) {
-    emitStateNotify(stateJson);
+// --- Signals ---
+
+void DeviceEndpoint::EmitStateNotify(const StateVariantMap& state) {
+    emitStateNotify(state);
 }
 
-void DeviceEndpoint::EmitStateChanged(const std::string& stateJson) {
-    emitStateChanged(stateJson);
+void DeviceEndpoint::EmitStateChanged(const StateVariantMap& state) {
+    emitStateChanged(state);
+}
+
+// --- State update from MQTT ---
+
+sdbus::Variant DeviceEndpoint::jsonValueToVariant(const Json::Value& val) {
+    if (val.isBool())       return sdbus::Variant(val.asBool());
+    if (val.isInt())        return sdbus::Variant(static_cast<int32_t>(val.asInt()));
+    if (val.isDouble())     return sdbus::Variant(val.asDouble());
+    if (val.isString())     return sdbus::Variant(val.asString());
+    // Fallback: convert to string representation
+    Json::StreamWriterBuilder w;
+    w["indentation"] = "";
+    return sdbus::Variant(Json::writeString(w, val));
+}
+
+StateVariantMap DeviceEndpoint::jsonToVariantMap(const Json::Value& jsonObj) {
+    StateVariantMap result;
+    if (!jsonObj.isObject()) return result;
+    for (const auto& key : jsonObj.getMemberNames()) {
+        result[key] = jsonValueToVariant(jsonObj[key]);
+    }
+    return result;
 }
 
 void DeviceEndpoint::UpdateState(const Json::Value& receivedState, const Json::Value& oldState) {
-    Json::Value endpointNotifyState(Json::objectValue);
-    Json::Value endpointChangedState(Json::objectValue);
+    StateVariantMap endpointNotifyState;
+    StateVariantMap endpointChangedState;
 
     for (const auto& [key, expose] : _exposes) {
         if (!expose) continue;
@@ -84,29 +116,20 @@ void DeviceEndpoint::UpdateState(const Json::Value& receivedState, const Json::V
         if (prop.empty()) continue;
 
         if (receivedState.isMember(prop)) {
-            endpointNotifyState[prop] = receivedState[prop];
+            endpointNotifyState[prop] = jsonValueToVariant(receivedState[prop]);
 
-            // 변경된 것만 changed에 추가
             if (!oldState.isMember(prop) || oldState[prop] != receivedState[prop]) {
-                endpointChangedState[prop] = receivedState[prop];
+                endpointChangedState[prop] = jsonValueToVariant(receivedState[prop]);
             }
         }
     }
 
-    Json::StreamWriterBuilder writer;
-    writer["indentation"] = "";
-    writer["emitUTF8"] = true;
-
-    // Notify는 항상 발생 (모든 property)
     if (!endpointNotifyState.empty()) {
-        std::string notifyJsonStr = Json::writeString(writer, endpointNotifyState);
-        EmitStateNotify(notifyJsonStr);
+        EmitStateNotify(endpointNotifyState);
     }
 
-    // Changed는 변경된 property만
     if (!endpointChangedState.empty()) {
-        std::string changedJsonStr = Json::writeString(writer, endpointChangedState);
-        EmitStateChanged(changedJsonStr);
+        EmitStateChanged(endpointChangedState);
     }
 }
 
@@ -120,32 +143,10 @@ bool DeviceEndpoint::HasProperty(const std::string& property) const {
     return false;
 }
 
-Json::Value DeviceEndpoint::GetInfoJson() const {
-    Json::Value json;
-    json["protocolType"] = "Zigbee";
-    json["deviceId"] = _deviceId;
-    json["endpointId"] = _endpointId;
+// --- Build state struct ---
 
-    // name 필드: '_'로 시작하는 endpoint는 device의 name을 반환
-    std::string endpointName;
-    GetEndpointName(endpointName);
-    json["name"] = endpointName;
-
-    Json::Value exposesArray(Json::arrayValue);
-    for (const auto& [key, expose] : _exposes) {
-        if (expose) exposesArray.append(expose->toJson());
-    }
-    json["exposes"] = exposesArray;
-
-    return json;
-}
-
-Json::Value DeviceEndpoint::GetStateJson() const {
-    Json::Value json;
-    json["deviceId"] = _deviceId;
-    json["endpointId"] = _endpointId;
-
-    Json::Value state(Json::objectValue);
+EndpointStateDBus DeviceEndpoint::BuildEndpointState() const {
+    StateVariantMap stateMap;
     Json::Value fullState = _getState ? _getState() : Json::Value();
 
     if (fullState.isMember("state") && fullState["state"].isObject()) {
@@ -156,48 +157,34 @@ Json::Value DeviceEndpoint::GetStateJson() const {
             std::string prop = expose->getProperty();
             if (prop.empty()) prop = key;
             if (!prop.empty() && deviceState.isMember(prop)) {
-                state[prop] = deviceState[prop];
+                stateMap[prop] = jsonValueToVariant(deviceState[prop]);
             }
         }
     }
 
-    json["state"] = state;
+    uint32_t lastSeen = 0;
+    uint8_t linkQuality = 0;
+    if (fullState.isMember("lastSeen"))    lastSeen = fullState["lastSeen"].asUInt();
+    if (fullState.isMember("linkQuality")) linkQuality = static_cast<uint8_t>(fullState["linkQuality"].asUInt());
 
-    if (fullState.isMember("lastSeen")) {
-        json["lastSeen"] = fullState["lastSeen"];
-    }
-    if (fullState.isMember("linkQuality")) {
-        json["linkQuality"] = fullState["linkQuality"];
-    }
-
-    return json;
+    return EndpointStateDBus{_deviceId, _endpointId, std::move(stateMap), lastSeen, linkQuality};
 }
 
-int32_t DeviceEndpoint::SetStateImpl(const std::string& requestJson) {
+// --- SetState implementation ---
+
+int32_t DeviceEndpoint::SetStateImpl(const StateVariantMap& requestMap) {
     dbus::ResultCode result = dbus::ResultCode::SUCCESS;
     try {
-        Json::Value request;
-        Json::CharReaderBuilder builder;
-        std::string errors;
-        std::istringstream stream(requestJson);
-        if (!Json::parseFromStream(builder, stream, &request, &errors)) {
-            WARN("JSON Parse Error: %s", errors.c_str());
-            return static_cast<int32_t>(dbus::ResultCode::INVALID_REQUEST);
-        }
-
         if (_exposes.empty()) {
             return static_cast<int32_t>(dbus::ResultCode::INVALID_KEY);
         }
 
-        int requestCount = request.size();
+        int requestCount = static_cast<int>(requestMap.size());
         int successCount = 0;
         Json::Value mqttPayload;
         zigbee::expose::CheckResultCode lastErrorCode = zigbee::expose::CheckResultCode::NONE;
 
-        std::vector<std::string> keys = request.getMemberNames();
-        for (const auto& key : keys) {
-            const Json::Value& value = request[key];
-
+        for (const auto& [key, variant] : requestMap) {
             std::shared_ptr<ZigbeeExpose> expose = nullptr;
             auto itExpose = _exposes.find(key);
             if (itExpose != _exposes.end()) {
@@ -211,7 +198,21 @@ int32_t DeviceEndpoint::SetStateImpl(const std::string& requestJson) {
                 lastErrorCode = lastErrorCode | zigbee::expose::CheckResultCode::NO_ACCESS_SET;
                 continue;
             }
-            auto [checkResult, mqttJson] = expose->validateAndPrepareMqttJson(value);
+
+            // Convert sdbus::Variant to Json::Value for existing validation
+            Json::Value jsonValue;
+            try {
+                jsonValue = Json::Value(variant.get<std::string>());
+            } catch (...) {
+                try { jsonValue = Json::Value(variant.get<int32_t>()); } catch (...) {
+                try { jsonValue = Json::Value(variant.get<double>());  } catch (...) {
+                try { jsonValue = Json::Value(variant.get<bool>());    } catch (...) {
+                    lastErrorCode = lastErrorCode | zigbee::expose::CheckResultCode::INVALID_VALUE;
+                    continue;
+                }}}
+            }
+
+            auto [checkResult, mqttJson] = expose->validateAndPrepareMqttJson(jsonValue);
             if (checkResult == zigbee::expose::CheckResultCode::OK) {
                 for (const auto& memberName : mqttJson.getMemberNames()) {
                     mqttPayload[memberName] = mqttJson[memberName];
@@ -246,7 +247,6 @@ int32_t DeviceEndpoint::SetStateImpl(const std::string& requestJson) {
 }
 
 dbus::ResultCode DeviceEndpoint::SetEndpointName(const std::string& endpointName) {
-    // '_'로 시작하는 endpointId는 name을 가질 수 없음
     if (!_endpointId.empty() && _endpointId[0] == '_') {
         return dbus::ResultCode::INVALID_REQUEST;
     }
@@ -261,13 +261,11 @@ dbus::ResultCode DeviceEndpoint::SetEndpointName(const std::string& endpointName
 }
 
 dbus::ResultCode DeviceEndpoint::GetEndpointName(std::string& endpointName) const {
-    // '_'로 시작하는 endpointId는 device의 name과 동일한 값을 반환
     if (!_endpointId.empty() && _endpointId[0] == '_') {
         auto deviceData = DeviceDAO::GetInstance().GetDeviceByDeviceId(_deviceId);
         if (deviceData.has_value() && !deviceData->deviceName.empty()) {
             endpointName = deviceData->deviceName;
         } else {
-            // device name이 없으면 deviceId를 반환
             endpointName = _deviceId;
         }
         return dbus::ResultCode::SUCCESS;

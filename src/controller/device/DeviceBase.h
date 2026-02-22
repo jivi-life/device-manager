@@ -9,17 +9,31 @@
 #include <memory>
 #include <sdbus-c++/sdbus-c++.h>
 #include "shared_core/dbus/devicemanager/server/DeviceManager.Device-glue.h"
-#include "shared_core/util/dbus_defs.h"
-#include <json/json.h>
+#include "shared_core/common/dbus_defs.h"
+#include "shared_core/common/client/devicemanager/dm_types.h"
 
 #define DEVICE_DBUS_PATH_PREFIX "/com/jivi/DeviceManager/Device/"
+
+using DeviceInfoDBus = sdbus::Struct<
+    std::string,               // protocolType
+    std::string,               // deviceId
+    std::string,               // name
+    std::string,               // type
+    std::string,               // description
+    std::string,               // model
+    std::string,               // vendor
+    std::string,               // powerSource
+    bool,                      // interviewCompleted
+    bool,                      // interviewing
+    bool,                      // supportsOta
+    std::vector<std::string>   // endpointIds
+>;
 
 class DeviceBase : public sdbus::AdaptorInterfaces<com::jivi::DeviceManager::Device_adaptor> {
 public:
     DeviceBase(sdbus::IConnection& connection, const std::string& deviceId);
     virtual ~DeviceBase();
 
-    // getter
     std::string GetDeviceId() const {
         return _deviceId;
     }
@@ -29,21 +43,19 @@ public:
     std::string GetDbusObjectPath() const {
         return _dbusObjectPath;
     }
-    virtual Json::Value GetDeviceInfoJson() const = 0;
 
-    // endpointId -> endpointPath 목록 (Device DBus method GetEndpointIdPathList에서 사용)
+    virtual dm_client::DeviceInfo GetDeviceInfoStruct() const = 0;
+
     virtual std::map<std::string, std::string> GetEndpointIdPathMap() const {
         return {};
     }
 
-    // Device name 관련
     dbus::ResultCode SetDeviceName(const std::string& deviceName);
     dbus::ResultCode GetDeviceName(std::string& deviceName) const;
     void EmitNameChanged(const std::string& deviceName);
 
 protected:
-    // DBus adaptor 가상 함수 구현
-    std::string GetInfo() override;
+    DeviceInfoDBus GetInfo() override;
     std::map<std::string, std::string> GetEndpointIdPathList() override;
     int32_t SetName(const std::string& deviceName) override;
     std::tuple<std::string, int32_t> GetName() override;

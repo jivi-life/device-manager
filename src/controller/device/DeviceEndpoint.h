@@ -9,9 +9,28 @@
 #include <json/json.h>
 
 #include "shared_core/dbus/devicemanager/server/DeviceManager.Endpoint-glue.h"
-#include "shared_core/util/dbus_defs.h"
+#include "shared_core/common/dbus_defs.h"
+#include "shared_core/common/client/devicemanager/dm_types.h"
 #include "controller/device/expose/ZigbeeExpose.h"
 #include "mqtt/MqttAdapter.h"
+
+using EndpointInfoDBus = sdbus::Struct<
+    std::string,                    // protocolType
+    std::string,                    // deviceId
+    std::string,                    // endpointId
+    std::string,                    // name
+    std::vector<ExposeInfoDBus>     // exposes
+>;
+
+using EndpointStateDBus = sdbus::Struct<
+    std::string,                                    // deviceId
+    std::string,                                    // endpointId
+    std::map<std::string, sdbus::Variant>,          // state
+    uint32_t,                                       // lastSeen
+    uint8_t                                         // linkQuality
+>;
+
+using StateVariantMap = std::map<std::string, sdbus::Variant>;
 
 class DeviceEndpoint : public sdbus::AdaptorInterfaces<com::jivi::DeviceManager::Endpoint_adaptor> {
 public:
@@ -28,36 +47,33 @@ public:
     std::string GetEndpointId() const { return _endpointId; }
     std::string GetDbusObjectPath() const { return _dbusObjectPath; }
 
-    void EmitStateNotify(const std::string& stateJson);
-    void EmitStateChanged(const std::string& stateJson);
+    void EmitStateNotify(const StateVariantMap& state);
+    void EmitStateChanged(const StateVariantMap& state);
 
-    // State 업데이트를 위한 메서드
     void UpdateState(const Json::Value& receivedState, const Json::Value& oldState);
     bool HasProperty(const std::string& property) const;
 
-    // DBus 메서드에서 사용할 JSON 생성
-    Json::Value GetInfoJson() const;
-
-    // Endpoint name 관련
     dbus::ResultCode SetEndpointName(const std::string& endpointName);
     dbus::ResultCode GetEndpointName(std::string& endpointName) const;
     void EmitNameChanged(const std::string& endpointName);
 
 private:
-    // DBus adaptor 가상 함수 구현
-    std::string GetInfo() override;
-    std::string GetState() override;
-    int32_t SetState(const std::string& stateJson) override;
+    EndpointInfoDBus GetInfo() override;
+    EndpointStateDBus GetState() override;
+    int32_t SetState(const StateVariantMap& stateMap) override;
     int32_t SetName(const std::string& deviceName) override;
     std::tuple<std::string, int32_t> GetName() override;
 
-    Json::Value GetStateJson() const;
-    int32_t SetStateImpl(const std::string& requestJson);
+    EndpointStateDBus BuildEndpointState() const;
+    int32_t SetStateImpl(const StateVariantMap& requestMap);
+
+    static sdbus::Variant jsonValueToVariant(const Json::Value& val);
+    static StateVariantMap jsonToVariantMap(const Json::Value& jsonObj);
 
     std::string _dbusObjectPath;
     std::string _endpointId;
     std::string _deviceId;
-    std::string _endpointName;  // 사용자가 설정한 엔드포인트 이름
+    std::string _endpointName;
 
     std::map<std::string, std::shared_ptr<ZigbeeExpose>> _exposes;
     GetStateCallback _getState;

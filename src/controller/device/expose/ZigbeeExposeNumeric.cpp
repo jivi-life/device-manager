@@ -1,5 +1,5 @@
 #include "controller/device/expose/ZigbeeExposeNumeric.h"
-#include "shared_core/util/log.h"
+#include "shared_core/common/util/log.h"
 #include <algorithm>
 #include <cctype>
 
@@ -49,45 +49,16 @@ std::shared_ptr<ZigbeeExposeNumeric> ZigbeeExposeNumeric::fromJson(const Json::V
     }
 }
 
-Json::Value ZigbeeExposeNumeric::toJson() const {
-    Json::Value json;
-    json["access"] = _access;
-    json["description"] = _description;
-    json["label"] = _label;
-    json["property"] = _property;
-    json["type"] = "numeric";
+ExposeInfoDBus ZigbeeExposeNumeric::toExposeInfo() const {
+    std::map<std::string, sdbus::Variant> attrs;
+    if (_valueMin.has_value())  attrs["value_min"]  = sdbus::Variant(static_cast<int32_t>(_valueMin.value()));
+    if (_valueMax.has_value())  attrs["value_max"]  = sdbus::Variant(static_cast<int32_t>(_valueMax.value()));
+    if (_valueStep.has_value()) attrs["value_step"] = sdbus::Variant(static_cast<int32_t>(_valueStep.value()));
+    if (_unit.has_value())      attrs["unit"]       = sdbus::Variant(_unit.value());
+    if (_category.has_value())  attrs["category"]   = sdbus::Variant(_category.value());
+    if (_endpoint.has_value())  attrs["endpoint"]   = sdbus::Variant(_endpoint.value());
 
-    if (_category.has_value()) {
-        json["category"] = _category.value();
-    }
-    if (_endpoint.has_value()) {
-        json["endpoint"] = _endpoint.value();
-    }
-    if (_valueMin.has_value()) {
-        json["value_min"] = _valueMin.value();
-    }
-    if (_valueMax.has_value()) {
-        json["value_max"] = _valueMax.value();
-    }
-    if (_valueStep.has_value()) {
-        json["value_step"] = _valueStep.value();
-    }
-    if (_unit.has_value()) {
-        json["unit"] = _unit.value();
-    }
-    if (!_presets.empty()) {
-        Json::Value presetsArray(Json::arrayValue);
-        for (const auto& preset : _presets) {
-            Json::Value presetJson;
-            presetJson["description"] = preset.description;
-            presetJson["name"] = preset.name;
-            presetJson["value"] = preset.value;
-            presetsArray.append(presetJson);
-        }
-        json["presets"] = presetsArray;
-    }
-
-    return json;
+    return ExposeInfoDBus{typeToString(), _property, _label, _description, _access, std::move(attrs)};
 }
 
 std::pair<zigbee::expose::CheckResultCode, Json::Value> ZigbeeExposeNumeric::validateAndPrepareMqttJson(const Json::Value& value) const {
