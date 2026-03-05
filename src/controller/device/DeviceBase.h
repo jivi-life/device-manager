@@ -26,7 +26,8 @@ using DeviceInfoDBus = sdbus::Struct<
     bool,                      // interviewCompleted
     bool,                      // interviewing
     bool,                      // supportsOta
-    std::vector<std::string>   // endpointIds
+    std::vector<std::string>,  // endpointIds
+    uint64_t                   // locationId (0 = 미설정)
 >;
 
 class DeviceBase : public sdbus::AdaptorInterfaces<com::jivi::DeviceManager::Device_adaptor> {
@@ -54,15 +55,21 @@ public:
     dbus::ResultCode GetDeviceName(std::string& deviceName) const;
     void EmitNameChanged(const std::string& deviceName);
 
+    uint64_t GetLocationId() const { return _locationId; }
+    void ResetLocation();
+
 protected:
     DeviceInfoDBus GetInfo() override;
     std::map<std::string, std::string> GetEndpointIdPathList() override;
     int32_t SetName(const std::string& deviceName) override;
     std::tuple<std::string, int32_t> GetName() override;
+    std::tuple<uint64_t, int32_t> GetLocation() override;
+    int32_t SetLocation(const uint64_t& locationId) override;
 
 protected:
     std::string _deviceId;       // 고정값. 디바이스 고유 식별자.
     std::string _protocolType;   // 고정값. "Zigbee", "Matter" 둘 중 하나.
     std::string _deviceName;     // 사용자가 설정한 디바이스 이름
+    uint64_t _locationId = 0;    // 0 = 미설정, Location 테이블 id 참조
     std::string _dbusObjectPath;
 };

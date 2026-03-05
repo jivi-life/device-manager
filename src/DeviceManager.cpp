@@ -83,6 +83,47 @@ int32_t DeviceManager::RequestSetDeviceName(const std::string& deviceId, const s
     return static_cast<int32_t>(SetDeviceName(deviceId, deviceName));
 }
 
+std::vector<sdbus::Struct<uint64_t, std::string>> DeviceManager::GetLocationList() {
+    auto list = DeviceDAO::GetInstance().GetLocationList();
+    std::vector<sdbus::Struct<uint64_t, std::string>> result;
+    result.reserve(list.size());
+    for (const auto& loc : list) {
+        result.push_back(sdbus::Struct<uint64_t, std::string>{loc.id, loc.value});
+    }
+    return result;
+}
+
+std::tuple<uint64_t, int32_t> DeviceManager::CreateLocation(const std::string& value) {
+    try {
+        auto [locationId, created] = DeviceDAO::GetInstance().CreateLocation(value);
+        int32_t resultCode = created ? static_cast<int32_t>(dbus::ResultCode::SUCCESS)
+                                     : static_cast<int32_t>(dbus::ResultCode::ALREADY_EXISTS);
+        return {locationId, resultCode};
+    } catch (const std::exception& e) {
+        ERROR("CreateLocation failed: %s", e.what());
+        return {0, static_cast<int32_t>(dbus::ResultCode::FAILED)};
+    }
+}
+
+int32_t DeviceManager::UpdateLocation(const uint64_t& locationId, const std::string& value) {
+    return static_cast<int32_t>(DeviceDAO::GetInstance().UpdateLocation(locationId, value));
+}
+
+int32_t DeviceManager::DeleteLocation(const uint64_t& locationId) {
+    bool success = DeviceDAO::GetInstance().DeleteLocation(locationId);
+    if (!success) {
+        return static_cast<int32_t>(dbus::ResultCode::NOT_FOUND);
+    }
+    for (const auto& [deviceId, deviceName] : _deviceIdNameMap) {
+        (void)deviceName;
+        DeviceBase* device = GetDevice(deviceId);
+        if (device != nullptr && device->GetLocationId() == locationId) {
+            device->ResetLocation();
+        }
+    }
+    return static_cast<int32_t>(dbus::ResultCode::SUCCESS);
+}
+
 dbus::ResultCode DeviceManager::RemoveDevice(const std::string& deviceIdOrName, const bool& forceRemove, const bool& block) {
     dbus::ResultCode result = dbus::ResultCode::SUCCESS;
     DeviceBase* targetDevice = GetDevice(deviceIdOrName);
@@ -122,7 +163,7 @@ DeviceBase* DeviceManager::GetDevice(const std::string& deviceIdOrName) {
         if (device != nullptr) {
             return device;
         }
-        
+
         // TODO: Matter 컨트롤러 구현 시 GetDevice 메서드 추가 후 활성화
         // device = _matterController->GetDevice(deviceId);
         // if (device != nullptr) {

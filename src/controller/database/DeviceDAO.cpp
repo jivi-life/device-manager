@@ -3,6 +3,7 @@
 
 DeviceDAO::DeviceDAO() : _store(nullptr) {
     Initialize("build/devicemanager-obx");
+    _locationBox.emplace(GetStore());
     _deviceBox.emplace(GetStore());
     _endpointBox.emplace(GetStore());
 }
@@ -97,6 +98,7 @@ void DeviceDAO::InsertOrUpdateDeviceIdName(const std::string& deviceId, const st
             device.id = 0; // ObjectBox가 자동으로 할당
             device.deviceId = deviceId;
             device.deviceName = deviceName;
+            device.locationId = 0;
             _deviceBox->put(device);
             LOG("Inserted device: %s -> %s", deviceId.c_str(), deviceName.c_str());
         }
@@ -177,6 +179,133 @@ std::optional<DeviceIdName> DeviceDAO::GetDeviceByDeviceId(const std::string& de
         return std::nullopt;
     } catch (const obx::Exception& e) {
         ERROR("Failed to get device %s: %s", deviceId.c_str(), e.what());
+        throw;
+    }
+}
+
+void DeviceDAO::SetDeviceLocationId(const std::string& deviceId, uint64_t locationId) {
+    if (!_deviceBox.has_value()) {
+        throw std::runtime_error("DeviceDAO box is not initialized");
+    }
+    try {
+        auto existingDevice = GetDeviceByDeviceId(deviceId);
+        if (!existingDevice.has_value()) {
+            LOG("SetDeviceLocationId: device not found: %s", deviceId.c_str());
+            return;
+        }
+        DeviceIdName device = existingDevice.value();
+        device.locationId = locationId;
+        _deviceBox->put(device);
+        LOG("Set device location: %s -> locationId %llu", deviceId.c_str(), static_cast<unsigned long long>(locationId));
+    } catch (const obx::Exception& e) {
+        ERROR("Failed to set device location %s: %s", deviceId.c_str(), e.what());
+        throw;
+    }
+}
+
+std::vector<dm_client::LocationInfo> DeviceDAO::GetLocationList() {
+    if (!_locationBox.has_value()) {
+        throw std::runtime_error("DeviceDAO locationBox is not initialized");
+    }
+    std::vector<dm_client::LocationInfo> result;
+    try {
+        auto all = _locationBox->getAll();
+        result.reserve(all.size());
+        for (const auto& loc : all) {
+            result.push_back({loc->id, loc->value});
+        }
+    } catch (const obx::Exception& e) {
+        ERROR("Failed to get location list: %s", e.what());
+        throw;
+    }
+    return result;
+}
+
+std::pair<uint64_t, bool> DeviceDAO::CreateLocation(const std::string& value) {
+    if (!_locationBox.has_value()) {
+        throw std::runtime_error("DeviceDAO locationBox is not initialized");
+    }
+    try {
+        auto dupQuery = _locationBox->query(Location_::value.equals(value)).build();
+        auto dupResults = dupQuery.find();
+        if (!dupResults.empty()) {
+            WARN("Location already exists: id=%llu value=%s",
+                 static_cast<unsigned long long>(dupResults[0].id), value.c_str());
+            return {static_cast<uint64_t>(dupResults[0].id), false};
+        }
+        Location loc;
+        loc.id = 0;
+        loc.value = value;
+        obx_id id = _locationBox->put(loc);
+        LOG("Created location: id=%llu value=%s", static_cast<unsigned long long>(id), value.c_str());
+        return {static_cast<uint64_t>(id), true};
+    } catch (const obx::Exception& e) {
+        ERROR("Failed to create location: %s", e.what());
+        throw;
+    }
+}
+
+dm_client::ResultCode DeviceDAO::UpdateLocation(uint64_t locationId, const std::string& value) {
+    if (!_locationBox.has_value()) {
+        throw std::runtime_error("DeviceDAO locationBox is not initialized");
+    }
+    try {
+        auto loc = _locationBox->get(locationId);
+        if (!loc) {
+            return dm_client::ResultCode::NOT_FOUND;
+        }
+        auto dupQuery = _locationBox->query(Location_::value.equals(value)).build();
+        auto dupResults = dupQuery.find();
+        for (const auto& dup : dupResults) {
+            if (static_cast<uint64_t>(dup.id) != locationId) {
+                WARN("Location with same value already exists: id=%llu value=%s",
+                     static_cast<unsigned long long>(dup.id), value.c_str());
+                return dm_client::ResultCode::ALREADY_EXISTS;
+            }
+        }
+        loc->value = value;
+        _locationBox->put(*loc);
+        LOG("Updated location: id=%llu value=%s", static_cast<unsigned long long>(locationId), value.c_str());
+        return dm_client::ResultCode::SUCCESS;
+    } catch (const obx::Exception& e) {
+        ERROR("Failed to update location %llu: %s", static_cast<unsigned long long>(locationId), e.what());
+        throw;
+    }
+}
+
+bool DeviceDAO::DeleteLocation(uint64_t locationId) {
+    if (!_locationBox.has_value()) {
+        throw std::runtime_error("DeviceDAO locationBox is not initialized");
+    }
+    try {
+        auto query = _locationBox->query(Location_::id.equals(locationId)).build();
+        uint64_t removedCount = query.remove();
+        if (removedCount > 0) {
+            LOG("Deleted location: id=%llu", static_cast<unsigned long long>(locationId));
+            return true;
+        }
+        return false;
+    } catch (const obx::Exception& e) {
+        ERROR("Failed to delete location %llu: %s", static_cast<unsigned long long>(locationId), e.what());
+        throw;
+    }
+}
+
+std::optional<std::string> DeviceDAO::GetLocationById(uint64_t locationId) {
+    if (!_locationBox.has_value()) {
+        throw std::runtime_error("DeviceDAO locationBox is not initialized");
+    }
+    if (locationId == 0) {
+        return std::nullopt;
+    }
+    try {
+        auto loc = _locationBox->get(locationId);
+        if (loc) {
+            return loc->value;
+        }
+        return std::nullopt;
+    } catch (const obx::Exception& e) {
+        ERROR("Failed to get location %llu: %s", static_cast<unsigned long long>(locationId), e.what());
         throw;
     }
 }

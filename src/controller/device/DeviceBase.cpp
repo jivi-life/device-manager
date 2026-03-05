@@ -32,7 +32,8 @@ DeviceInfoDBus DeviceBase::GetInfo() {
         info.interviewCompleted,
         info.interviewing,
         info.supportsOta,
-        std::move(info.endpointIds)
+        std::move(info.endpointIds),
+        info.locationId
     };
 }
 
@@ -71,4 +72,30 @@ dbus::ResultCode DeviceBase::GetDeviceName(std::string& deviceName) const {
 
 void DeviceBase::EmitNameChanged(const std::string& deviceName) {
     emitNameChanged(deviceName);
+}
+
+std::tuple<uint64_t, int32_t> DeviceBase::GetLocation() {
+    LOG("[DBus] GetLocation called for device: %s", _deviceId.c_str());
+    return {_locationId, static_cast<int32_t>(dbus::ResultCode::SUCCESS)};
+}
+
+void DeviceBase::ResetLocation() {
+    SetLocation(0);
+}
+
+int32_t DeviceBase::SetLocation(const uint64_t& locationId) {
+    LOG("[DBus] SetLocation called for device: %s, locationId: %llu", _deviceId.c_str(), static_cast<unsigned long long>(locationId));
+    if (locationId != 0) {
+        auto value = DeviceDAO::GetInstance().GetLocationById(locationId);
+        if (!value.has_value()) {
+            return static_cast<int32_t>(dbus::ResultCode::NOT_FOUND);
+        }
+    }
+    if (_locationId != locationId) {
+        _locationId = locationId;
+        DeviceDAO::GetInstance().SetDeviceLocationId(_deviceId, locationId);
+        emitLocationChanged(locationId);
+        LOG("Device location updated: %s -> locationId %llu", _deviceId.c_str(), static_cast<unsigned long long>(locationId));
+    }
+    return static_cast<int32_t>(dbus::ResultCode::SUCCESS);
 }

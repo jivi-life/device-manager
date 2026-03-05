@@ -17,13 +17,19 @@ ZigbeeDevice::ZigbeeDevice(const Json::Value& z2mDeviceJsonData, sdbus::IConnect
     , _connection(&connection) {
     _protocolType = "Zigbee";
     
-    // 저장된 device name을 DB에서 읽어와서 restore
+    // 저장된 device name, location을 DB에서 읽어와서 restore
     auto deviceData = DeviceDAO::GetInstance().GetDeviceByDeviceId(_deviceId);
-    if (deviceData.has_value() && !deviceData->deviceName.empty()) {
-        _deviceName = deviceData->deviceName;
-        LOG("Restored device name: %s -> %s", _deviceId.c_str(), _deviceName.c_str());
+    if (deviceData.has_value()) {
+        if (!deviceData->deviceName.empty()) {
+            _deviceName = deviceData->deviceName;
+            LOG("Restored device name: %s -> %s", _deviceId.c_str(), _deviceName.c_str());
+        }
+        if (deviceData->locationId != 0) {
+            _locationId = deviceData->locationId;
+            LOG("Restored device location: %s -> locationId %llu", _deviceId.c_str(), static_cast<unsigned long long>(_locationId));
+        }
     }
-    
+
     updateProperties(z2mDeviceJsonData);
 }
 
@@ -138,6 +144,8 @@ dm_client::DeviceInfo ZigbeeDevice::GetDeviceInfoStruct() const {
     for (const auto& [endpointId, _] : _endpointObjects) {
         info.endpointIds.push_back(endpointId);
     }
+
+    info.locationId = _locationId;
 
     return info;
 }
