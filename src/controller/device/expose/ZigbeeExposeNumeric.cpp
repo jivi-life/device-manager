@@ -49,7 +49,7 @@ std::shared_ptr<ZigbeeExposeNumeric> ZigbeeExposeNumeric::fromJson(const Json::V
     }
 }
 
-ExposeInfoDBus ZigbeeExposeNumeric::toExposeInfo() const {
+dm_client::ExposeInfoDBus ZigbeeExposeNumeric::toExposeInfo() const {
     std::map<std::string, sdbus::Variant> attrs;
     if (_valueMin.has_value())  attrs["value_min"]  = sdbus::Variant(static_cast<int32_t>(_valueMin.value()));
     if (_valueMax.has_value())  attrs["value_max"]  = sdbus::Variant(static_cast<int32_t>(_valueMax.value()));
@@ -58,7 +58,7 @@ ExposeInfoDBus ZigbeeExposeNumeric::toExposeInfo() const {
     if (_category.has_value())  attrs["category"]   = sdbus::Variant(_category.value());
     if (_endpoint.has_value())  attrs["endpoint"]   = sdbus::Variant(_endpoint.value());
 
-    return ExposeInfoDBus{typeToString(), _property, _label, _description, _access, std::move(attrs)};
+    return dm_client::ExposeInfoDBus{typeToString(), _property, _label, _description, _access, std::move(attrs)};
 }
 
 std::pair<zigbee::expose::CheckResultCode, Json::Value> ZigbeeExposeNumeric::validateAndPrepareMqttJson(const Json::Value& value) const {

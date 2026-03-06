@@ -83,14 +83,8 @@ int32_t DeviceManager::RequestSetDeviceName(const std::string& deviceId, const s
     return static_cast<int32_t>(SetDeviceName(deviceId, deviceName));
 }
 
-std::vector<sdbus::Struct<uint64_t, std::string>> DeviceManager::GetLocationList() {
-    auto list = DeviceDAO::GetInstance().GetLocationList();
-    std::vector<sdbus::Struct<uint64_t, std::string>> result;
-    result.reserve(list.size());
-    for (const auto& loc : list) {
-        result.push_back(sdbus::Struct<uint64_t, std::string>{loc.id, loc.value});
-    }
-    return result;
+std::vector<dm_client::LocationInfo> DeviceManager::GetLocationList() {
+    return DeviceDAO::GetInstance().GetLocationList();
 }
 
 std::tuple<uint64_t, int32_t> DeviceManager::CreateLocation(const std::string& value) {

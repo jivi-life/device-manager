@@ -17,25 +17,9 @@ DeviceBase::~DeviceBase() {
     unregisterAdaptor();
 }
 
-DeviceInfoDBus DeviceBase::GetInfo() {
+dm_client::DeviceInfo DeviceBase::GetInfo() {
     LOG("[DBus] GetInfo called for device: %s", _deviceId.c_str());
-    auto info = GetDeviceInfoStruct();
-    return DeviceInfoDBus{
-        std::move(info.protocolType),
-        std::move(info.deviceId),
-        std::move(info.name),
-        std::move(info.type),
-        std::move(info.description),
-        std::move(info.model),
-        std::move(info.vendor),
-        std::move(info.powerSource),
-        info.interviewCompleted,
-        info.interviewing,
-        info.supportsOta,
-        info.online,
-        std::move(info.endpointIds),
-        info.locationId
-    };
+    return GetDeviceInfoStruct();
 }
 
 std::map<std::string, std::string> DeviceBase::GetEndpointIdPathList() {

@@ -8,7 +8,7 @@
 #include <queue>
 #include <memory>
 #include <sdbus-c++/sdbus-c++.h>
-#include "shared_core/dbus/devicemanager/server/DeviceManager.Controller-glue.h"
+#include "dbus/ControllerAdaptor.h"
 #include "shared_core/common/result_code.h"
 #include "controller/device/DeviceBase.h"
 #include "shared_core/common/util/log.h"

@@ -7,7 +7,7 @@
 #include <tuple>
 #include <cstdint>
 #include <sdbus-c++/sdbus-c++.h>
-#include "shared_core/dbus/devicemanager/server/DeviceManager-glue.h"
+#include "dbus/DeviceManagerAdaptor.h"
 #include "shared_core/common/result_code.h"
 #include "shared_core/common/util/log.h"
 #include <json/json.h>
@@ -51,7 +51,7 @@ private:
     std::map<std::string, std::string> GetDeviceIdPathList() override;
     int32_t RequestDeviceRemove(const std::string& deviceId, const bool& forceRemove, const bool& block) override;
     int32_t RequestSetDeviceName(const std::string& deviceId, const std::string& deviceName) override;
-    std::vector<sdbus::Struct<uint64_t, std::string>> GetLocationList() override;
+    std::vector<dm_client::LocationInfo> GetLocationList() override;
     std::tuple<uint64_t, int32_t> CreateLocation(const std::string& value) override;
     int32_t UpdateLocation(const uint64_t& locationId, const std::string& value) override;
     int32_t DeleteLocation(const uint64_t& locationId) override;

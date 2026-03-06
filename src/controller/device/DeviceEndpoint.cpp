@@ -35,16 +35,16 @@ DeviceEndpoint::~DeviceEndpoint() {
 
 // --- D-Bus adaptor overrides ---
 
-EndpointInfoDBus DeviceEndpoint::GetInfo() {
+dm_client::EndpointInfoDBus DeviceEndpoint::GetInfo() {
     std::string endpointName;
     GetEndpointName(endpointName);
 
-    std::vector<ExposeInfoDBus> exposesVec;
+    std::vector<dm_client::ExposeInfoDBus> exposesVec;
     for (const auto& [key, expose] : _exposes) {
         if (expose) exposesVec.push_back(expose->toExposeInfo());
     }
 
-    return EndpointInfoDBus{
+    return dm_client::EndpointInfoDBus{
         std::string("Zigbee"),
         _deviceId,
         _endpointId,
@@ -53,7 +53,7 @@ EndpointInfoDBus DeviceEndpoint::GetInfo() {
     };
 }
 
-EndpointStateDBus DeviceEndpoint::GetState() {
+dm_client::EndpointStateDBus DeviceEndpoint::GetState() {
     return BuildEndpointState();
 }
 
@@ -133,7 +133,7 @@ bool DeviceEndpoint::HasProperty(const std::string& property) const {
 
 // --- Build state struct ---
 
-EndpointStateDBus DeviceEndpoint::BuildEndpointState() const {
+dm_client::EndpointStateDBus DeviceEndpoint::BuildEndpointState() const {
     StateVariantMap stateMap;
     Json::Value fullState = _getState ? _getState() : Json::Value();
 
@@ -155,7 +155,7 @@ EndpointStateDBus DeviceEndpoint::BuildEndpointState() const {
     if (fullState.isMember("lastSeen"))    lastSeen = fullState["lastSeen"].asUInt();
     if (fullState.isMember("linkQuality")) linkQuality = static_cast<uint8_t>(fullState["linkQuality"].asUInt());
 
-    return EndpointStateDBus{_deviceId, _endpointId, std::move(stateMap), lastSeen, linkQuality};
+    return dm_client::EndpointStateDBus{_deviceId, _endpointId, std::move(stateMap), lastSeen, linkQuality};
 }
 
 // --- SetState implementation ---
