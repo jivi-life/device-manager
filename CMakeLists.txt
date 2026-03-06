@@ -18,7 +18,6 @@ set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} -O2")
 # Find required packages
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(JSONCPP REQUIRED jsoncpp)
-pkg_check_modules(SDBUS REQUIRED sdbus-c++)
 pkg_check_modules(SYSTEMD REQUIRED libsystemd)
 
 # Paho MQTT libraries (system installed)
@@ -27,6 +26,8 @@ find_library(PAHO_MQTTPP3 paho-mqttpp3 REQUIRED)
 
 # Jivi (/opt/jivi: DBus glue, ObjectBox headers/util)
 set(JIVI_PREFIX "/opt/jivi")
+set(SDBUS_INCLUDE_DIRS "${JIVI_PREFIX}/include" "${JIVI_PREFIX}/include/sdbus-c++")
+set(SDBUS_LIBRARY "${JIVI_PREFIX}/lib/libsdbus-c++.so")
 
 # Include directories
 include_directories(
@@ -76,22 +77,24 @@ add_executable(${PROJECT_NAME} ${SOURCES})
 
 # Ensure sdbus-c++ and jivi libs are found at link time
 target_link_directories(${PROJECT_NAME} PRIVATE
-    ${SDBUS_LIBRARY_DIRS}
     ${JIVI_PREFIX}/lib
 )
 
 # Link directories
 link_directories(
     ${JSONCPP_LIBRARY_DIRS}
-    ${SDBUS_LIBRARY_DIRS}
     ${SYSTEMD_LIBRARY_DIRS}
     ${JIVI_PREFIX}/lib
 )
 
+if(NOT EXISTS "${SDBUS_LIBRARY}")
+    message(FATAL_ERROR "sdbus-c++ library not found: ${SDBUS_LIBRARY}")
+endif()
+
 # Link libraries (objectbox from jivi; sdbus-c++ from pkg-config)
 target_link_libraries(${PROJECT_NAME}
     ${JSONCPP_LIBRARIES}
-    sdbus-c++
+    ${SDBUS_LIBRARY}
     ${SYSTEMD_LIBRARIES}
     ${PAHO_MQTT3AS}
     ${PAHO_MQTTPP3}
