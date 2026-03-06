@@ -96,12 +96,12 @@ std::vector<sdbus::Struct<uint64_t, std::string>> DeviceManager::GetLocationList
 std::tuple<uint64_t, int32_t> DeviceManager::CreateLocation(const std::string& value) {
     try {
         auto [locationId, created] = DeviceDAO::GetInstance().CreateLocation(value);
-        int32_t resultCode = created ? static_cast<int32_t>(dbus::ResultCode::SUCCESS)
-                                     : static_cast<int32_t>(dbus::ResultCode::ALREADY_EXISTS);
+        int32_t resultCode = created ? static_cast<int32_t>(core::ResultCode::SUCCESS)
+                                     : static_cast<int32_t>(core::ResultCode::ALREADY_EXISTS);
         return {locationId, resultCode};
     } catch (const std::exception& e) {
         ERROR("CreateLocation failed: %s", e.what());
-        return {0, static_cast<int32_t>(dbus::ResultCode::FAILED)};
+        return {0, static_cast<int32_t>(core::ResultCode::FAILED)};
     }
 }
 
@@ -112,7 +112,7 @@ int32_t DeviceManager::UpdateLocation(const uint64_t& locationId, const std::str
 int32_t DeviceManager::DeleteLocation(const uint64_t& locationId) {
     bool success = DeviceDAO::GetInstance().DeleteLocation(locationId);
     if (!success) {
-        return static_cast<int32_t>(dbus::ResultCode::NOT_FOUND);
+        return static_cast<int32_t>(core::ResultCode::NOT_FOUND);
     }
     for (const auto& [deviceId, deviceName] : _deviceIdNameMap) {
         (void)deviceName;
@@ -121,11 +121,11 @@ int32_t DeviceManager::DeleteLocation(const uint64_t& locationId) {
             device->ResetLocation();
         }
     }
-    return static_cast<int32_t>(dbus::ResultCode::SUCCESS);
+    return static_cast<int32_t>(core::ResultCode::SUCCESS);
 }
 
-dbus::ResultCode DeviceManager::RemoveDevice(const std::string& deviceIdOrName, const bool& forceRemove, const bool& block) {
-    dbus::ResultCode result = dbus::ResultCode::SUCCESS;
+core::ResultCode DeviceManager::RemoveDevice(const std::string& deviceIdOrName, const bool& forceRemove, const bool& block) {
+    core::ResultCode result = core::ResultCode::SUCCESS;
     DeviceBase* targetDevice = GetDevice(deviceIdOrName);
     if (targetDevice != nullptr) {
         std::string deviceId = targetDevice->GetDeviceId();
@@ -134,10 +134,10 @@ dbus::ResultCode DeviceManager::RemoveDevice(const std::string& deviceIdOrName, 
         } else if (targetDevice->GetProtocolType() == "Matter") {
             result = _matterController->RemoveDevice(deviceId, forceRemove, block);
         } else {
-            result = dbus::ResultCode::DEVICE_NOT_FOUND;
+            result = core::ResultCode::DEVICE_NOT_FOUND;
         }
     } else {
-        result = dbus::ResultCode::DEVICE_NOT_FOUND;
+        result = core::ResultCode::DEVICE_NOT_FOUND;
     }
     return result;
 }
@@ -173,19 +173,19 @@ DeviceBase* DeviceManager::GetDevice(const std::string& deviceIdOrName) {
     return nullptr;
 }
 
-dbus::ResultCode DeviceManager::SetDeviceName(const std::string& deviceId, const std::string& deviceName) {
+core::ResultCode DeviceManager::SetDeviceName(const std::string& deviceId, const std::string& deviceName) {
     // Device 객체를 찾아서 실제 Device의 SetDeviceName을 호출
     DeviceBase* device = GetDevice(deviceId);
     if (device != nullptr) {
-        dbus::ResultCode result = device->SetDeviceName(deviceName);
-        if (result == dbus::ResultCode::SUCCESS) {
+        core::ResultCode result = device->SetDeviceName(deviceName);
+        if (result == core::ResultCode::SUCCESS) {
             // Device의 SetDeviceName이 성공하면 _deviceIdNameMap도 동기화
             _deviceIdNameMap[deviceId] = deviceName;
         }
-        TEST("result: %s", dbus::GetResultCodeString(result).c_str());
+        TEST("result: %s", core::GetResultCodeString(result).c_str());
         return result;
     } else {
-        TEST("result: %s", dbus::GetResultCodeString(dbus::ResultCode::DEVICE_NOT_FOUND).c_str());
-        return dbus::ResultCode::DEVICE_NOT_FOUND;
+        TEST("result: %s", core::GetResultCodeString(core::ResultCode::DEVICE_NOT_FOUND).c_str());
+        return core::ResultCode::DEVICE_NOT_FOUND;
     }
 }

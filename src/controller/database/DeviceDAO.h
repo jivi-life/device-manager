@@ -13,6 +13,7 @@
 #include <cstdint>
 #include "shared_core/common/util/log.h"
 #include "shared_core/common/client/devicemanager/dm_types.h"
+#include "shared_core/common/result_code.h"
 
 /** ObjectBox 기반 Device/Endpoint 메타데이터(이름 등) 저장. jivi shared_core 모델 사용. */
 class DeviceDAO {
@@ -33,7 +34,7 @@ public:
     // Location CRUD
     std::vector<dm_client::LocationInfo> GetLocationList();
     std::pair<uint64_t, bool> CreateLocation(const std::string& value);
-    dm_client::ResultCode UpdateLocation(uint64_t locationId, const std::string& value);
+    core::ResultCode UpdateLocation(uint64_t locationId, const std::string& value);
     bool DeleteLocation(uint64_t locationId);
     std::optional<std::string> GetLocationById(uint64_t locationId);
 

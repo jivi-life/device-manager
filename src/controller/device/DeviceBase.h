@@ -9,7 +9,7 @@
 #include <memory>
 #include <sdbus-c++/sdbus-c++.h>
 #include "shared_core/dbus/devicemanager/server/DeviceManager.Device-glue.h"
-#include "shared_core/common/dbus_defs.h"
+#include "shared_core/common/result_code.h"
 #include "shared_core/common/client/devicemanager/dm_types.h"
 
 #define DEVICE_DBUS_PATH_PREFIX "/com/jivi/DeviceManager/Device/"
@@ -51,8 +51,8 @@ public:
         return {};
     }
 
-    dbus::ResultCode SetDeviceName(const std::string& deviceName);
-    dbus::ResultCode GetDeviceName(std::string& deviceName) const;
+    core::ResultCode SetDeviceName(const std::string& deviceName);
+    core::ResultCode GetDeviceName(std::string& deviceName) const;
     void EmitNameChanged(const std::string& deviceName);
 
     uint64_t GetLocationId() const { return _locationId; }

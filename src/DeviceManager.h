@@ -8,7 +8,7 @@
 #include <cstdint>
 #include <sdbus-c++/sdbus-c++.h>
 #include "shared_core/dbus/devicemanager/server/DeviceManager-glue.h"
-#include "shared_core/common/dbus_defs.h"
+#include "shared_core/common/result_code.h"
 #include "shared_core/common/util/log.h"
 #include <json/json.h>
 #include "controller/ControllerBase.h"
@@ -37,8 +37,8 @@ public:
     DeviceManager& operator=(const DeviceManager&) = delete;
 
     std::map<std::string, std::string> GetDeviceIdPathMap();
-    dbus::ResultCode RemoveDevice(const std::string& deviceIdOrName, const bool& forceRemove, const bool& block);
-    dbus::ResultCode SetDeviceName(const std::string& deviceId, const std::string& deviceName);
+    core::ResultCode RemoveDevice(const std::string& deviceIdOrName, const bool& forceRemove, const bool& block);
+    core::ResultCode SetDeviceName(const std::string& deviceId, const std::string& deviceName);
 
     void DeviceAdded(const std::string& deviceId);
     void DeviceRemoved(const std::string& deviceId);

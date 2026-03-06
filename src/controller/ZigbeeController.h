@@ -9,7 +9,7 @@
 #include <json/json.h>
 #include "controller/device/ZigbeeDevice.h"
 #include "mqtt/MqttAdapter.h"
-#include "shared_core/common/dbus_defs.h"
+#include "shared_core/common/result_code.h"
 #include "controller/ControllerBase.h"
 
 #define ZIGBEE_CONTROLLER_DBUS_PATH "/com/jivi/DeviceManager/ZigbeeController"
@@ -24,11 +24,11 @@ public:
 
     std::map<std::string, std::shared_ptr<ZigbeeDevice>> getDevicesMap() const;
     ZigbeeDevice* GetDevice(const std::string& deviceId);
-    
-    dbus::ResultCode RemoveDevice(const std::string& deviceId, const bool& forceRemove, const bool& block);
+
+    core::ResultCode RemoveDevice(const std::string& deviceId, const bool& forceRemove, const bool& block);
 protected:
-    dbus::ResultCode OnStartPairing(int32_t time) override;
-    dbus::ResultCode OnStopPairing() override;
+    core::ResultCode OnStartPairing(int32_t time) override;
+    core::ResultCode OnStopPairing() override;
 
 private:
     MqttAdapter& _mqttAdapter = MqttAdapter::GetInstance();
@@ -59,5 +59,5 @@ private:
     void onMqttState(const std::string& topic, const std::string& message);
     bool jsonHasValue(const Json::Value& json, const std::string& key);
 
-    dbus::ResultCode checkResponseState(const std::string& responsePayload);
+    core::ResultCode checkResponseState(const std::string& responsePayload);
 };

@@ -50,11 +50,11 @@ int32_t DeviceBase::SetName(const std::string& deviceName) {
 std::tuple<std::string, int32_t> DeviceBase::GetName() {
     LOG("[DBus] GetName called for device: %s", _deviceId.c_str());
     std::string deviceName;
-    dbus::ResultCode result = GetDeviceName(deviceName);
+    core::ResultCode result = GetDeviceName(deviceName);
     return {deviceName, static_cast<int32_t>(result)};
 }
 
-dbus::ResultCode DeviceBase::SetDeviceName(const std::string& deviceName) {
+core::ResultCode DeviceBase::SetDeviceName(const std::string& deviceName) {
     if (_deviceName != deviceName) {
         _deviceName = deviceName;
         DeviceDAO::GetInstance().InsertOrUpdateDeviceIdName(_deviceId, deviceName);
@@ -62,12 +62,12 @@ dbus::ResultCode DeviceBase::SetDeviceName(const std::string& deviceName) {
         EmitNameChanged(deviceName);
         LOG("Device name updated: %s -> %s", _deviceId.c_str(), deviceName.c_str());
     }
-    return dbus::ResultCode::SUCCESS;
+    return core::ResultCode::SUCCESS;
 }
 
-dbus::ResultCode DeviceBase::GetDeviceName(std::string& deviceName) const {
+core::ResultCode DeviceBase::GetDeviceName(std::string& deviceName) const {
     deviceName = _deviceName;
-    return dbus::ResultCode::SUCCESS;
+    return core::ResultCode::SUCCESS;
 }
 
 void DeviceBase::EmitNameChanged(const std::string& deviceName) {
@@ -76,7 +76,7 @@ void DeviceBase::EmitNameChanged(const std::string& deviceName) {
 
 std::tuple<uint64_t, int32_t> DeviceBase::GetLocation() {
     LOG("[DBus] GetLocation called for device: %s", _deviceId.c_str());
-    return {_locationId, static_cast<int32_t>(dbus::ResultCode::SUCCESS)};
+    return {_locationId, static_cast<int32_t>(core::ResultCode::SUCCESS)};
 }
 
 void DeviceBase::ResetLocation() {
@@ -88,7 +88,7 @@ int32_t DeviceBase::SetLocation(const uint64_t& locationId) {
     if (locationId != 0) {
         auto value = DeviceDAO::GetInstance().GetLocationById(locationId);
         if (!value.has_value()) {
-            return static_cast<int32_t>(dbus::ResultCode::NOT_FOUND);
+            return static_cast<int32_t>(core::ResultCode::NOT_FOUND);
         }
     }
     if (_locationId != locationId) {
@@ -97,5 +97,5 @@ int32_t DeviceBase::SetLocation(const uint64_t& locationId) {
         emitLocationChanged(locationId);
         LOG("Device location updated: %s -> locationId %llu", _deviceId.c_str(), static_cast<unsigned long long>(locationId));
     }
-    return static_cast<int32_t>(dbus::ResultCode::SUCCESS);
+    return static_cast<int32_t>(core::ResultCode::SUCCESS);
 }

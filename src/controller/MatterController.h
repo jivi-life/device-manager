@@ -3,7 +3,7 @@
 #include <map>
 #include <variant>
 #include <sdbus-c++/sdbus-c++.h>
-#include "shared_core/common/dbus_defs.h"
+#include "shared_core/common/result_code.h"
 #include "controller/ControllerBase.h"
 #include "shared_core/common/util/log.h"
 
@@ -13,14 +13,14 @@ class MatterController : public ControllerBase {
 public:
     MatterController(sdbus::IConnection& connection);
     ~MatterController();
-    
-    dbus::ResultCode RemoveDevice(const std::string& deviceId, const bool& forceRemove, const bool& block);
+
+    core::ResultCode RemoveDevice(const std::string& deviceId, const bool& forceRemove, const bool& block);
 protected:
-    dbus::ResultCode OnStartPairing(int32_t time) override;
-    dbus::ResultCode OnStopPairing() override;
+    core::ResultCode OnStartPairing(int32_t time) override;
+    core::ResultCode OnStopPairing() override;
 
 private:
-    dbus::ResultCode StartPairing(const std::string& setupPayload);
-    dbus::ResultCode StopMatterPairing();
+    core::ResultCode StartPairing(const std::string& setupPayload);
+    core::ResultCode StopMatterPairing();
 
 };

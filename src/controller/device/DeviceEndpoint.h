@@ -9,7 +9,7 @@
 #include <json/json.h>
 
 #include "shared_core/dbus/devicemanager/server/DeviceManager.Endpoint-glue.h"
-#include "shared_core/common/dbus_defs.h"
+#include "shared_core/common/result_code.h"
 #include "shared_core/common/client/devicemanager/dm_types.h"
 #include "controller/device/expose/ZigbeeExpose.h"
 #include "mqtt/MqttAdapter.h"
@@ -52,8 +52,8 @@ public:
     void UpdateState(const Json::Value& receivedState, const Json::Value& oldState);
     bool HasProperty(const std::string& property) const;
 
-    dbus::ResultCode SetEndpointName(const std::string& endpointName);
-    dbus::ResultCode GetEndpointName(std::string& endpointName) const;
+    core::ResultCode SetEndpointName(const std::string& endpointName);
+    core::ResultCode GetEndpointName(std::string& endpointName) const;
     void EmitNameChanged(const std::string& endpointName);
 
 private:

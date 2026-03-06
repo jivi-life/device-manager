@@ -12,31 +12,31 @@ MatterController::~MatterController() {
     // TODO: Matter SDK 정리 구현
 }
 
-dbus::ResultCode MatterController::OnStartPairing(int32_t time) {
+core::ResultCode MatterController::OnStartPairing(int32_t time) {
     // Matter pairing은 setupPayload가 필요하므로 이 메서드는 사용하지 않음
     // 대신 StartPairing(setupPayload)를 사용
     LOG("MatterController OnStartPairing: time parameter not used for Matter");
-    return dbus::ResultCode::NOT_IMPLEMENTED;
+    return core::ResultCode::NOT_IMPLEMENTED;
 }
 
-dbus::ResultCode MatterController::OnStopPairing() {
+core::ResultCode MatterController::OnStopPairing() {
     return StopMatterPairing();
 }
 
-dbus::ResultCode MatterController::StartPairing(const std::string& setupPayload) {
+core::ResultCode MatterController::StartPairing(const std::string& setupPayload) {
     LOG("MatterController StartPairing: %s", setupPayload.c_str());
     // TODO: Matter pairing 구현
-    return dbus::ResultCode::NOT_IMPLEMENTED;
+    return core::ResultCode::NOT_IMPLEMENTED;
 }
 
-dbus::ResultCode MatterController::StopMatterPairing() {
+core::ResultCode MatterController::StopMatterPairing() {
     LOG("MatterController StopPairing");
     // TODO: Matter pairing 중지 구현
-    return dbus::ResultCode::NOT_IMPLEMENTED;
+    return core::ResultCode::NOT_IMPLEMENTED;
 }
 
-dbus::ResultCode MatterController::RemoveDevice(const std::string& deviceId, const bool& forceRemove, const bool& block) {
+core::ResultCode MatterController::RemoveDevice(const std::string& deviceId, const bool& forceRemove, const bool& block) {
     LOG("MatterController RemoveDevice: %s, force: %d, block: %d", deviceId.c_str(), forceRemove, block);
     // TODO: Device 제거 구현
-    return dbus::ResultCode::NOT_IMPLEMENTED;
+    return core::ResultCode::NOT_IMPLEMENTED;
 }

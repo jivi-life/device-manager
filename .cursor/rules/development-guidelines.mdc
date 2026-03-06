@@ -8,7 +8,7 @@ alwaysApply: true
 ### File Naming Conventions
 - Class files: Upper CamelCase (ex: `DeviceManager.cpp`, `DeviceManager.h`)
 - Header files: Upper CamelCase matching class name (ex: `BaseController.h`)
-- Namespace/Enum/Constants files: Lower snake case with '_defs' suffix (ex: `dbus_defs.h`, `zigbee_defs.h`)
+- Namespace/Enum/Constants files: Lower snake case with '_defs' suffix (ex: `result_code.h`, `zigbee_defs.h`)
 - DBus generated files: Lower snake case with 'dbus_' prefix (ex: `dbus_devicemanager.c`)
 
 ### Naming Conventions
