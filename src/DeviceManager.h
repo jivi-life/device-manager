@@ -4,9 +4,11 @@
 #include <string>
 #include <map>
 #include <memory>
+#include <tuple>
+#include <cstdint>
 #include <sdbus-c++/sdbus-c++.h>
-#include "shared_core/dbus/devicemanager/server/DeviceManager-glue.h"
-#include "shared_core/common/dbus_defs.h"
+#include "dbus/DeviceManagerAdaptor.h"
+#include "shared_core/common/result_code.h"
 #include "shared_core/common/util/log.h"
 #include <json/json.h>
 #include "controller/ControllerBase.h"
@@ -22,7 +24,7 @@
  * - ZigbeeController, MatterController를 관리.
  * - DBus(sdbus-c++)로 수신된 제어 명령을 전달.
  * - deviceName 데이터는 DB에 저장되고 초기화 시 복구된다.
- * 
+ *
  * sdbus::AdaptorInterfaces를 사용하여 IObject 생성 및 adaptor 초기화를
  * 자동으로 처리함 (sdbus-c++ 권장 패턴).
  */
@@ -35,8 +37,8 @@ public:
     DeviceManager& operator=(const DeviceManager&) = delete;
 
     std::map<std::string, std::string> GetDeviceIdPathMap();
-    dbus::ResultCode RemoveDevice(const std::string& deviceIdOrName, const bool& forceRemove, const bool& block);
-    dbus::ResultCode SetDeviceName(const std::string& deviceId, const std::string& deviceName);
+    core::ResultCode RemoveDevice(const std::string& deviceIdOrName, const bool& forceRemove, const bool& block);
+    core::ResultCode SetDeviceName(const std::string& deviceId, const std::string& deviceName);
 
     void DeviceAdded(const std::string& deviceId);
     void DeviceRemoved(const std::string& deviceId);
@@ -49,6 +51,10 @@ private:
     std::map<std::string, std::string> GetDeviceIdPathList() override;
     int32_t RequestDeviceRemove(const std::string& deviceId, const bool& forceRemove, const bool& block) override;
     int32_t RequestSetDeviceName(const std::string& deviceId, const std::string& deviceName) override;
+    std::vector<dm_client::LocationInfo> GetLocationList() override;
+    std::tuple<uint64_t, int32_t> CreateLocation(const std::string& value) override;
+    int32_t UpdateLocation(const uint64_t& locationId, const std::string& value) override;
+    int32_t DeleteLocation(const uint64_t& locationId) override;
 
     sdbus::IConnection* _connection;
     std::unique_ptr<ZigbeeController> _zigbeeController;

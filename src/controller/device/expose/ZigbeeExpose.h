@@ -18,22 +18,13 @@ class ZigbeeExposeComposite;
 class ZigbeeExposeList;
 class ZigbeeExposeText;
 
-using ExposeInfoDBus = sdbus::Struct<
-    std::string,                                    // type
-    std::string,                                    // property
-    std::string,                                    // label
-    std::string,                                    // description
-    int32_t,                                        // access
-    std::map<std::string, sdbus::Variant>           // attributes
->;
-
 class ZigbeeExpose {
 public:
     virtual ~ZigbeeExpose() = default;
 
     static std::shared_ptr<ZigbeeExpose> fromJson(const Json::Value& json);
 
-    virtual ExposeInfoDBus toExposeInfo() const = 0;
+    virtual dm_client::ExposeInfoDBus toExposeInfo() const = 0;
 
     virtual std::pair<zigbee::expose::CheckResultCode, Json::Value> validateAndPrepareMqttJson(const Json::Value& value) const = 0;
 

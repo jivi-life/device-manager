@@ -35,16 +35,16 @@ DeviceEndpoint::~DeviceEndpoint() {
 
 // --- D-Bus adaptor overrides ---
 
-EndpointInfoDBus DeviceEndpoint::GetInfo() {
+dm_client::EndpointInfoDBus DeviceEndpoint::GetInfo() {
     std::string endpointName;
     GetEndpointName(endpointName);
 
-    std::vector<ExposeInfoDBus> exposesVec;
+    std::vector<dm_client::ExposeInfoDBus> exposesVec;
     for (const auto& [key, expose] : _exposes) {
         if (expose) exposesVec.push_back(expose->toExposeInfo());
     }
 
-    return EndpointInfoDBus{
+    return dm_client::EndpointInfoDBus{
         std::string("Zigbee"),
         _deviceId,
         _endpointId,
@@ -53,7 +53,7 @@ EndpointInfoDBus DeviceEndpoint::GetInfo() {
     };
 }
 
-EndpointStateDBus DeviceEndpoint::GetState() {
+dm_client::EndpointStateDBus DeviceEndpoint::GetState() {
     return BuildEndpointState();
 }
 
@@ -69,7 +69,7 @@ int32_t DeviceEndpoint::SetName(const std::string& deviceName) {
 std::tuple<std::string, int32_t> DeviceEndpoint::GetName() {
     LOG("[DBus] GetName called for endpoint: %s/%s", _deviceId.c_str(), _endpointId.c_str());
     std::string endpointName;
-    dbus::ResultCode result = GetEndpointName(endpointName);
+    core::ResultCode result = GetEndpointName(endpointName);
     return {endpointName, static_cast<int32_t>(result)};
 }
 
@@ -133,7 +133,7 @@ bool DeviceEndpoint::HasProperty(const std::string& property) const {
 
 // --- Build state struct ---
 
-EndpointStateDBus DeviceEndpoint::BuildEndpointState() const {
+dm_client::EndpointStateDBus DeviceEndpoint::BuildEndpointState() const {
     StateVariantMap stateMap;
     Json::Value fullState = _getState ? _getState() : Json::Value();
 
@@ -155,16 +155,16 @@ EndpointStateDBus DeviceEndpoint::BuildEndpointState() const {
     if (fullState.isMember("lastSeen"))    lastSeen = fullState["lastSeen"].asUInt();
     if (fullState.isMember("linkQuality")) linkQuality = static_cast<uint8_t>(fullState["linkQuality"].asUInt());
 
-    return EndpointStateDBus{_deviceId, _endpointId, std::move(stateMap), lastSeen, linkQuality};
+    return dm_client::EndpointStateDBus{_deviceId, _endpointId, std::move(stateMap), lastSeen, linkQuality};
 }
 
 // --- SetState implementation ---
 
 int32_t DeviceEndpoint::SetStateImpl(const StateVariantMap& requestMap) {
-    dbus::ResultCode result = dbus::ResultCode::SUCCESS;
+    core::ResultCode result = core::ResultCode::SUCCESS;
     try {
         if (_exposes.empty()) {
-            return static_cast<int32_t>(dbus::ResultCode::INVALID_KEY);
+            return static_cast<int32_t>(core::ResultCode::INVALID_KEY);
         }
 
         int requestCount = static_cast<int>(requestMap.size());
@@ -215,28 +215,28 @@ int32_t DeviceEndpoint::SetStateImpl(const StateVariantMap& requestMap) {
             std::string topic = "zigbee2mqtt/" + _deviceId + "/set";
             std::future<std::string> future = _mqttAdapter.publishWithSetResponse(topic, mqttPayload);
             (void)future.get();
-            result = successCount == requestCount ? dbus::ResultCode::SUCCESS : dbus::ResultCode::SUCCESS_WITH_PARTIAL_FAILURE;
+            result = successCount == requestCount ? core::ResultCode::SUCCESS : core::ResultCode::SUCCESS_WITH_PARTIAL_FAILURE;
         } else {
             if ((lastErrorCode & zigbee::expose::CheckResultCode::INVALID_KEY) == zigbee::expose::CheckResultCode::INVALID_KEY) {
-                result = dbus::ResultCode::INVALID_KEY;
+                result = core::ResultCode::INVALID_KEY;
             } else if ((lastErrorCode & zigbee::expose::CheckResultCode::INVALID_VALUE) == zigbee::expose::CheckResultCode::INVALID_VALUE) {
-                result = dbus::ResultCode::INVALID_VALUE;
+                result = core::ResultCode::INVALID_VALUE;
             } else if ((lastErrorCode & zigbee::expose::CheckResultCode::NO_ACCESS_SET) == zigbee::expose::CheckResultCode::NO_ACCESS_SET) {
-                result = dbus::ResultCode::NO_ACCESS;
+                result = core::ResultCode::NO_ACCESS;
             } else {
-                result = dbus::ResultCode::INVALID_REQUEST;
+                result = core::ResultCode::INVALID_REQUEST;
             }
         }
     } catch (const std::exception& e) {
         WARN("Invalid request: %s", e.what());
-        result = dbus::ResultCode::INVALID_REQUEST;
+        result = core::ResultCode::INVALID_REQUEST;
     }
     return static_cast<int32_t>(result);
 }
 
-dbus::ResultCode DeviceEndpoint::SetEndpointName(const std::string& endpointName) {
+core::ResultCode DeviceEndpoint::SetEndpointName(const std::string& endpointName) {
     if (!_endpointId.empty() && _endpointId[0] == '_') {
-        return dbus::ResultCode::INVALID_REQUEST;
+        return core::ResultCode::INVALID_REQUEST;
     }
 
     if (_endpointName != endpointName) {
@@ -245,10 +245,10 @@ dbus::ResultCode DeviceEndpoint::SetEndpointName(const std::string& endpointName
         EmitNameChanged(endpointName);
         LOG("Endpoint name updated: %s/%s -> %s", _deviceId.c_str(), _endpointId.c_str(), endpointName.c_str());
     }
-    return dbus::ResultCode::SUCCESS;
+    return core::ResultCode::SUCCESS;
 }
 
-dbus::ResultCode DeviceEndpoint::GetEndpointName(std::string& endpointName) const {
+core::ResultCode DeviceEndpoint::GetEndpointName(std::string& endpointName) const {
     if (!_endpointId.empty() && _endpointId[0] == '_') {
         auto deviceData = DeviceDAO::GetInstance().GetDeviceByDeviceId(_deviceId);
         if (deviceData.has_value() && !deviceData->deviceName.empty()) {
@@ -256,11 +256,11 @@ dbus::ResultCode DeviceEndpoint::GetEndpointName(std::string& endpointName) cons
         } else {
             endpointName = _deviceId;
         }
-        return dbus::ResultCode::SUCCESS;
+        return core::ResultCode::SUCCESS;
     }
 
     endpointName = _endpointName;
-    return dbus::ResultCode::SUCCESS;
+    return core::ResultCode::SUCCESS;
 }
 
 void DeviceEndpoint::EmitNameChanged(const std::string& endpointName) {

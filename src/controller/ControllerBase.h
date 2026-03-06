@@ -8,8 +8,8 @@
 #include <queue>
 #include <memory>
 #include <sdbus-c++/sdbus-c++.h>
-#include "shared_core/dbus/devicemanager/server/DeviceManager.Controller-glue.h"
-#include "shared_core/common/dbus_defs.h"
+#include "dbus/ControllerAdaptor.h"
+#include "shared_core/common/result_code.h"
 #include "controller/device/DeviceBase.h"
 #include "shared_core/common/util/log.h"
 
@@ -51,8 +51,8 @@ protected:
     int32_t StopPairing() override;
 
     // DBus 메서드 핸들러 (자식 클래스에서 구현)
-    virtual dbus::ResultCode OnStartPairing(int32_t time) = 0;
-    virtual dbus::ResultCode OnStopPairing() = 0;
+    virtual core::ResultCode OnStartPairing(int32_t time) = 0;
+    virtual core::ResultCode OnStopPairing() = 0;
 
 private:
     // 새로운 Device 추가되었을 때 호출됨. DeviceManager에게 알림. SetCallback에서 할당.

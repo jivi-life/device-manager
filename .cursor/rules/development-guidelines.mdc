@@ -1,87 +1,34 @@
 ---
+description: 
 alwaysApply: true
 ---
-# Development Guidelines
-
-## Project Organization
-
-- Source code should be placed in appropriate directories under `src/`
-- Third-party dependencies must be added to `third_party/` or `src/common/` (for submodules)
-- Documentation should be maintained in `docs/`
-- Build scripts are located in `scripts/`
-- Build configuration changes should be made in `CMakeLists.txt`
-
-## Build System Usage
-
-This project uses **CMake** as the build system.
-
-1. **Setup**: Initialize dependencies and submodules
-   ```
-   ./scripts/setup.sh
-   ```
-
-2. **Build**: Build the project using CMake
-   ```
-   ./scripts/build.sh [Debug|Release]
-   ```
-   - Build type defaults to Debug if not specified
-   - Build output is in `build/` directory
-
-3. **Run**: Execute the built binary
-   ```
-   ./scripts/run.sh
-   ```
-
-4. **Manual CMake build** (if needed):
-   ```bash
-   mkdir -p build && cd build
-   cmake .. -DCMAKE_BUILD_TYPE=Debug
-   make
-   ```
-
-### C++ Standard
-- **C++17** is required (configured in CMakeLists.txt)
-
-## Documentation
-
-- Keep [README.md](mdc:README.md) up to date
-- Document new features in `docs/`
-- Include build instructions for new components
-- DBus interface documentation is maintained in `docs/` (see `scripts/generate_dbus_docs/`)
-
-## Version Control
-
-- Follow `.gitignore` rules
-- Update `.gitmodules` for new submodules
-- Keep third-party dependencies in `third_party/` or `src/common/`
-- Common libraries (like jsoncpp, objectbox-c) are placed in `src/common/`
 
 ## Code Style Guidelines
 
 ### File Naming Conventions
-- Class files: Upper CamelCase (예: `DeviceManager.cpp`, `DeviceManager.h`)
-- Header files: Upper CamelCase matching class name (예: `BaseController.h`)
-- Namespace/Enum/Constants files: Lower snake case with '_defs' suffix (예: `dbus_defs.h`, `zigbee_defs.h`)
-- DBus generated files: Lower snake case with 'dbus_' prefix (예: `dbus_devicemanager.c`)
+- Class files: Upper CamelCase (ex: `DeviceManager.cpp`, `DeviceManager.h`)
+- Header files: Upper CamelCase matching class name (ex: `BaseController.h`)
+- Namespace/Enum/Constants files: Lower snake case with '_defs' suffix (ex: `result_code.h`, `zigbee_defs.h`)
+- DBus generated files: Lower snake case with 'dbus_' prefix (ex: `dbus_devicemanager.c`)
 
 ### Naming Conventions
 
 #### Classes and Methods
-- Class names: Upper CamelCase (예: `DeviceManager`, `BaseController`, `ZigbeeDevice`)
-- Method names: Upper CamelCase (예: `GetDeviceId`, `StartWorkerThread`, `HandleRequest`)
+- Class names: Upper CamelCase (ex: `DeviceManager`, `BaseController`, `ZigbeeDevice`)
+- Method names: Upper CamelCase (ex: `GetDeviceId`, `StartWorkerThread`, `HandleRequest`)
 
 #### Variables
-- Member variables: Prefix '_' + lower camelCase (예: `_deviceList`, `_connection`, `_brokerAddress`)
-- Static variables: Prefix 's_' + lower camelCase (예: `s_instanceCount`)
-- Local variables: lower camelCase (예: `deviceId`, `countdownSec`)
-- **주의**: '_' + UPPERCASE는 사용 금지 (C++ 예약어와 충돌 가능)
+- Member variables: Prefix '_' + lower camelCase (ex: `_deviceList`, `_connection`, `_brokerAddress`)
+- Static variables: Prefix 's_' + lower camelCase (ex: `s_instanceCount`)
+- Local variables: lower camelCase (ex: `deviceId`, `countdownSec`)
+- **caution**: Do not use "'_' + UPPERCASE"
 
 #### Other Identifiers
-- Constants: UPPER_SNAKE_CASE (예: `DEVICE_DBUS_PATH_PREFIX`, `MAX_DEVICE_COUNT`)
-- DBus Signal/Method names: Upper CamelCase (예: `DeviceAdded`, `GetDeviceList`, `StartPairing`)
-- Namespace: lower camelCase, preferably single word (예: `dbus`, `zigbee`)
-- Enum names: Upper CamelCase (예: `ResultCode`, `Type`)
-- Enum values: UPPER_SNAKE_CASE (예: `FAILED`, `SUCCESS`, `COORDINATOR`)
+- Constants: UPPER_SNAKE_CASE (ex: `DEVICE_DBUS_PATH_PREFIX`, `MAX_DEVICE_COUNT`)
+- DBus Signal/Method names: Upper CamelCase (ex: `DeviceAdded`, `GetDeviceList`, `StartPairing`)
+- Namespace: lower camelCase, preferably single word (ex: `dbus`, `zigbee`)
+- Enum names: Upper CamelCase (ex: `ResultCode`, `Type`)
+- Enum values: UPPER_SNAKE_CASE (ex: `FAILED`, `SUCCESS`, `COORDINATOR`)
 
 ### Project-Specific Conventions
 
@@ -90,17 +37,3 @@ This project uses **CMake** as the build system.
 - **Paho MQTT**: Used for MQTT communication (paho-mqtt3as, paho-mqttpp3)
 - **ObjectBox**: Used for database operations (located in `src/common/objectbox-c`)
 - **JsonCpp**: Used for JSON parsing (located in `src/common/jsoncpp`)
-
-#### Directory Structure
-- `src/`: Main source code
-  - `src/controller/`: Controller implementations (Zigbee, Matter)
-  - `src/controller/device/`: Device base classes and implementations
-  - `src/controller/database/`: Database access layer
-  - `src/dbus/`: DBus interface implementations (gdbus-codegen generated)
-  - `src/mqtt/`: MQTT adapter
-  - `src/common/`: Common utilities and third-party libraries
-- `third_party/`: External dependencies
-- `scripts/`: Build and utility scripts
-- `docs/`: Documentation
-- `build/`: Build output directory (generated)
-

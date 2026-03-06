@@ -8,27 +8,11 @@
 #include <sdbus-c++/sdbus-c++.h>
 #include <json/json.h>
 
-#include "shared_core/dbus/devicemanager/server/DeviceManager.Endpoint-glue.h"
-#include "shared_core/common/dbus_defs.h"
+#include "dbus/EndpointAdaptor.h"
+#include "shared_core/common/result_code.h"
 #include "shared_core/common/client/devicemanager/dm_types.h"
 #include "controller/device/expose/ZigbeeExpose.h"
 #include "mqtt/MqttAdapter.h"
-
-using EndpointInfoDBus = sdbus::Struct<
-    std::string,                    // protocolType
-    std::string,                    // deviceId
-    std::string,                    // endpointId
-    std::string,                    // name
-    std::vector<ExposeInfoDBus>     // exposes
->;
-
-using EndpointStateDBus = sdbus::Struct<
-    std::string,                                    // deviceId
-    std::string,                                    // endpointId
-    std::map<std::string, sdbus::Variant>,          // state
-    uint32_t,                                       // lastSeen
-    uint8_t                                         // linkQuality
->;
 
 using StateVariantMap = std::map<std::string, sdbus::Variant>;
 
@@ -52,18 +36,18 @@ public:
     void UpdateState(const Json::Value& receivedState, const Json::Value& oldState);
     bool HasProperty(const std::string& property) const;
 
-    dbus::ResultCode SetEndpointName(const std::string& endpointName);
-    dbus::ResultCode GetEndpointName(std::string& endpointName) const;
+    core::ResultCode SetEndpointName(const std::string& endpointName);
+    core::ResultCode GetEndpointName(std::string& endpointName) const;
     void EmitNameChanged(const std::string& endpointName);
 
 private:
-    EndpointInfoDBus GetInfo() override;
-    EndpointStateDBus GetState() override;
+    dm_client::EndpointInfoDBus GetInfo() override;
+    dm_client::EndpointStateDBus GetState() override;
     int32_t SetState(const StateVariantMap& stateMap) override;
     int32_t SetName(const std::string& deviceName) override;
     std::tuple<std::string, int32_t> GetName() override;
 
-    EndpointStateDBus BuildEndpointState() const;
+    dm_client::EndpointStateDBus BuildEndpointState() const;
     int32_t SetStateImpl(const StateVariantMap& requestMap);
 
     static sdbus::Variant jsonValueToVariant(const Json::Value& val);
