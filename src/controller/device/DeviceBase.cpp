@@ -32,6 +32,7 @@ DeviceInfoDBus DeviceBase::GetInfo() {
         info.interviewCompleted,
         info.interviewing,
         info.supportsOta,
+        info.online,
         std::move(info.endpointIds),
         info.locationId
     };
@@ -72,6 +73,15 @@ core::ResultCode DeviceBase::GetDeviceName(std::string& deviceName) const {
 
 void DeviceBase::EmitNameChanged(const std::string& deviceName) {
     emitNameChanged(deviceName);
+}
+
+void DeviceBase::SetOnline(bool online) {
+    if (_online == online) {
+        return;
+    }
+
+    _online = online;
+    LOG("Device online state updated: %s -> %s", _deviceId.c_str(), _online ? "online" : "offline");
 }
 
 std::tuple<uint64_t, int32_t> DeviceBase::GetLocation() {

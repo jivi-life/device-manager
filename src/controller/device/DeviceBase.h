@@ -26,6 +26,7 @@ using DeviceInfoDBus = sdbus::Struct<
     bool,                      // interviewCompleted
     bool,                      // interviewing
     bool,                      // supportsOta
+    bool,                      // online
     std::vector<std::string>,  // endpointIds
     uint64_t                   // locationId (0 = 미설정)
 >;
@@ -54,6 +55,8 @@ public:
     core::ResultCode SetDeviceName(const std::string& deviceName);
     core::ResultCode GetDeviceName(std::string& deviceName) const;
     void EmitNameChanged(const std::string& deviceName);
+    bool IsOnline() const { return _online; }
+    void SetOnline(bool online);
 
     uint64_t GetLocationId() const { return _locationId; }
     void ResetLocation();
@@ -71,5 +74,6 @@ protected:
     std::string _protocolType;   // 고정값. "Zigbee", "Matter" 둘 중 하나.
     std::string _deviceName;     // 사용자가 설정한 디바이스 이름
     uint64_t _locationId = 0;    // 0 = 미설정, Location 테이블 id 참조
+    bool _online = false;
     std::string _dbusObjectPath;
 };

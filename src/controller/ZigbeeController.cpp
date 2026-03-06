@@ -195,26 +195,34 @@ void ZigbeeController::onMqttDevices(const std::string& topic, [[maybe_unused]] 
 void ZigbeeController::addNewDevice(const Json::Value& deviceJson) {
     std::string deviceId = deviceJson["ieee_address"].asString();
     zigbee::device::Type deviceType = zigbee::device::Type::UNKNOWN;
+    std::shared_ptr<ZigbeeDevice> device;
+    bool isNewDevice = false;
 
     {
         std::unique_lock<std::shared_mutex> lock(_devicesMapMutex);
         auto it = _devicesMap.find(deviceId);
         if (it != _devicesMap.end()) {
-            // 레이스로 이미 추가된 경우: unique_lock으로 보유 중이므로 여기서 바로 update (updateDevice 재호출로 인한 이중 잠금 방지)
-            std::shared_ptr<ZigbeeDevice> device = it->second;
-            lock.unlock();
-            device->update(deviceJson);
-            return;
+            device = it->second;
+        } else {
+            device = std::make_shared<ZigbeeDevice>(deviceJson, *_connection);
+            deviceType = device->getType();
+            _devicesMap[deviceId] = device;
+            isNewDevice = true;
         }
-        std::unique_ptr<ZigbeeDevice> newDevice = std::make_unique<ZigbeeDevice>(deviceJson, *_connection);
-        deviceType = newDevice->getType();
-        _devicesMap[deviceId] = std::move(newDevice);
     }
 
-    if (deviceType != zigbee::device::Type::COORDINATOR && deviceType != zigbee::device::Type::GROUP) {
-        _mqttAdapter.addDeviceStateCallbackList(deviceId);
-        if (_deviceIdNameMap->find(deviceId) == _deviceIdNameMap->end()) {
-            DeviceAdded(deviceId);
+    if (!isNewDevice) {
+        device->update(deviceJson);
+    }
+
+    device->SetOnline(true);
+
+    if (isNewDevice) {
+        if (deviceType != zigbee::device::Type::COORDINATOR && deviceType != zigbee::device::Type::GROUP) {
+            _mqttAdapter.addDeviceStateCallbackList(deviceId);
+            if (_deviceIdNameMap->find(deviceId) == _deviceIdNameMap->end()) {
+                DeviceAdded(deviceId);
+            }
         }
     }
 }
@@ -233,6 +241,7 @@ void ZigbeeController::updateDevice(const Json::Value& deviceJson) {
     }
     // mutex 범위 밖에서 update 호출 (shared_ptr로 device 참조를 안전하게 보유)
     device->update(deviceJson);
+    device->SetOnline(true);
 }
 
 void ZigbeeController::onMqttDeviceRemove([[maybe_unused]] const std::string& topic, const std::string& message) {
@@ -281,6 +290,7 @@ void ZigbeeController::onMqttDeviceState(const std::string& topic, const std::st
     std::string deviceId = topic.substr(topic.find_last_of('/') + 1);
     ZigbeeDevice* device = GetDevice(deviceId);
     if (device != nullptr) {
+        device->SetOnline(true);
         device->updateState(message);
     }
 }

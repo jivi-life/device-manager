@@ -140,6 +140,7 @@ dm_client::DeviceInfo ZigbeeDevice::GetDeviceInfoStruct() const {
     info.interviewCompleted = _interviewCompleted;
     info.interviewing = _interviewing;
     info.supportsOta = _supportsOta;
+    info.online = _online;
 
     for (const auto& [endpointId, _] : _endpointObjects) {
         info.endpointIds.push_back(endpointId);
