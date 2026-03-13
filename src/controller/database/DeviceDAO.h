@@ -1,7 +1,7 @@
 #pragma once
 
-#include "shared_core/objectbox/devicemanager/DeviceManager.obx.hpp"
-#include "shared_core/objectbox/devicemanager/objectbox-model.h"
+#include "jivi_core/objectbox/devicemanager/DeviceManager.obx.hpp"
+#include "jivi_core/objectbox/devicemanager/objectbox-model.h"
 #include <objectbox.hpp>
 
 #include <string>
@@ -11,11 +11,11 @@
 #include <stdexcept>
 #include <vector>
 #include <cstdint>
-#include "shared_core/common/util/log.h"
-#include "shared_core/common/client/devicemanager/dm_types.h"
-#include "shared_core/common/result_code.h"
+#include "jivi_core/common/util/log.h"
+#include "jivi_core/common/client/devicemanager/dm_types.h"
+#include "jivi_core/common/result_code.h"
 
-/** ObjectBox 기반 Device/Endpoint 메타데이터(이름 등) 저장. jivi shared_core 모델 사용. */
+/** ObjectBox 기반 Device/Endpoint 메타데이터(이름 등) 저장. jivi jivi_core 모델 사용. */
 class DeviceDAO {
 public:
     static DeviceDAO& GetInstance();

@@ -9,8 +9,8 @@
 #include <json/json.h>
 
 #include "dbus/EndpointAdaptor.h"
-#include "shared_core/common/result_code.h"
-#include "shared_core/common/client/devicemanager/dm_types.h"
+#include "jivi_core/common/result_code.h"
+#include "jivi_core/common/client/devicemanager/dm_types.h"
 #include "controller/device/expose/ZigbeeExpose.h"
 #include "mqtt/MqttAdapter.h"
 

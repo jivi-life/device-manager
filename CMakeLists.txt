@@ -35,9 +35,9 @@ include_directories(
     ${JSONCPP_INCLUDE_DIRS}
     ${SDBUS_INCLUDE_DIRS}
     ${SYSTEMD_INCLUDE_DIRS}
-    ${JIVI_PREFIX}/include/shared_core
+    ${JIVI_PREFIX}/include/jivi_core
     ${JIVI_PREFIX}/include
-    ${JIVI_PREFIX}/include/shared_core/objectbox/devicemanager
+    ${JIVI_PREFIX}/include/jivi_core/objectbox/devicemanager
 )
 
 # Source files
@@ -69,7 +69,7 @@ set(SOURCES
     
     # Database (ObjectBox generated impl from jivi)
     src/controller/database/DeviceDAO.cpp
-    ${JIVI_PREFIX}/include/shared_core/objectbox/devicemanager/DeviceManager.obx.cpp
+    ${JIVI_PREFIX}/include/jivi_core/objectbox/devicemanager/DeviceManager.obx.cpp
 )
 
 # Create executable

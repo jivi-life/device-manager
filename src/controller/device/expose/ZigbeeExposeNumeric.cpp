@@ -1,5 +1,5 @@
 #include "controller/device/expose/ZigbeeExposeNumeric.h"
-#include "shared_core/common/util/log.h"
+#include "jivi_core/common/util/log.h"
 #include <algorithm>
 #include <cctype>
 

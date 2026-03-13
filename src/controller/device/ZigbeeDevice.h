@@ -13,7 +13,7 @@
 #include "controller/device/expose/ZigbeeExpose.h"
 #include "controller/device/DeviceEndpoint.h"
 #include "mqtt/MqttAdapter.h"
-#include "shared_core/common/util/log.h"
+#include "jivi_core/common/util/log.h"
 #include <json/json.h>
 #include <sdbus-c++/sdbus-c++.h>
 

@@ -4,7 +4,7 @@
 #include <string>
 #include <map>
 #include <tuple>
-#include "shared_core/common/client/devicemanager/dm_types.h"
+#include "jivi_core/common/client/devicemanager/dm_types.h"
 
 namespace com::jivi::DeviceManager {
 

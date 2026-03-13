@@ -9,9 +9,9 @@
 #include <memory>
 #include <sdbus-c++/sdbus-c++.h>
 #include "dbus/ControllerAdaptor.h"
-#include "shared_core/common/result_code.h"
+#include "jivi_core/common/result_code.h"
 #include "controller/device/DeviceBase.h"
-#include "shared_core/common/util/log.h"
+#include "jivi_core/common/util/log.h"
 
 /** com.jivi.DeviceManager.Controller DBus 인터페이스 구현 (Zigbee/Matter 공통).
  *  sdbus::AdaptorInterfaces 사용으로 IObject 생성/초기화를 라이브러리에서 처리. */

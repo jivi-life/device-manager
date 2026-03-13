@@ -14,7 +14,7 @@ DeviceManager는 Zigbee, Matter Device를 관리, 제어하는 프로그램입�
 ### Shared libraries
 - [sdbus-c++](https://github.com/Kistler-Group/sdbus-c++) (DBus; libsystemd 연동)
 - [paho-mqtt-cpp](https://github.com/eclipse-paho/paho.mqtt.cpp)
-- ObjectBox (Device/Endpoint 메타데이터 저장, jivi shared_core 모델)
+- ObjectBox (Device/Endpoint 메타데이터 저장, jivi jivi_core 모델)
 - jsoncpp
 
 ## build, 실행 방법
@@ -34,7 +34,7 @@ DeviceManager는 Zigbee, Matter Device를 관리, 제어하는 프로그램입�
 ## DBus Interface 가이드
 
 - 인터페이스는 JSON이 아닌 DBus 네이티브 타입(struct, `a{sv}` 등)을 사용합니다.
-- 상세 스키마는 shared_core의 `dbus/devicemanager/*.xml` 및 해당 README를 참고하세요.
+- 상세 스키마는 jivi_core의 `dbus/devicemanager/*.xml` 및 해당 README를 참고하세요.
 
 ### DBus Service
 - Service Name: `com.jivi.DeviceManager`
@@ -184,7 +184,7 @@ DeviceManager는 Zigbee, Matter Device를 관리, 제어하는 프로그램입�
   dbus-send --session --print-reply --dest=com.jivi.DeviceManager /com/jivi/DeviceManager/Device/0xa81710b91fc00000/_global com.jivi.DeviceManager.Endpoint.GetState
   ```
 
-- **Set Endpoint state** — 입력 타입이 `a{sv}`이므로 `dbus-send`로는 복합 인자 전달이 불편합니다. shared_core의 EndpointClient 등 클라이언트 사용을 권장합니다.
+- **Set Endpoint state** — 입력 타입이 `a{sv}`이므로 `dbus-send`로는 복합 인자 전달이 불편합니다. jivi_core의 EndpointClient 등 클라이언트 사용을 권장합니다.
 
 - **Get Endpoint name**
   ```bash

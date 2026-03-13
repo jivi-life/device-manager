@@ -8,7 +8,7 @@
 #include <json/json.h>
 #include <sdbus-c++/sdbus-c++.h>
 #include "controller/device/expose/zigbee_expose_defs.h"
-#include "shared_core/common/client/devicemanager/dm_types.h"
+#include "jivi_core/common/client/devicemanager/dm_types.h"
 
 // Forward declarations
 class ZigbeeExposeNumeric;

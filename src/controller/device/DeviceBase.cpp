@@ -1,5 +1,5 @@
 #include "controller/device/DeviceBase.h"
-#include "shared_core/common/util/log.h"
+#include "jivi_core/common/util/log.h"
 #include "controller/database/DeviceDAO.h"
 #include "controller/ControllerBase.h"
 

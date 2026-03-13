@@ -1,5 +1,5 @@
 #include "controller/device/expose/ZigbeeExposeText.h"
-#include "shared_core/common/util/log.h"
+#include "jivi_core/common/util/log.h"
 
 ZigbeeExposeText::ZigbeeExposeText(int access, const std::string& description, const std::string& label,
                                    const std::string& property,

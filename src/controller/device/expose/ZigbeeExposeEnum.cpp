@@ -1,5 +1,5 @@
 #include "controller/device/expose/ZigbeeExposeEnum.h"
-#include "shared_core/common/util/log.h"
+#include "jivi_core/common/util/log.h"
 
 ZigbeeExposeEnum::ZigbeeExposeEnum(int access, const std::string& description, const std::string& label,
                                    const std::string& property,

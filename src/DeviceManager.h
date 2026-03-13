@@ -8,8 +8,8 @@
 #include <cstdint>
 #include <sdbus-c++/sdbus-c++.h>
 #include "dbus/DeviceManagerAdaptor.h"
-#include "shared_core/common/result_code.h"
-#include "shared_core/common/util/log.h"
+#include "jivi_core/common/result_code.h"
+#include "jivi_core/common/util/log.h"
 #include <json/json.h>
 #include "controller/ControllerBase.h"
 #include "controller/device/DeviceBase.h"

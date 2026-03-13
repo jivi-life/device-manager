@@ -43,19 +43,6 @@ else
     echo "[✅] pkg-config: jsoncpp found"
 fi
 
-# sdbus-c++ 개발 패키지 검사
-echo "🔍 Checking sdbus-c++ development package..."
-if ! pkg-config --exists sdbus-c++; then
-    if [[ "$OS" == "Darwin" ]]; then
-        MISSING_CMDS+=("sdbus-c++")
-    else
-        MISSING_CMDS+=("libsdbus-c++-dev")
-    fi
-    echo "[❌] pkg-config: sdbus-c++ not found"
-else
-    echo "[✅] pkg-config: sdbus-c++ found"
-fi
-
 # systemd 개발 패키지 검사
 echo "🔍 Checking systemd development package..."
 if ! pkg-config --exists libsystemd; then

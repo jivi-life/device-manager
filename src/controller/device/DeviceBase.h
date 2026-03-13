@@ -9,8 +9,8 @@
 #include <memory>
 #include <sdbus-c++/sdbus-c++.h>
 #include "dbus/DeviceAdaptor.h"
-#include "shared_core/common/result_code.h"
-#include "shared_core/common/client/devicemanager/dm_types.h"
+#include "jivi_core/common/result_code.h"
+#include "jivi_core/common/client/devicemanager/dm_types.h"
 
 #define DEVICE_DBUS_PATH_PREFIX "/com/jivi/DeviceManager/Device/"
 

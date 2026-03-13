@@ -3,9 +3,9 @@
 #include <map>
 #include <variant>
 #include <sdbus-c++/sdbus-c++.h>
-#include "shared_core/common/result_code.h"
+#include "jivi_core/common/result_code.h"
 #include "controller/ControllerBase.h"
-#include "shared_core/common/util/log.h"
+#include "jivi_core/common/util/log.h"
 
 #define MATTER_CONTROLLER_DBUS_PATH "/com/jivi/DeviceManager/MatterController"
 
