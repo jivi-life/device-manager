@@ -1,6 +1,6 @@
-#include "controller/device/DeviceBase.h"
+#include "device/DeviceBase.h"
 #include "jivi_core/common/util/log.h"
-#include "controller/database/DeviceDAO.h"
+#include "database/DeviceDAO.h"
 #include "controller/ControllerBase.h"
 
 namespace {

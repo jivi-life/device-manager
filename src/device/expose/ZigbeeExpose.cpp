@@ -1,10 +1,10 @@
-#include "controller/device/expose/ZigbeeExpose.h"
-#include "controller/device/expose/ZigbeeExposeNumeric.h"
-#include "controller/device/expose/ZigbeeExposeBinary.h"
-#include "controller/device/expose/ZigbeeExposeEnum.h"
-#include "controller/device/expose/ZigbeeExposeComposite.h"
-#include "controller/device/expose/ZigbeeExposeList.h"
-#include "controller/device/expose/ZigbeeExposeText.h"
+#include "device/expose/ZigbeeExpose.h"
+#include "device/expose/ZigbeeExposeNumeric.h"
+#include "device/expose/ZigbeeExposeBinary.h"
+#include "device/expose/ZigbeeExposeEnum.h"
+#include "device/expose/ZigbeeExposeComposite.h"
+#include "device/expose/ZigbeeExposeList.h"
+#include "device/expose/ZigbeeExposeText.h"
 #include "jivi_core/common/util/log.h"
 
 ZigbeeExpose::ZigbeeExpose(int access, const std::string& description, const std::string& label,

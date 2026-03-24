@@ -54,21 +54,21 @@ set(SOURCES
     src/controller/MatterController.cpp
     
     # Device
-    src/controller/device/DeviceBase.cpp
-    src/controller/device/DeviceEndpoint.cpp
-    src/controller/device/ZigbeeDevice.cpp
+    src/device/DeviceBase.cpp
+    src/device/DeviceEndpoint.cpp
+    src/device/ZigbeeDevice.cpp
     
     # Device Expose
-    src/controller/device/expose/ZigbeeExpose.cpp
-    src/controller/device/expose/ZigbeeExposeNumeric.cpp
-    src/controller/device/expose/ZigbeeExposeBinary.cpp
-    src/controller/device/expose/ZigbeeExposeEnum.cpp
-    src/controller/device/expose/ZigbeeExposeComposite.cpp
-    src/controller/device/expose/ZigbeeExposeList.cpp
-    src/controller/device/expose/ZigbeeExposeText.cpp
+    src/device/expose/ZigbeeExpose.cpp
+    src/device/expose/ZigbeeExposeNumeric.cpp
+    src/device/expose/ZigbeeExposeBinary.cpp
+    src/device/expose/ZigbeeExposeEnum.cpp
+    src/device/expose/ZigbeeExposeComposite.cpp
+    src/device/expose/ZigbeeExposeList.cpp
+    src/device/expose/ZigbeeExposeText.cpp
     
     # Database (ObjectBox generated impl from jivi)
-    src/controller/database/DeviceDAO.cpp
+    src/database/DeviceDAO.cpp
     ${JIVI_PREFIX}/include/jivi_core/objectbox/devicemanager/DeviceManager.obx.cpp
 )
 

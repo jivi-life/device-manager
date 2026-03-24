@@ -7,7 +7,7 @@
 #include <condition_variable>
 #include "jivi_core/common/util/log.h"
 #include <json/json.h>
-#include "controller/device/ZigbeeDevice.h"
+#include "device/ZigbeeDevice.h"
 #include "mqtt/MqttAdapter.h"
 #include "jivi_core/common/result_code.h"
 #include "controller/ControllerBase.h"

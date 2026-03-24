@@ -1,6 +1,6 @@
 #pragma once
 
-#include "controller/device/expose/ZigbeeExpose.h"
+#include "device/expose/ZigbeeExpose.h"
 
 class ZigbeeExposeBinary : public ZigbeeExpose {
 public:

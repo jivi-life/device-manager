@@ -1,16 +1,16 @@
-#include "controller/device/ZigbeeDevice.h"
+#include "device/ZigbeeDevice.h"
 
 #include <future>
 #include <set>
 #include <sstream>
 
-#include "controller/device/expose/ZigbeeExposeBinary.h"
-#include "controller/device/expose/ZigbeeExposeComposite.h"
-#include "controller/device/expose/ZigbeeExposeEnum.h"
-#include "controller/device/expose/ZigbeeExposeList.h"
-#include "controller/device/expose/ZigbeeExposeNumeric.h"
-#include "controller/device/expose/ZigbeeExposeText.h"
-#include "controller/database/DeviceDAO.h"
+#include "device/expose/ZigbeeExposeBinary.h"
+#include "device/expose/ZigbeeExposeComposite.h"
+#include "device/expose/ZigbeeExposeEnum.h"
+#include "device/expose/ZigbeeExposeList.h"
+#include "device/expose/ZigbeeExposeNumeric.h"
+#include "device/expose/ZigbeeExposeText.h"
+#include "database/DeviceDAO.h"
 
 ZigbeeDevice::ZigbeeDevice(const Json::Value& z2mDeviceJsonData, sdbus::IConnection& connection)
     : DeviceBase(connection, z2mDeviceJsonData["ieee_address"].asString())

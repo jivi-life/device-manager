@@ -1,4 +1,4 @@
-#include "controller/device/expose/ZigbeeExposeList.h"
+#include "device/expose/ZigbeeExposeList.h"
 #include "jivi_core/common/util/log.h"
 
 ZigbeeExposeList::ZigbeeExposeList(int access, const std::string& description, const std::string& label,

@@ -10,7 +10,7 @@
 #include <sdbus-c++/sdbus-c++.h>
 #include "dbus/ControllerAdaptor.h"
 #include "jivi_core/common/result_code.h"
-#include "controller/device/DeviceBase.h"
+#include "device/DeviceBase.h"
 #include "jivi_core/common/util/log.h"
 
 /** com.jivi.DeviceManager.Controller DBus 인터페이스 구현 (Zigbee/Matter 공통).

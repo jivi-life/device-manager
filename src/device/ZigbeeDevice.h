@@ -8,10 +8,10 @@
 #include <chrono>
 #include <memory>
 #include <functional>
-#include "controller/device/DeviceBase.h"
-#include "controller/device/zigbee_defs.h"
-#include "controller/device/expose/ZigbeeExpose.h"
-#include "controller/device/DeviceEndpoint.h"
+#include "device/DeviceBase.h"
+#include "device/zigbee_defs.h"
+#include "device/expose/ZigbeeExpose.h"
+#include "device/DeviceEndpoint.h"
 #include "mqtt/MqttAdapter.h"
 #include "jivi_core/common/util/log.h"
 #include <json/json.h>

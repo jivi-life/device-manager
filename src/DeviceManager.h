@@ -12,10 +12,10 @@
 #include "jivi_core/common/util/log.h"
 #include <json/json.h>
 #include "controller/ControllerBase.h"
-#include "controller/device/DeviceBase.h"
+#include "device/DeviceBase.h"
 #include "controller/ZigbeeController.h"
 #include "controller/MatterController.h"
-#include "controller/database/DeviceDAO.h"
+#include "database/DeviceDAO.h"
 
 #define DEVICE_MANAGER_DBUS_PATH "/com/jivi/DeviceManager"
 

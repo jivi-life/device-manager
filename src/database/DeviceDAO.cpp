@@ -1,5 +1,5 @@
 #define OBX_CPP_FILE
-#include "controller/database/DeviceDAO.h"
+#include "database/DeviceDAO.h"
 
 DeviceDAO::DeviceDAO() : _store(nullptr) {
     Initialize("build/devicemanager-obx");

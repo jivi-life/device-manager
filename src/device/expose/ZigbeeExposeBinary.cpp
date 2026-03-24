@@ -1,4 +1,4 @@
-#include "controller/device/expose/ZigbeeExposeBinary.h"
+#include "device/expose/ZigbeeExposeBinary.h"
 #include "jivi_core/common/util/log.h"
 #include <algorithm>
 #include <cctype>

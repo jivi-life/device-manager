@@ -1,7 +1,7 @@
-#include "controller/device/DeviceEndpoint.h"
+#include "device/DeviceEndpoint.h"
 #include "jivi_core/common/util/log.h"
-#include "controller/device/expose/zigbee_expose_defs.h"
-#include "controller/database/DeviceDAO.h"
+#include "device/expose/zigbee_expose_defs.h"
+#include "database/DeviceDAO.h"
 #include <sstream>
 #include <future>
 

@@ -11,7 +11,7 @@
 #include "dbus/EndpointAdaptor.h"
 #include "jivi_core/common/result_code.h"
 #include "jivi_core/common/client/devicemanager/dm_types.h"
-#include "controller/device/expose/ZigbeeExpose.h"
+#include "device/expose/ZigbeeExpose.h"
 #include "mqtt/MqttAdapter.h"
 
 using StateVariantMap = std::map<std::string, sdbus::Variant>;
