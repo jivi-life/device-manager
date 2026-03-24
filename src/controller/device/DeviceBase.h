@@ -45,7 +45,7 @@ public:
     void ResetLocation();
 
 protected:
-    dm_client::DeviceInfo GetInfo() override;
+    dm_client::DeviceInfo GetInfo(const std::string& locale) override;
     std::map<std::string, std::string> GetEndpointIdPathList() override;
     int32_t SetName(const std::string& deviceName) override;
     std::tuple<std::string, int32_t> GetName() override;

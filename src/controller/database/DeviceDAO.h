@@ -30,6 +30,15 @@ public:
     std::optional<DeviceIdName> GetDeviceByDeviceId(const std::string& deviceId);
     // Set device location (0 = clear)
     void SetDeviceLocationId(const std::string& deviceId, uint64_t locationId);
+    // Get locale-specific device metadata by deviceId + locale
+    std::optional<DeviceLocaleInfo> GetDeviceLocaleInfo(const std::string& deviceId, const std::string& locale);
+    // Insert or update locale-specific device metadata
+    void UpsertDeviceLocaleInfo(const std::string& deviceId,
+                                const std::string& locale,
+                                const std::string& type,
+                                const std::string& description,
+                                const std::string& vendor,
+                                const std::string& powerSource);
 
     // Location CRUD
     std::vector<dm_client::LocationInfo> GetLocationList();
@@ -46,6 +55,25 @@ public:
     std::optional<EndpointIdName> GetEndpointByDeviceIdAndEndpointId(const std::string& deviceId, const std::string& endpointId);
     // Delete Endpoint by deviceId and endpointId
     void DeleteEndpoint(const std::string& deviceId, const std::string& endpointId);
+    // Get locale-specific endpoint metadata by deviceId + endpointId + locale
+    std::optional<EndpointLocaleInfo> GetEndpointLocaleInfo(const std::string& deviceId, const std::string& endpointId, const std::string& locale);
+    // Insert or update locale-specific endpoint metadata
+    void UpsertEndpointLocaleInfo(const std::string& deviceId,
+                                  const std::string& endpointId,
+                                  const std::string& locale,
+                                  const std::string& name);
+    // Get locale-specific expose metadata by deviceId + endpointId + property + locale
+    std::optional<ExposeLocaleInfo> GetExposeLocaleInfo(const std::string& deviceId,
+                                                        const std::string& endpointId,
+                                                        const std::string& property,
+                                                        const std::string& locale);
+    // Insert or update locale-specific expose metadata
+    void UpsertExposeLocaleInfo(const std::string& deviceId,
+                                const std::string& endpointId,
+                                const std::string& property,
+                                const std::string& locale,
+                                const std::string& label,
+                                const std::string& description);
 
     bool IsInitialized() const;
 
@@ -63,4 +91,7 @@ private:
     std::optional<obx::Box<Location>> _locationBox;
     std::optional<obx::Box<DeviceIdName>> _deviceBox;
     std::optional<obx::Box<EndpointIdName>> _endpointBox;
+    std::optional<obx::Box<DeviceLocaleInfo>> _deviceLocaleInfoBox;
+    std::optional<obx::Box<EndpointLocaleInfo>> _endpointLocaleInfoBox;
+    std::optional<obx::Box<ExposeLocaleInfo>> _exposeLocaleInfoBox;
 };

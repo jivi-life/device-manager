@@ -41,7 +41,7 @@ public:
     void EmitNameChanged(const std::string& endpointName);
 
 private:
-    dm_client::EndpointInfoDBus GetInfo() override;
+    dm_client::EndpointInfoDBus GetInfo(const std::string& locale) override;
     dm_client::EndpointStateDBus GetState() override;
     int32_t SetState(const StateVariantMap& stateMap) override;
     int32_t SetName(const std::string& deviceName) override;

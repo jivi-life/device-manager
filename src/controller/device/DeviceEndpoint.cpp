@@ -5,6 +5,21 @@
 #include <sstream>
 #include <future>
 
+namespace {
+
+std::string normalizeLocale(const std::string& locale) {
+    return locale.empty() ? "en_US" : locale;
+}
+
+bool hasCustomEndpointName(const std::string& endpointId, const std::string& endpointName) {
+    if (endpointId.empty() || endpointId[0] == '_') {
+        return true;
+    }
+    return endpointName != endpointId;
+}
+
+}
+
 DeviceEndpoint::DeviceEndpoint(sdbus::IConnection& connection,
                                const std::string& objectPath,
                                const std::string& endpointId,
@@ -35,13 +50,36 @@ DeviceEndpoint::~DeviceEndpoint() {
 
 // --- D-Bus adaptor overrides ---
 
-dm_client::EndpointInfoDBus DeviceEndpoint::GetInfo() {
+dm_client::EndpointInfoDBus DeviceEndpoint::GetInfo(const std::string& locale) {
+    const std::string resolvedLocale = normalizeLocale(locale);
     std::string endpointName;
     GetEndpointName(endpointName);
 
+    if (!hasCustomEndpointName(_endpointId, endpointName)) {
+        auto localizedEndpoint = DeviceDAO::GetInstance().GetEndpointLocaleInfo(_deviceId, _endpointId, resolvedLocale);
+        if (localizedEndpoint.has_value() && !localizedEndpoint->name.empty()) {
+            endpointName = localizedEndpoint->name;
+        }
+    }
+
     std::vector<dm_client::ExposeInfoDBus> exposesVec;
     for (const auto& [key, expose] : _exposes) {
-        if (expose) exposesVec.push_back(expose->toExposeInfo());
+        if (!expose) {
+            continue;
+        }
+
+        dm_client::ExposeInfoDBus exposeInfo = expose->toExposeInfo();
+        const std::string propertyKey = exposeInfo.property.empty() ? key : exposeInfo.property;
+        auto localizedExpose = DeviceDAO::GetInstance().GetExposeLocaleInfo(_deviceId, _endpointId, propertyKey, resolvedLocale);
+        if (localizedExpose.has_value()) {
+            if (!localizedExpose->label.empty()) {
+                exposeInfo.label = localizedExpose->label;
+            }
+            if (!localizedExpose->description.empty()) {
+                exposeInfo.description = localizedExpose->description;
+            }
+        }
+        exposesVec.push_back(std::move(exposeInfo));
     }
 
     return dm_client::EndpointInfoDBus{

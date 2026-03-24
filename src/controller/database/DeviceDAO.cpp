@@ -6,6 +6,9 @@ DeviceDAO::DeviceDAO() : _store(nullptr) {
     _locationBox.emplace(GetStore());
     _deviceBox.emplace(GetStore());
     _endpointBox.emplace(GetStore());
+    _deviceLocaleInfoBox.emplace(GetStore());
+    _endpointLocaleInfoBox.emplace(GetStore());
+    _exposeLocaleInfoBox.emplace(GetStore());
 }
 
 DeviceDAO::~DeviceDAO() {
@@ -158,6 +161,33 @@ void DeviceDAO::DeleteDevice(const std::string& deviceId) {
                     static_cast<unsigned long long>(endpointRemovedCount), deviceId.c_str());
             }
         }
+
+        if (_deviceLocaleInfoBox.has_value()) {
+            auto deviceLocalizedQuery = _deviceLocaleInfoBox->query(DeviceLocaleInfo_::deviceId.equals(deviceId)).build();
+            uint64_t removedLocalizedDevices = deviceLocalizedQuery.remove();
+            if (removedLocalizedDevices > 0) {
+                LOG("Deleted %llu localized device row(s) for deviceId: %s",
+                    static_cast<unsigned long long>(removedLocalizedDevices), deviceId.c_str());
+            }
+        }
+
+        if (_endpointLocaleInfoBox.has_value()) {
+            auto endpointLocalizedQuery = _endpointLocaleInfoBox->query(EndpointLocaleInfo_::deviceId.equals(deviceId)).build();
+            uint64_t removedLocalizedEndpoints = endpointLocalizedQuery.remove();
+            if (removedLocalizedEndpoints > 0) {
+                LOG("Deleted %llu localized endpoint row(s) for deviceId: %s",
+                    static_cast<unsigned long long>(removedLocalizedEndpoints), deviceId.c_str());
+            }
+        }
+
+        if (_exposeLocaleInfoBox.has_value()) {
+            auto exposeLocalizedQuery = _exposeLocaleInfoBox->query(ExposeLocaleInfo_::deviceId.equals(deviceId)).build();
+            uint64_t removedLocalizedExposes = exposeLocalizedQuery.remove();
+            if (removedLocalizedExposes > 0) {
+                LOG("Deleted %llu localized expose row(s) for deviceId: %s",
+                    static_cast<unsigned long long>(removedLocalizedExposes), deviceId.c_str());
+            }
+        }
     } catch (const obx::Exception& e) {
         ERROR("Failed to delete device %s: %s", deviceId.c_str(), e.what());
         throw;
@@ -199,6 +229,58 @@ void DeviceDAO::SetDeviceLocationId(const std::string& deviceId, uint64_t locati
         LOG("Set device location: %s -> locationId %llu", deviceId.c_str(), static_cast<unsigned long long>(locationId));
     } catch (const obx::Exception& e) {
         ERROR("Failed to set device location %s: %s", deviceId.c_str(), e.what());
+        throw;
+    }
+}
+
+std::optional<DeviceLocaleInfo> DeviceDAO::GetDeviceLocaleInfo(const std::string& deviceId, const std::string& locale) {
+    if (!_deviceLocaleInfoBox.has_value()) {
+        throw std::runtime_error("DeviceDAO deviceLocalizedBox is not initialized");
+    }
+
+    try {
+        auto query = _deviceLocaleInfoBox->query(
+            DeviceLocaleInfo_::deviceId.equals(deviceId) && DeviceLocaleInfo_::locale.equals(locale)
+        ).build();
+        auto results = query.find();
+        if (!results.empty()) {
+            return results[0];
+        }
+        return std::nullopt;
+    } catch (const obx::Exception& e) {
+        ERROR("Failed to get localized device info %s/%s: %s", deviceId.c_str(), locale.c_str(), e.what());
+        throw;
+    }
+}
+
+void DeviceDAO::UpsertDeviceLocaleInfo(const std::string& deviceId,
+                                       const std::string& locale,
+                                       const std::string& type,
+                                       const std::string& description,
+                                       const std::string& vendor,
+                                       const std::string& powerSource) {
+    if (!_deviceLocaleInfoBox.has_value()) {
+        throw std::runtime_error("DeviceDAO deviceLocalizedBox is not initialized");
+    }
+
+    try {
+        auto existing = GetDeviceLocaleInfo(deviceId, locale);
+        DeviceLocaleInfo row;
+        if (existing.has_value()) {
+            row = existing.value();
+        } else {
+            row.id = 0;
+            row.deviceId = deviceId;
+            row.locale = locale;
+        }
+
+        row.type = type;
+        row.description = description;
+        row.vendor = vendor;
+        row.powerSource = powerSource;
+        _deviceLocaleInfoBox->put(row);
+    } catch (const obx::Exception& e) {
+        ERROR("Failed to upsert localized device info %s/%s: %s", deviceId.c_str(), locale.c_str(), e.what());
         throw;
     }
 }
@@ -401,8 +483,146 @@ void DeviceDAO::DeleteEndpoint(const std::string& deviceId, const std::string& e
         } else {
             LOG("Endpoint not found for deletion: %s/%s", deviceId.c_str(), endpointId.c_str());
         }
+
+        if (_endpointLocaleInfoBox.has_value()) {
+            auto endpointLocalizedQuery = _endpointLocaleInfoBox->query(
+                EndpointLocaleInfo_::deviceId.equals(deviceId) &&
+                EndpointLocaleInfo_::endpointId.equals(endpointId)
+            ).build();
+            uint64_t removedLocalizedEndpoints = endpointLocalizedQuery.remove();
+            if (removedLocalizedEndpoints > 0) {
+                LOG("Deleted %llu localized endpoint row(s) with deviceId: %s, endpointId: %s",
+                    static_cast<unsigned long long>(removedLocalizedEndpoints), deviceId.c_str(), endpointId.c_str());
+            }
+        }
+
+        if (_exposeLocaleInfoBox.has_value()) {
+            auto exposeLocalizedQuery = _exposeLocaleInfoBox->query(
+                ExposeLocaleInfo_::deviceId.equals(deviceId) &&
+                ExposeLocaleInfo_::endpointId.equals(endpointId)
+            ).build();
+            uint64_t removedLocalizedExposes = exposeLocalizedQuery.remove();
+            if (removedLocalizedExposes > 0) {
+                LOG("Deleted %llu localized expose row(s) with deviceId: %s, endpointId: %s",
+                    static_cast<unsigned long long>(removedLocalizedExposes), deviceId.c_str(), endpointId.c_str());
+            }
+        }
     } catch (const obx::Exception& e) {
         ERROR("Failed to delete endpoint %s/%s: %s", deviceId.c_str(), endpointId.c_str(), e.what());
+        throw;
+    }
+}
+
+std::optional<EndpointLocaleInfo> DeviceDAO::GetEndpointLocaleInfo(const std::string& deviceId,
+                                                                   const std::string& endpointId,
+                                                                   const std::string& locale) {
+    if (!_endpointLocaleInfoBox.has_value()) {
+        throw std::runtime_error("DeviceDAO endpointLocalizedBox is not initialized");
+    }
+
+    try {
+        auto query = _endpointLocaleInfoBox->query(
+            EndpointLocaleInfo_::deviceId.equals(deviceId) &&
+            EndpointLocaleInfo_::endpointId.equals(endpointId) &&
+            EndpointLocaleInfo_::locale.equals(locale)
+        ).build();
+        auto results = query.find();
+        if (!results.empty()) {
+            return results[0];
+        }
+        return std::nullopt;
+    } catch (const obx::Exception& e) {
+        ERROR("Failed to get localized endpoint info %s/%s/%s: %s",
+              deviceId.c_str(), endpointId.c_str(), locale.c_str(), e.what());
+        throw;
+    }
+}
+
+void DeviceDAO::UpsertEndpointLocaleInfo(const std::string& deviceId,
+                                         const std::string& endpointId,
+                                         const std::string& locale,
+                                         const std::string& name) {
+    if (!_endpointLocaleInfoBox.has_value()) {
+        throw std::runtime_error("DeviceDAO endpointLocalizedBox is not initialized");
+    }
+
+    try {
+        auto existing = GetEndpointLocaleInfo(deviceId, endpointId, locale);
+        EndpointLocaleInfo row;
+        if (existing.has_value()) {
+            row = existing.value();
+        } else {
+            row.id = 0;
+            row.deviceId = deviceId;
+            row.endpointId = endpointId;
+            row.locale = locale;
+        }
+
+        row.name = name;
+        _endpointLocaleInfoBox->put(row);
+    } catch (const obx::Exception& e) {
+        ERROR("Failed to upsert localized endpoint info %s/%s/%s: %s",
+              deviceId.c_str(), endpointId.c_str(), locale.c_str(), e.what());
+        throw;
+    }
+}
+
+std::optional<ExposeLocaleInfo> DeviceDAO::GetExposeLocaleInfo(const std::string& deviceId,
+                                                               const std::string& endpointId,
+                                                               const std::string& property,
+                                                               const std::string& locale) {
+    if (!_exposeLocaleInfoBox.has_value()) {
+        throw std::runtime_error("DeviceDAO exposeLocalizedBox is not initialized");
+    }
+
+    try {
+        auto query = _exposeLocaleInfoBox->query(
+            ExposeLocaleInfo_::deviceId.equals(deviceId) &&
+            ExposeLocaleInfo_::endpointId.equals(endpointId) &&
+            ExposeLocaleInfo_::property.equals(property) &&
+            ExposeLocaleInfo_::locale.equals(locale)
+        ).build();
+        auto results = query.find();
+        if (!results.empty()) {
+            return results[0];
+        }
+        return std::nullopt;
+    } catch (const obx::Exception& e) {
+        ERROR("Failed to get localized expose info %s/%s/%s/%s: %s",
+              deviceId.c_str(), endpointId.c_str(), property.c_str(), locale.c_str(), e.what());
+        throw;
+    }
+}
+
+void DeviceDAO::UpsertExposeLocaleInfo(const std::string& deviceId,
+                                       const std::string& endpointId,
+                                       const std::string& property,
+                                       const std::string& locale,
+                                       const std::string& label,
+                                       const std::string& description) {
+    if (!_exposeLocaleInfoBox.has_value()) {
+        throw std::runtime_error("DeviceDAO exposeLocalizedBox is not initialized");
+    }
+
+    try {
+        auto existing = GetExposeLocaleInfo(deviceId, endpointId, property, locale);
+        ExposeLocaleInfo row;
+        if (existing.has_value()) {
+            row = existing.value();
+        } else {
+            row.id = 0;
+            row.deviceId = deviceId;
+            row.endpointId = endpointId;
+            row.property = property;
+            row.locale = locale;
+        }
+
+        row.label = label;
+        row.description = description;
+        _exposeLocaleInfoBox->put(row);
+    } catch (const obx::Exception& e) {
+        ERROR("Failed to upsert localized expose info %s/%s/%s/%s: %s",
+              deviceId.c_str(), endpointId.c_str(), property.c_str(), locale.c_str(), e.what());
         throw;
     }
 }

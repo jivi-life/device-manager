@@ -3,6 +3,14 @@
 #include "controller/database/DeviceDAO.h"
 #include "controller/ControllerBase.h"
 
+namespace {
+
+std::string normalizeLocale(const std::string& locale) {
+    return locale.empty() ? "en_US" : locale;
+}
+
+}
+
 DeviceBase::DeviceBase(sdbus::IConnection& connection, const std::string& deviceId)
     : AdaptorInterfaces(connection, sdbus::ObjectPath{std::string(DEVICE_DBUS_PATH_PREFIX) + deviceId})
     , _deviceId(deviceId)
@@ -17,9 +25,28 @@ DeviceBase::~DeviceBase() {
     unregisterAdaptor();
 }
 
-dm_client::DeviceInfo DeviceBase::GetInfo() {
-    LOG("[DBus] GetInfo called for device: %s", _deviceId.c_str());
-    return GetDeviceInfoStruct();
+dm_client::DeviceInfo DeviceBase::GetInfo(const std::string& locale) {
+    const std::string resolvedLocale = normalizeLocale(locale);
+    LOG("[DBus] GetInfo called for device: %s, locale: %s", _deviceId.c_str(), resolvedLocale.c_str());
+
+    dm_client::DeviceInfo info = GetDeviceInfoStruct();
+    auto localizedInfo = DeviceDAO::GetInstance().GetDeviceLocaleInfo(_deviceId, resolvedLocale);
+    if (localizedInfo.has_value()) {
+        if (!localizedInfo->type.empty()) {
+            info.type = localizedInfo->type;
+        }
+        if (!localizedInfo->description.empty()) {
+            info.description = localizedInfo->description;
+        }
+        if (!localizedInfo->vendor.empty()) {
+            info.vendor = localizedInfo->vendor;
+        }
+        if (!localizedInfo->powerSource.empty()) {
+            info.powerSource = localizedInfo->powerSource;
+        }
+    }
+
+    return info;
 }
 
 std::map<std::string, std::string> DeviceBase::GetEndpointIdPathList() {

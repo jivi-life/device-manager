@@ -30,8 +30,9 @@ protected:
     {
         m_object.addVTable(
             sdbus::registerMethod("GetInfo")
+                .withInputParamNames("locale")
                 .withOutputParamNames("endpointInfo")
-                .implementedAs([this](){ return this->GetInfo(); }),
+                .implementedAs([this](const std::string& locale){ return this->GetInfo(locale); }),
             sdbus::registerMethod("GetState")
                 .withOutputParamNames("endpointState")
                 .implementedAs([this](){ return this->GetState(); }),
@@ -63,7 +64,7 @@ public:
     }
 
 private:
-    virtual dm_client::EndpointInfoDBus GetInfo() = 0;
+    virtual dm_client::EndpointInfoDBus GetInfo(const std::string& locale) = 0;
     virtual dm_client::EndpointStateDBus GetState() = 0;
     virtual int32_t SetState(const std::map<std::string, sdbus::Variant>& state) = 0;
     virtual int32_t SetName(const std::string& deviceName) = 0;
