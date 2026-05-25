@@ -1,48 +1,47 @@
 #include <atomic>
 #include <csignal>
+#include <cstdlib>
 #include "jivi_core/common/util/log.h"
+#include "jivi_core/http/HttpServer.h"
+#include "jivi_core/service/devicemanager/DeviceManagerService.h"
+#include "controller/ControllerBase.h"
 #include "DeviceManager.h"
-#include <sdbus-c++/sdbus-c++.h>
 #include <systemd/sd-daemon.h>
 
-static sdbus::IConnection* g_connection = nullptr;
+static std::atomic<bool> g_running{true};
 
-// 시그널 핸들러: SIGINT/SIGTERM 시 이벤트 루프 종료
 void signalHandler(int signal) {
-    LOG("Received signal %d. shutdown...", signal);
-    if (g_connection) {
-        g_connection->leaveEventLoop();
-    }
+    LOG("Received signal %d. Shutting down...", signal);
+    g_running.store(false);
 }
 
 int main() {
-    LOG("Starting Device Manager.");
+    LOG("Starting Device Manager (HTTP mode).");
 
-    signal(SIGINT, signalHandler);
+    signal(SIGINT,  signalHandler);
     signal(SIGTERM, signalHandler);
 
-    // D-Bus(sdbus) 세션 버스 연결
-    auto connection = sdbus::createSessionBusConnection();
-    if (!connection) {
-        ERROR("Failed to connect to D-Bus");
-        return 1;
-    }
+    const char* portEnv = std::getenv("JIVI_DM_PORT");
+    int port = portEnv ? std::atoi(portEnv) : 8081;
 
-    // D-Bus 버스 이름 등록
-    connection->requestName(sdbus::ServiceName("com.jivi.DeviceManager"));
+    jivi::http::HttpServer server("0.0.0.0", port);
+    DeviceManager deviceManager;
 
-    g_connection = connection.get();
-    // DeviceManager 초기화 (DBus 인터페이스 자체적으로 관리)
-    DeviceManager deviceManager(*connection);
+    jivi::service::dm::DeviceManagerService svc(server, deviceManager);
 
-    // systemd에 서비스 준비 완료 알림. 이 명령 이후 다른 프로그램이 실행됨.
-    LOG("Device Manager DBus setup completed. Notifying systemd...");
+    // DeviceBase / ControllerBase 에서 SSE 이벤트를 브로드캐스트할 수 있도록 주입
+    ControllerBase::SetBroadcaster(&svc.Events());
+
+    server.Start();
+    LOG("Device Manager HTTP server listening on port %d", port);
+
     sd_notify(0, "READY=1");
 
-    // 메인 루프 (sdbus 이벤트 루프)
-    connection->enterEventLoop();
+    while (g_running.load()) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(100));
+    }
 
     LOG("Shutting down Device Manager...");
-    g_connection = nullptr;
+    server.Stop();
     return 0;
 }

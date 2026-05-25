@@ -33,19 +33,19 @@ std::shared_ptr<ZigbeeExposeEnum> ZigbeeExposeEnum::fromJson(const Json::Value& 
     }
 }
 
-dm_client::ExposeInfoDBus ZigbeeExposeEnum::toExposeInfo() const {
-    std::map<std::string, sdbus::Variant> attrs;
+jivi::model::Expose ZigbeeExposeEnum::toExposeInfo() const {
+    nlohmann::json attrs;
 
-    std::vector<std::string> valuesVec;
+    nlohmann::json valuesArr = nlohmann::json::array();
     for (const auto& v : _values) {
-        valuesVec.push_back(v.asString());
+        valuesArr.push_back(v.asString());
     }
-    attrs["values"] = sdbus::Variant(valuesVec);
+    attrs["values"] = valuesArr;
 
-    if (_category.has_value()) attrs["category"] = sdbus::Variant(_category.value());
-    if (_endpoint.has_value()) attrs["endpoint"] = sdbus::Variant(_endpoint.value());
+    if (_category.has_value()) attrs["category"] = _category.value();
+    if (_endpoint.has_value()) attrs["endpoint"] = _endpoint.value();
 
-    return dm_client::ExposeInfoDBus{typeToString(), _property, _label, _description, _access, std::move(attrs)};
+    return jivi::model::Expose{typeToString(), _property, _label, _description, _access, std::move(attrs)};
 }
 
 std::pair<zigbee::expose::CheckResultCode, Json::Value> ZigbeeExposeEnum::validateAndPrepareMqttJson(const Json::Value& value) const {

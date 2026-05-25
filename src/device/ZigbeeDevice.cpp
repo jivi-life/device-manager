@@ -12,9 +12,8 @@
 #include "device/expose/ZigbeeExposeText.h"
 #include "database/DeviceDAO.h"
 
-ZigbeeDevice::ZigbeeDevice(const Json::Value& z2mDeviceJsonData, sdbus::IConnection& connection)
-    : DeviceBase(connection, z2mDeviceJsonData["ieee_address"].asString())
-    , _connection(&connection) {
+ZigbeeDevice::ZigbeeDevice(const Json::Value& z2mDeviceJsonData)
+    : DeviceBase(z2mDeviceJsonData["ieee_address"].asString()) {
     _protocolType = "Zigbee";
     
     // 저장된 device name, location을 DB에서 읽어와서 restore
@@ -119,45 +118,43 @@ zigbee::device::Type ZigbeeDevice::getType() {
     return _type;
 }
 
-dm_client::DeviceInfo ZigbeeDevice::GetDeviceInfoStruct() const {
-    dm_client::DeviceInfo info;
-    info.protocolType = _protocolType;
-    info.deviceId = _deviceId;
-    info.name = _deviceName;
+jivi::model::Device ZigbeeDevice::GetJiviModelDevice() const {
+    jivi::model::Device d;
+    d.protocolType = _protocolType;
+    d.deviceId     = _deviceId;
+    d.name         = _deviceName;
 
     switch (_type) {
-        case zigbee::device::Type::COORDINATOR: info.type = "Coordinator"; break;
-        case zigbee::device::Type::ROUTER:      info.type = "Router";      break;
-        case zigbee::device::Type::ENDDEVICE:   info.type = "EndDevice";   break;
-        case zigbee::device::Type::GREENPOWER:  info.type = "GreenPower";  break;
-        default:                                info.type = "Unknown";     break;
+        case zigbee::device::Type::COORDINATOR: d.type = "Coordinator"; break;
+        case zigbee::device::Type::ROUTER:      d.type = "Router";      break;
+        case zigbee::device::Type::ENDDEVICE:   d.type = "EndDevice";   break;
+        case zigbee::device::Type::GREENPOWER:  d.type = "GreenPower";  break;
+        default:                                d.type = "Unknown";     break;
     }
 
-    info.description = _description;
-    info.model = _model;
-    info.vendor = _vendor;
-    info.powerSource = _powerSource.value_or("");
-    info.interviewCompleted = _interviewCompleted;
-    info.interviewing = _interviewing;
-    info.supportsOta = _supportsOta;
-    info.online = _online;
+    d.description        = _description;
+    d.model              = _model;
+    d.vendor             = _vendor;
+    d.powerSource        = _powerSource.value_or("");
+    d.interviewCompleted = _interviewCompleted;
+    d.interviewing       = _interviewing;
+    d.supportsOta        = _supportsOta;
+    d.online             = _online;
+    d.locationId         = _locationId;
 
-    for (const auto& [endpointId, _] : _endpointObjects) {
-        info.endpointIds.push_back(endpointId);
-    }
-
-    info.locationId = _locationId;
-
-    return info;
-}
-
-std::map<std::string, std::string> ZigbeeDevice::GetEndpointIdPathMap() const {
-    std::map<std::string, std::string> endpointIdPathMap;
     for (const auto& [endpointId, endpointObj] : _endpointObjects) {
         if (!endpointObj) continue;
-        endpointIdPathMap[endpointId] = endpointObj->GetDbusObjectPath();
+        d.endpoints.push_back(endpointObj->BuildEndpoint());
     }
-    return endpointIdPathMap;
+
+    return d;
+}
+
+std::vector<std::string> ZigbeeDevice::GetEndpointIds() const {
+    std::vector<std::string> ids;
+    for (const auto& [id, _] : _endpointObjects)
+        ids.push_back(id);
+    return ids;
 }
 
 void ZigbeeDevice::setNetworkAddress(uint16_t networkAddress) {
@@ -234,10 +231,6 @@ void ZigbeeDevice::requestGetAllState() {
     std::string topic = "zigbee2mqtt/" + _friendlyName + "/get";
     std::string message = "{\"state\":\"\"}";
     _mqttAdapter.publish(topic, message);
-}
-
-std::string ZigbeeDevice::GetEndpointDbusPath(const std::string& endpointId) const {
-    return std::string(DEVICE_DBUS_PATH_PREFIX) + _deviceId + "/" + endpointId;
 }
 
 // expose JSON 파싱 시 각 expose와 함께 저장할 메타데이터
@@ -353,29 +346,21 @@ void ZigbeeDevice::BuildEndpoints(const Json::Value& exposesJson, const Json::Va
 
     // 새 endpoint 생성 또는 기존 것 업데이트 (모두 재생성)
     for (const auto& endpointId : desired) {
-        std::string path = GetEndpointDbusPath(endpointId);
-        
-        // endpoint별 exposes와 options를 합쳐서 하나의 맵으로 구성
         std::map<std::string, std::shared_ptr<ZigbeeExpose>> allExposes;
-        
-        auto itExpose = endpointExposes.find(endpointId);
-        if (itExpose != endpointExposes.end()) {
-            allExposes.insert(itExpose->second.begin(), itExpose->second.end());
-        }
-        auto itOpt = endpointOptions.find(endpointId);
-        if (itOpt != endpointOptions.end()) {
-            allExposes.insert(itOpt->second.begin(), itOpt->second.end());
-        }
 
-        // 기존 endpoint를 먼저 파괴하여 DBus unregister → register 순서를 보장
+        auto itExpose = endpointExposes.find(endpointId);
+        if (itExpose != endpointExposes.end())
+            allExposes.insert(itExpose->second.begin(), itExpose->second.end());
+
+        auto itOpt = endpointOptions.find(endpointId);
+        if (itOpt != endpointOptions.end())
+            allExposes.insert(itOpt->second.begin(), itOpt->second.end());
+
         auto existingIt = _endpointObjects.find(endpointId);
-        if (existingIt != _endpointObjects.end()) {
+        if (existingIt != _endpointObjects.end())
             existingIt->second.reset();
-        }
 
         _endpointObjects[endpointId] = std::make_unique<DeviceEndpoint>(
-            *_connection,
-            path,
             endpointId,
             _deviceId,
             std::move(allExposes),

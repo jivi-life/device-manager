@@ -1,185 +1,153 @@
 #include "DeviceManager.h"
 
-#define DEVICE_DBUS_PATH_PREFIX "/com/jivi/DeviceManager/Device/"
-
-DeviceManager::DeviceManager(sdbus::IConnection& connection)
-    : AdaptorInterfaces(connection, sdbus::ObjectPath{DEVICE_MANAGER_DBUS_PATH})
-    , _connection(&connection)
-    , _zigbeeController(nullptr)
-    , _matterController(nullptr) {
+DeviceManager::DeviceManager()
+{
     LOG("DeviceManager initialized.");
-
-    // sdbus-c++ 권장 패턴: AdaptorInterfaces 사용 시 registerAdaptor() 호출 필수
-    registerAdaptor();
-
-    // RestoreBackup -> Controller 생성 순서. 기존 등록되어 있던 device인지 판단할 데이터가 필요.
     RestoreBackup();
     ControllerBase::SetDeviceIdNameMap(&_deviceIdNameMap);
-    ControllerBase::SetCallback(std::bind(&DeviceManager::DeviceAdded, this, std::placeholders::_1),
-                                std::bind(&DeviceManager::DeviceRemoved, this, std::placeholders::_1));
-    _zigbeeController = std::make_unique<ZigbeeController>(connection);
-    _matterController = std::make_unique<MatterController>(connection);
+    ControllerBase::SetCallback(
+        [this](const std::string& id) { OnDeviceAdded(id); },
+        [this](const std::string& id) { OnDeviceRemoved(id); });
+
+    _zigbeeController = std::make_unique<ZigbeeController>();
+    _matterController = std::make_unique<MatterController>();
 }
 
-DeviceManager::~DeviceManager() {
-    unregisterAdaptor();
-    // _zigbeeController, _matterController는 멤버 소멸 시 자동 해제됨
-}
-
-void DeviceManager::RestoreBackup() {
-    // deviceId, deviceName 데이터를 읽어와서 _deviceIdNameMap에 저장
+void DeviceManager::RestoreBackup()
+{
     _deviceIdNameMap = DeviceDAO::GetInstance().ReadAllDevicesIdName();
 }
 
-std::map<std::string, std::string> DeviceManager::GetDeviceIdPathMap() {
-    std::map<std::string, std::string> deviceIdPathMap;
-    for (const auto& [deviceId, deviceName] : _deviceIdNameMap) {
-        (void)deviceName;  // unused
-        deviceIdPathMap[deviceId] = GetDeviceDbusPath(deviceId);
-    }
-    return deviceIdPathMap;
-}
-
-// DBus adaptor 인터페이스 구현 - GetDeviceIdPathMap()을 위임
-// DBus 인터페이스 이름과 내부 구현 메서드 이름을 분리하기 위해 존재
-std::map<std::string, std::string> DeviceManager::GetDeviceIdPathList() {
-    return GetDeviceIdPathMap();
-}
-
-std::string DeviceManager::GetDeviceDbusPath(const std::string& deviceId) {
-    return std::string(DEVICE_DBUS_PATH_PREFIX) + deviceId;
-}
-
-void DeviceManager::DeviceAdded(const std::string& deviceId) {
+void DeviceManager::OnDeviceAdded(const std::string& deviceId)
+{
     _deviceIdNameMap[deviceId] = deviceId;
     DeviceDAO::GetInstance().InsertOrUpdateDeviceIdName(deviceId, deviceId);
-    EmitDeviceAdded(deviceId, GetDeviceDbusPath(deviceId));
+    if (ControllerBase::GetBroadcaster())
+        ControllerBase::GetBroadcaster()->Publish("DeviceAdded", {{"deviceId", deviceId}});
 }
 
-void DeviceManager::DeviceRemoved(const std::string& deviceId) {
-    std::string devicePath = GetDeviceDbusPath(deviceId);
+void DeviceManager::OnDeviceRemoved(const std::string& deviceId)
+{
     _deviceIdNameMap.erase(deviceId);
     DeviceDAO::GetInstance().DeleteDevice(deviceId);
-    EmitDeviceRemoved(deviceId, devicePath);
+    if (ControllerBase::GetBroadcaster())
+        ControllerBase::GetBroadcaster()->Publish("DeviceRemoved", {{"deviceId", deviceId}});
 }
 
-void DeviceManager::EmitDeviceAdded(const std::string& deviceId, const std::string& devicePath) {
-    LOG("EmitDeviceAdded: %s, %s", deviceId.c_str(), devicePath.c_str());
-    emitDeviceAdded(deviceId, devicePath);
-}
-
-void DeviceManager::EmitDeviceRemoved(const std::string& deviceId, const std::string& devicePath) {
-    LOG("EmitDeviceRemoved: %s, %s", deviceId.c_str(), devicePath.c_str());
-    emitDeviceRemoved(deviceId, devicePath);
-}
-
-int32_t DeviceManager::RequestDeviceRemove(const std::string& deviceId, const bool& forceRemove, const bool& block) {
-    LOG("[DBus] RequestDeviceRemove called with: %s, %d, %d", deviceId.c_str(), forceRemove, block);
-    return static_cast<int32_t>(RemoveDevice(deviceId, forceRemove, block));
-}
-
-int32_t DeviceManager::RequestSetDeviceName(const std::string& deviceId, const std::string& deviceName) {
-    LOG("[DBus] RequestSetDeviceName called with: %s, %s", deviceId.c_str(), deviceName.c_str());
-    return static_cast<int32_t>(SetDeviceName(deviceId, deviceName));
-}
-
-std::vector<dm_client::LocationInfo> DeviceManager::GetLocationList() {
-    return DeviceDAO::GetInstance().GetLocationList();
-}
-
-std::tuple<uint64_t, int32_t> DeviceManager::CreateLocation(const std::string& value) {
-    try {
-        auto [locationId, created] = DeviceDAO::GetInstance().CreateLocation(value);
-        int32_t resultCode = created ? static_cast<int32_t>(core::ResultCode::SUCCESS)
-                                     : static_cast<int32_t>(core::ResultCode::ALREADY_EXISTS);
-        return {locationId, resultCode};
-    } catch (const std::exception& e) {
-        ERROR("CreateLocation failed: %s", e.what());
-        return {0, static_cast<int32_t>(core::ResultCode::FAILED)};
+DeviceBase* DeviceManager::GetDeviceByIdOrName(const std::string& deviceIdOrName)
+{
+    std::string deviceId;
+    for (const auto& [devId, devName] : _deviceIdNameMap) {
+        if (devId == deviceIdOrName) { deviceId = devId; break; }
+        if (devName == deviceIdOrName) deviceId = devId;
     }
+    if (deviceId.empty()) return nullptr;
+
+    DeviceBase* device = _zigbeeController->GetDevice(deviceId);
+    return device;
 }
 
-int32_t DeviceManager::UpdateLocation(const uint64_t& locationId, const std::string& value) {
-    return static_cast<int32_t>(DeviceDAO::GetInstance().UpdateLocation(locationId, value));
-}
-
-int32_t DeviceManager::DeleteLocation(const uint64_t& locationId) {
-    bool success = DeviceDAO::GetInstance().DeleteLocation(locationId);
-    if (!success) {
-        return static_cast<int32_t>(core::ResultCode::NOT_FOUND);
-    }
-    for (const auto& [deviceId, deviceName] : _deviceIdNameMap) {
-        (void)deviceName;
-        DeviceBase* device = GetDevice(deviceId);
-        if (device != nullptr && device->GetLocationId() == locationId) {
-            device->ResetLocation();
-        }
-    }
-    return static_cast<int32_t>(core::ResultCode::SUCCESS);
-}
-
-core::ResultCode DeviceManager::RemoveDevice(const std::string& deviceIdOrName, const bool& forceRemove, const bool& block) {
-    core::ResultCode result = core::ResultCode::SUCCESS;
-    DeviceBase* targetDevice = GetDevice(deviceIdOrName);
-    if (targetDevice != nullptr) {
-        std::string deviceId = targetDevice->GetDeviceId();
-        if (targetDevice->GetProtocolType() == "Zigbee") {
-            result = _zigbeeController->RemoveDevice(deviceId, forceRemove, block);
-        } else if (targetDevice->GetProtocolType() == "Matter") {
-            result = _matterController->RemoveDevice(deviceId, forceRemove, block);
-        } else {
-            result = core::ResultCode::DEVICE_NOT_FOUND;
-        }
-    } else {
-        result = core::ResultCode::DEVICE_NOT_FOUND;
+std::vector<jivi::model::Device> DeviceManager::GetAllDevices()
+{
+    std::vector<jivi::model::Device> result;
+    for (const auto& [id, device] : _zigbeeController->getDevicesMap()) {
+        if (device) result.push_back(device->GetJiviModelDevice());
     }
     return result;
 }
 
-DeviceBase* DeviceManager::GetDevice(const std::string& deviceIdOrName) {
-    // deviceIdOrName이 deviceId인지 deviceName인지 판단하여 deviceId를 반환
-    // deviceId 의 일치 판단이 우선순위가 높음.
-    std::string deviceId;
-    [[maybe_unused]] int nameFound = 0;
-    for (const auto& [devId, devName] : _deviceIdNameMap) {
-        if (devId == deviceIdOrName) {
-            deviceId = devId;
-            break;
-        } else if (devName == deviceIdOrName) {
-            deviceId = devId;
-            nameFound++;
-        }
-    }
-
-    if (!deviceId.empty()) {
-        // Zigbee 컨트롤러에서 검색
-        DeviceBase* device = _zigbeeController->GetDevice(deviceId);
-        if (device != nullptr) {
-            return device;
-        }
-
-        // TODO: Matter 컨트롤러 구현 시 GetDevice 메서드 추가 후 활성화
-        // device = _matterController->GetDevice(deviceId);
-        // if (device != nullptr) {
-        //     return device;
-        // }
-    }
-    return nullptr;
+jivi::model::Device DeviceManager::GetDevice(const std::string& deviceId)
+{
+    DeviceBase* device = GetDeviceByIdOrName(deviceId);
+    if (!device) throw core::NOT_FOUND;
+    return device->GetJiviModelDevice();
 }
 
-core::ResultCode DeviceManager::SetDeviceName(const std::string& deviceId, const std::string& deviceName) {
-    // Device 객체를 찾아서 실제 Device의 SetDeviceName을 호출
-    DeviceBase* device = GetDevice(deviceId);
-    if (device != nullptr) {
-        core::ResultCode result = device->SetDeviceName(deviceName);
-        if (result == core::ResultCode::SUCCESS) {
-            // Device의 SetDeviceName이 성공하면 _deviceIdNameMap도 동기화
-            _deviceIdNameMap[deviceId] = deviceName;
-        }
-        TEST("result: %s", core::GetResultCodeString(result).c_str());
-        return result;
-    } else {
-        TEST("result: %s", core::GetResultCodeString(core::ResultCode::DEVICE_NOT_FOUND).c_str());
-        return core::ResultCode::DEVICE_NOT_FOUND;
+core::ResultCode DeviceManager::SetDeviceName(const std::string& deviceId, const std::string& name)
+{
+    DeviceBase* device = GetDeviceByIdOrName(deviceId);
+    if (!device) return core::DEVICE_NOT_FOUND;
+    core::ResultCode rc = device->SetDeviceName(name);
+    if (rc == core::SUCCESS) _deviceIdNameMap[deviceId] = name;
+    return rc;
+}
+
+core::ResultCode DeviceManager::SetDeviceLocation(const std::string& deviceId, uint64_t locationId)
+{
+    DeviceBase* device = GetDeviceByIdOrName(deviceId);
+    if (!device) return core::DEVICE_NOT_FOUND;
+    return device->SetLocation(locationId);
+}
+
+core::ResultCode DeviceManager::RemoveDevice(const std::string& deviceId, bool force, bool block)
+{
+    DeviceBase* device = GetDeviceByIdOrName(deviceId);
+    if (!device) return core::DEVICE_NOT_FOUND;
+
+    const std::string& proto = device->GetProtocolType();
+    if (proto == "Zigbee") return _zigbeeController->RemoveDevice(deviceId, force, block);
+    if (proto == "Matter") return _matterController->RemoveDevice(deviceId, force, block);
+    return core::DEVICE_NOT_FOUND;
+}
+
+core::ResultCode DeviceManager::SetEndpointState(
+    const std::string& deviceId,
+    const std::string& endpointId,
+    const nlohmann::json& state)
+{
+    ZigbeeDevice* device = _zigbeeController->GetDevice(deviceId);
+    if (!device) return core::DEVICE_NOT_FOUND;
+
+    auto& endpoints = device->GetEndpointObjectsMap();
+    auto it = endpoints.find(endpointId);
+    if (it == endpoints.end() || !it->second) return core::NOT_FOUND;
+    return it->second->SetState(state);
+}
+
+std::vector<jivi::model::LocationInfo> DeviceManager::GetLocationList()
+{
+    return DeviceDAO::GetInstance().GetLocationList();
+}
+
+std::pair<uint64_t, core::ResultCode> DeviceManager::CreateLocation(const std::string& value)
+{
+    try {
+        auto [locationId, created] = DeviceDAO::GetInstance().CreateLocation(value);
+        return {locationId, created ? core::SUCCESS : core::ALREADY_EXISTS};
+    } catch (const std::exception& e) {
+        ERROR("CreateLocation failed: %s", e.what());
+        return {0, core::FAILED};
     }
+}
+
+core::ResultCode DeviceManager::UpdateLocation(uint64_t locationId, const std::string& value)
+{
+    return DeviceDAO::GetInstance().UpdateLocation(locationId, value);
+}
+
+core::ResultCode DeviceManager::DeleteLocation(uint64_t locationId)
+{
+    bool success = DeviceDAO::GetInstance().DeleteLocation(locationId);
+    if (!success) return core::NOT_FOUND;
+
+    for (const auto& [deviceId, _] : _deviceIdNameMap) {
+        DeviceBase* device = GetDeviceByIdOrName(deviceId);
+        if (device && device->GetLocationId() == locationId)
+            device->ResetLocation();
+    }
+    return core::SUCCESS;
+}
+
+core::ResultCode DeviceManager::StartPairing(const std::string& protocol, int durationSec)
+{
+    if (protocol == "zigbee") return _zigbeeController->StartPairing(durationSec);
+    if (protocol == "matter") return _matterController->StartPairing(durationSec);
+    return core::INVALID_ARGUMENT;
+}
+
+core::ResultCode DeviceManager::StopPairing(const std::string& protocol)
+{
+    if (protocol == "zigbee") return _zigbeeController->StopPairing();
+    if (protocol == "matter") return _matterController->StopPairing();
+    return core::INVALID_ARGUMENT;
 }

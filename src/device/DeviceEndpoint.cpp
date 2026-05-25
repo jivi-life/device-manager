@@ -2,247 +2,127 @@
 #include "jivi_core/common/util/log.h"
 #include "device/expose/zigbee_expose_defs.h"
 #include "database/DeviceDAO.h"
-#include <sstream>
+#include "controller/ControllerBase.h"
 #include <future>
+#include <sstream>
 
 namespace {
 
-std::string normalizeLocale(const std::string& locale) {
-    return locale.empty() ? "en_US" : locale;
-}
-
 bool hasCustomEndpointName(const std::string& endpointId, const std::string& endpointName) {
-    if (endpointId.empty() || endpointId[0] == '_') {
-        return true;
-    }
+    if (endpointId.empty() || endpointId[0] == '_') return true;
     return endpointName != endpointId;
 }
 
-}
+} // namespace
 
-DeviceEndpoint::DeviceEndpoint(sdbus::IConnection& connection,
-                               const std::string& objectPath,
-                               const std::string& endpointId,
+DeviceEndpoint::DeviceEndpoint(const std::string& endpointId,
                                const std::string& deviceId,
                                std::map<std::string, std::shared_ptr<ZigbeeExpose>> exposes,
                                GetStateCallback getState)
-    : AdaptorInterfaces(connection, sdbus::ObjectPath{objectPath})
-    , _dbusObjectPath(objectPath)
-    , _endpointId(endpointId)
+    : _endpointId(endpointId)
     , _deviceId(deviceId)
     , _endpointName(endpointId)
     , _exposes(std::move(exposes))
-    , _getState(std::move(getState)) {
-    // 저장된 endpoint name을 DB에서 읽어와서 restore
+    , _getState(std::move(getState))
+{
     auto endpointData = DeviceDAO::GetInstance().GetEndpointByDeviceIdAndEndpointId(deviceId, endpointId);
     if (endpointData.has_value() && !endpointData->endpointName.empty()) {
         _endpointName = endpointData->endpointName;
         LOG("Restored endpoint name: %s/%s -> %s", deviceId.c_str(), endpointId.c_str(), _endpointName.c_str());
     }
-
-    registerAdaptor();
-    LOG("Endpoint DBus interface exported at %s", _dbusObjectPath.c_str());
 }
 
-DeviceEndpoint::~DeviceEndpoint() {
-    unregisterAdaptor();
-}
-
-// --- D-Bus adaptor overrides ---
-
-dm_client::EndpointInfoDBus DeviceEndpoint::GetInfo(const std::string& locale) {
-    const std::string resolvedLocale = normalizeLocale(locale);
-    std::string endpointName;
-    GetEndpointName(endpointName);
-
-    if (!hasCustomEndpointName(_endpointId, endpointName)) {
-        auto localizedEndpoint = DeviceDAO::GetInstance().GetEndpointLocaleInfo(_deviceId, _endpointId, resolvedLocale);
-        if (localizedEndpoint.has_value() && !localizedEndpoint->name.empty()) {
-            endpointName = localizedEndpoint->name;
-        }
+nlohmann::json DeviceEndpoint::jsonValueToNlohmann(const Json::Value& val)
+{
+    if (val.isBool())   return val.asBool();
+    if (val.isInt())    return val.asInt();
+    if (val.isDouble()) return val.asDouble();
+    if (val.isString()) return val.asString();
+    if (val.isArray()) {
+        nlohmann::json arr = nlohmann::json::array();
+        for (const auto& v : val) arr.push_back(jsonValueToNlohmann(v));
+        return arr;
     }
-
-    std::vector<dm_client::ExposeInfoDBus> exposesVec;
-    for (const auto& [key, expose] : _exposes) {
-        if (!expose) {
-            continue;
-        }
-
-        dm_client::ExposeInfoDBus exposeInfo = expose->toExposeInfo();
-        const std::string propertyKey = exposeInfo.property.empty() ? key : exposeInfo.property;
-        auto localizedExpose = DeviceDAO::GetInstance().GetExposeLocaleInfo(_deviceId, _endpointId, propertyKey, resolvedLocale);
-        if (localizedExpose.has_value()) {
-            if (!localizedExpose->label.empty()) {
-                exposeInfo.label = localizedExpose->label;
-            }
-            if (!localizedExpose->description.empty()) {
-                exposeInfo.description = localizedExpose->description;
-            }
-        }
-        exposesVec.push_back(std::move(exposeInfo));
+    if (val.isObject()) {
+        nlohmann::json obj;
+        for (const auto& k : val.getMemberNames())
+            obj[k] = jsonValueToNlohmann(val[k]);
+        return obj;
     }
-
-    return dm_client::EndpointInfoDBus{
-        std::string("Zigbee"),
-        _deviceId,
-        _endpointId,
-        std::move(endpointName),
-        std::move(exposesVec)
-    };
+    return nullptr;
 }
 
-dm_client::EndpointStateDBus DeviceEndpoint::GetState() {
-    return BuildEndpointState();
+void DeviceEndpoint::EmitStateNotify(const nlohmann::json& state)
+{
+    if (ControllerBase::GetBroadcaster())
+        ControllerBase::GetBroadcaster()->Publish("StateChanged",
+            {{"deviceId", _deviceId}, {"endpointId", _endpointId}, {"state", state}});
 }
 
-int32_t DeviceEndpoint::SetState(const StateVariantMap& stateMap) {
-    return SetStateImpl(stateMap);
-}
-
-int32_t DeviceEndpoint::SetName(const std::string& deviceName) {
-    LOG("[DBus] SetName called for endpoint: %s/%s, name: %s", _deviceId.c_str(), _endpointId.c_str(), deviceName.c_str());
-    return static_cast<int32_t>(SetEndpointName(deviceName));
-}
-
-std::tuple<std::string, int32_t> DeviceEndpoint::GetName() {
-    LOG("[DBus] GetName called for endpoint: %s/%s", _deviceId.c_str(), _endpointId.c_str());
-    std::string endpointName;
-    core::ResultCode result = GetEndpointName(endpointName);
-    return {endpointName, static_cast<int32_t>(result)};
-}
-
-// --- Signals ---
-
-void DeviceEndpoint::EmitStateNotify(const StateVariantMap& state) {
-    emitStateNotify(state);
-}
-
-// --- State update from MQTT ---
-
-sdbus::Variant DeviceEndpoint::jsonValueToVariant(const Json::Value& val) {
-    if (val.isBool())       return sdbus::Variant(val.asBool());
-    if (val.isInt())        return sdbus::Variant(static_cast<int32_t>(val.asInt()));
-    if (val.isDouble())     return sdbus::Variant(val.asDouble());
-    if (val.isString())     return sdbus::Variant(val.asString());
-    // Fallback: convert to string representation
-    Json::StreamWriterBuilder w;
-    w["indentation"] = "";
-    return sdbus::Variant(Json::writeString(w, val));
-}
-
-StateVariantMap DeviceEndpoint::jsonToVariantMap(const Json::Value& jsonObj) {
-    StateVariantMap result;
-    if (!jsonObj.isObject()) return result;
-    for (const auto& key : jsonObj.getMemberNames()) {
-        result[key] = jsonValueToVariant(jsonObj[key]);
-    }
-    return result;
-}
-
-void DeviceEndpoint::UpdateState(const Json::Value& receivedState, const Json::Value& oldState) {
-    (void)oldState;
-    StateVariantMap endpointNotifyState;
-
+void DeviceEndpoint::UpdateState(const Json::Value& receivedState, const Json::Value& /*oldState*/)
+{
+    nlohmann::json notifyState;
     for (const auto& [key, expose] : _exposes) {
         if (!expose) continue;
         std::string prop = expose->getProperty();
         if (prop.empty()) prop = key;
         if (prop.empty()) continue;
-
         if (receivedState.isMember(prop)) {
-            endpointNotifyState[prop] = jsonValueToVariant(receivedState[prop]);
+            notifyState[prop] = jsonValueToNlohmann(receivedState[prop]);
         }
     }
-
-    if (!endpointNotifyState.empty()) {
-        EmitStateNotify(endpointNotifyState);
-    }
+    if (!notifyState.empty())
+        EmitStateNotify(notifyState);
 }
 
-bool DeviceEndpoint::HasProperty(const std::string& property) const {
+bool DeviceEndpoint::HasProperty(const std::string& property) const
+{
     for (const auto& [key, expose] : _exposes) {
         if (!expose) continue;
-        if (expose->getProperty() == property || key == property) {
-            return true;
-        }
+        if (expose->getProperty() == property || key == property) return true;
     }
     return false;
 }
 
-// --- Build state struct ---
-
-dm_client::EndpointStateDBus DeviceEndpoint::BuildEndpointState() const {
-    StateVariantMap stateMap;
-    Json::Value fullState = _getState ? _getState() : Json::Value();
-
-    if (fullState.isMember("state") && fullState["state"].isObject()) {
-        Json::Value deviceState = fullState["state"];
-
-        for (const auto& [key, expose] : _exposes) {
-            if (!expose) continue;
-            std::string prop = expose->getProperty();
-            if (prop.empty()) prop = key;
-            if (!prop.empty() && deviceState.isMember(prop)) {
-                stateMap[prop] = jsonValueToVariant(deviceState[prop]);
-            }
-        }
-    }
-
-    uint32_t lastSeen = 0;
-    uint8_t linkQuality = 0;
-    if (fullState.isMember("lastSeen"))    lastSeen = fullState["lastSeen"].asUInt();
-    if (fullState.isMember("linkQuality")) linkQuality = static_cast<uint8_t>(fullState["linkQuality"].asUInt());
-
-    return dm_client::EndpointStateDBus{_deviceId, _endpointId, std::move(stateMap), lastSeen, linkQuality};
-}
-
-// --- SetState implementation ---
-
-int32_t DeviceEndpoint::SetStateImpl(const StateVariantMap& requestMap) {
-    core::ResultCode result = core::ResultCode::SUCCESS;
+core::ResultCode DeviceEndpoint::SetState(const nlohmann::json& stateJson)
+{
     try {
-        if (_exposes.empty()) {
-            return static_cast<int32_t>(core::ResultCode::INVALID_KEY);
-        }
+        if (_exposes.empty()) return core::ResultCode::INVALID_KEY;
 
-        int requestCount = static_cast<int>(requestMap.size());
+        int requestCount = static_cast<int>(stateJson.size());
         int successCount = 0;
         Json::Value mqttPayload;
         zigbee::expose::CheckResultCode lastErrorCode = zigbee::expose::CheckResultCode::NONE;
 
-        for (const auto& [key, variant] : requestMap) {
-            std::shared_ptr<ZigbeeExpose> expose = nullptr;
+        for (auto it = stateJson.begin(); it != stateJson.end(); ++it) {
+            std::string key = it.key();
             auto itExpose = _exposes.find(key);
-            if (itExpose != _exposes.end()) {
-                expose = itExpose->second;
-            }
-            if (!expose) {
+            if (itExpose == _exposes.end() || !itExpose->second) {
                 lastErrorCode = lastErrorCode | zigbee::expose::CheckResultCode::INVALID_KEY;
                 continue;
             }
+            auto& expose = itExpose->second;
             if (!expose->hasSetAccess()) {
                 lastErrorCode = lastErrorCode | zigbee::expose::CheckResultCode::NO_ACCESS_SET;
                 continue;
             }
 
-            // Convert sdbus::Variant to Json::Value for existing validation
+            // nlohmann::json -> Json::Value for existing validation
             Json::Value jsonValue;
-            try {
-                jsonValue = Json::Value(variant.get<std::string>());
-            } catch (...) {
-                try { jsonValue = Json::Value(variant.get<int32_t>()); } catch (...) {
-                try { jsonValue = Json::Value(variant.get<double>());  } catch (...) {
-                try { jsonValue = Json::Value(variant.get<bool>());    } catch (...) {
-                    lastErrorCode = lastErrorCode | zigbee::expose::CheckResultCode::INVALID_VALUE;
-                    continue;
-                }}}
+            const auto& v = it.value();
+            if (v.is_boolean())  jsonValue = v.get<bool>();
+            else if (v.is_number_integer()) jsonValue = v.get<int32_t>();
+            else if (v.is_number_float())   jsonValue = v.get<double>();
+            else if (v.is_string())         jsonValue = v.get<std::string>();
+            else {
+                lastErrorCode = lastErrorCode | zigbee::expose::CheckResultCode::INVALID_VALUE;
+                continue;
             }
 
             auto [checkResult, mqttJson] = expose->validateAndPrepareMqttJson(jsonValue);
             if (checkResult == zigbee::expose::CheckResultCode::OK) {
-                for (const auto& memberName : mqttJson.getMemberNames()) {
+                for (const auto& memberName : mqttJson.getMemberNames())
                     mqttPayload[memberName] = mqttJson[memberName];
-                }
                 successCount++;
             } else {
                 lastErrorCode = lastErrorCode | checkResult;
@@ -251,56 +131,80 @@ int32_t DeviceEndpoint::SetStateImpl(const StateVariantMap& requestMap) {
 
         if (successCount > 0) {
             std::string topic = "zigbee2mqtt/" + _deviceId + "/set";
-            std::future<std::string> future = _mqttAdapter.publishWithSetResponse(topic, mqttPayload);
+            auto future = _mqttAdapter.publishWithSetResponse(topic, mqttPayload);
             (void)future.get();
-            result = successCount == requestCount ? core::ResultCode::SUCCESS : core::ResultCode::SUCCESS_WITH_PARTIAL_FAILURE;
-        } else {
-            if ((lastErrorCode & zigbee::expose::CheckResultCode::INVALID_KEY) == zigbee::expose::CheckResultCode::INVALID_KEY) {
-                result = core::ResultCode::INVALID_KEY;
-            } else if ((lastErrorCode & zigbee::expose::CheckResultCode::INVALID_VALUE) == zigbee::expose::CheckResultCode::INVALID_VALUE) {
-                result = core::ResultCode::INVALID_VALUE;
-            } else if ((lastErrorCode & zigbee::expose::CheckResultCode::NO_ACCESS_SET) == zigbee::expose::CheckResultCode::NO_ACCESS_SET) {
-                result = core::ResultCode::NO_ACCESS;
-            } else {
-                result = core::ResultCode::INVALID_REQUEST;
-            }
+            return successCount == requestCount
+                ? core::ResultCode::SUCCESS
+                : core::ResultCode::SUCCESS_WITH_PARTIAL_FAILURE;
         }
-    } catch (const std::exception& e) {
-        WARN("Invalid request: %s", e.what());
-        result = core::ResultCode::INVALID_REQUEST;
-    }
-    return static_cast<int32_t>(result);
-}
 
-core::ResultCode DeviceEndpoint::SetEndpointName(const std::string& endpointName) {
-    if (!_endpointId.empty() && _endpointId[0] == '_') {
+        if ((lastErrorCode & zigbee::expose::CheckResultCode::INVALID_KEY) == zigbee::expose::CheckResultCode::INVALID_KEY)
+            return core::ResultCode::INVALID_KEY;
+        if ((lastErrorCode & zigbee::expose::CheckResultCode::INVALID_VALUE) == zigbee::expose::CheckResultCode::INVALID_VALUE)
+            return core::ResultCode::INVALID_VALUE;
+        if ((lastErrorCode & zigbee::expose::CheckResultCode::NO_ACCESS_SET) == zigbee::expose::CheckResultCode::NO_ACCESS_SET)
+            return core::ResultCode::NO_ACCESS;
+        return core::ResultCode::INVALID_REQUEST;
+
+    } catch (const std::exception& e) {
+        WARN("SetState failed: %s", e.what());
         return core::ResultCode::INVALID_REQUEST;
     }
+}
 
+jivi::model::Endpoint DeviceEndpoint::BuildEndpoint() const
+{
+    jivi::model::Endpoint ep;
+    ep.protocolType = "Zigbee";
+    ep.deviceId     = _deviceId;
+    ep.endpointId   = _endpointId;
+    GetEndpointName(ep.name);
+
+    for (const auto& [key, expose] : _exposes) {
+        if (!expose) continue;
+        ep.exposes.push_back(expose->toExposeInfo());
+    }
+
+    // state 빌드
+    Json::Value fullState = _getState ? _getState() : Json::Value();
+    nlohmann::json stateJson;
+    if (fullState.isMember("state") && fullState["state"].isObject()) {
+        const Json::Value& deviceState = fullState["state"];
+        for (const auto& [key, expose] : _exposes) {
+            if (!expose) continue;
+            std::string prop = expose->getProperty();
+            if (prop.empty()) prop = key;
+            if (!prop.empty() && deviceState.isMember(prop))
+                stateJson[prop] = jsonValueToNlohmann(deviceState[prop]);
+        }
+    }
+    ep.state = stateJson;
+    if (fullState.isMember("lastSeen"))    ep.lastSeen    = fullState["lastSeen"].asUInt();
+    if (fullState.isMember("linkQuality")) ep.linkQuality = static_cast<uint8_t>(fullState["linkQuality"].asUInt());
+
+    return ep;
+}
+
+core::ResultCode DeviceEndpoint::SetEndpointName(const std::string& endpointName)
+{
+    if (!_endpointId.empty() && _endpointId[0] == '_')
+        return core::ResultCode::INVALID_REQUEST;
     if (_endpointName != endpointName) {
         _endpointName = endpointName;
         DeviceDAO::GetInstance().InsertOrUpdateEndpointIdName(_deviceId, _endpointId, endpointName);
-        EmitNameChanged(endpointName);
         LOG("Endpoint name updated: %s/%s -> %s", _deviceId.c_str(), _endpointId.c_str(), endpointName.c_str());
     }
     return core::ResultCode::SUCCESS;
 }
 
-core::ResultCode DeviceEndpoint::GetEndpointName(std::string& endpointName) const {
+core::ResultCode DeviceEndpoint::GetEndpointName(std::string& endpointName) const
+{
     if (!_endpointId.empty() && _endpointId[0] == '_') {
         auto deviceData = DeviceDAO::GetInstance().GetDeviceByDeviceId(_deviceId);
-        if (deviceData.has_value() && !deviceData->deviceName.empty()) {
-            endpointName = deviceData->deviceName;
-        } else {
-            endpointName = _deviceId;
-        }
+        endpointName = (deviceData.has_value() && !deviceData->deviceName.empty())
+            ? deviceData->deviceName : _deviceId;
         return core::ResultCode::SUCCESS;
     }
-
     endpointName = _endpointName;
     return core::ResultCode::SUCCESS;
-}
-
-void DeviceEndpoint::EmitNameChanged(const std::string& endpointName) {
-    emitNameChanged(endpointName);
 }

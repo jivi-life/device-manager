@@ -35,15 +35,15 @@ std::shared_ptr<ZigbeeExposeBinary> ZigbeeExposeBinary::fromJson(const Json::Val
     }
 }
 
-dm_client::ExposeInfoDBus ZigbeeExposeBinary::toExposeInfo() const {
-    std::map<std::string, sdbus::Variant> attrs;
-    if (!_valueOn.isNull())        attrs["value_on"]     = sdbus::Variant(_valueOn.asString());
-    if (!_valueOff.isNull())       attrs["value_off"]    = sdbus::Variant(_valueOff.asString());
-    if (_valueToggle.has_value())  attrs["value_toggle"] = sdbus::Variant(_valueToggle.value());
-    if (_category.has_value())     attrs["category"]     = sdbus::Variant(_category.value());
-    if (_endpoint.has_value())     attrs["endpoint"]     = sdbus::Variant(_endpoint.value());
+jivi::model::Expose ZigbeeExposeBinary::toExposeInfo() const {
+    nlohmann::json attrs;
+    if (!_valueOn.isNull())        attrs["value_on"]     = _valueOn.asString();
+    if (!_valueOff.isNull())       attrs["value_off"]    = _valueOff.asString();
+    if (_valueToggle.has_value())  attrs["value_toggle"] = _valueToggle.value();
+    if (_category.has_value())     attrs["category"]     = _category.value();
+    if (_endpoint.has_value())     attrs["endpoint"]     = _endpoint.value();
 
-    return dm_client::ExposeInfoDBus{typeToString(), _property, _label, _description, _access, std::move(attrs)};
+    return jivi::model::Expose{typeToString(), _property, _label, _description, _access, std::move(attrs)};
 }
 
 std::pair<zigbee::expose::CheckResultCode, Json::Value> ZigbeeExposeBinary::validateAndPrepareMqttJson(const Json::Value& value) const {

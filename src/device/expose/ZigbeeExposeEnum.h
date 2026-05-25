@@ -13,7 +13,7 @@ public:
 
     static std::shared_ptr<ZigbeeExposeEnum> fromJson(const Json::Value& json);
 
-    dm_client::ExposeInfoDBus toExposeInfo() const override;
+    jivi::model::Expose toExposeInfo() const override;
     std::pair<zigbee::expose::CheckResultCode, Json::Value> validateAndPrepareMqttJson(const Json::Value& value) const override;
 
 private:

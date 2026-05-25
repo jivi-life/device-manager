@@ -12,7 +12,7 @@
 #include <vector>
 #include <cstdint>
 #include "jivi_core/common/util/log.h"
-#include "jivi_core/common/client/devicemanager/dm_types.h"
+#include "jivi_core/common/model/devicemanager/Device.h"
 #include "jivi_core/common/result_code.h"
 
 /** ObjectBox 기반 Device/Endpoint 메타데이터(이름 등) 저장. jivi jivi_core 모델 사용. */
@@ -41,7 +41,7 @@ public:
                                 const std::string& powerSource);
 
     // Location CRUD
-    std::vector<dm_client::LocationInfo> GetLocationList();
+    std::vector<jivi::model::LocationInfo> GetLocationList();
     std::pair<uint64_t, bool> CreateLocation(const std::string& value);
     core::ResultCode UpdateLocation(uint64_t locationId, const std::string& value);
     bool DeleteLocation(uint64_t locationId);

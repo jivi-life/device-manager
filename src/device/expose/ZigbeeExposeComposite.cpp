@@ -65,14 +65,14 @@ std::shared_ptr<ZigbeeExposeComposite> ZigbeeExposeComposite::fromJson(const Jso
     }
 }
 
-dm_client::ExposeInfoDBus ZigbeeExposeComposite::toExposeInfo() const {
-    std::map<std::string, sdbus::Variant> attrs;
-    attrs["features_count"] = sdbus::Variant(static_cast<int32_t>(_features.size()));
+jivi::model::Expose ZigbeeExposeComposite::toExposeInfo() const {
+    nlohmann::json attrs;
+    attrs["features_count"] = static_cast<int32_t>(_features.size());
 
-    if (_category.has_value()) attrs["category"] = sdbus::Variant(_category.value());
-    if (_endpoint.has_value()) attrs["endpoint"] = sdbus::Variant(_endpoint.value());
+    if (_category.has_value()) attrs["category"] = _category.value();
+    if (_endpoint.has_value()) attrs["endpoint"] = _endpoint.value();
 
-    return dm_client::ExposeInfoDBus{typeToString(), _property, _label, _description, _access, std::move(attrs)};
+    return jivi::model::Expose{typeToString(), _property, _label, _description, _access, std::move(attrs)};
 }
 
 std::pair<zigbee::expose::CheckResultCode, Json::Value> ZigbeeExposeComposite::validateAndPrepareMqttJson(const Json::Value& value) const {

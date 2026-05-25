@@ -6,9 +6,8 @@
 #include <optional>
 #include <utility>
 #include <json/json.h>
-#include <sdbus-c++/sdbus-c++.h>
 #include "device/expose/zigbee_expose_defs.h"
-#include "jivi_core/common/client/devicemanager/dm_types.h"
+#include "jivi_core/common/model/devicemanager/Device.h"
 
 // Forward declarations
 class ZigbeeExposeNumeric;
@@ -24,7 +23,7 @@ public:
 
     static std::shared_ptr<ZigbeeExpose> fromJson(const Json::Value& json);
 
-    virtual dm_client::ExposeInfoDBus toExposeInfo() const = 0;
+    virtual jivi::model::Expose toExposeInfo() const = 0;
 
     virtual std::pair<zigbee::expose::CheckResultCode, Json::Value> validateAndPrepareMqttJson(const Json::Value& value) const = 0;
 

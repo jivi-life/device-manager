@@ -285,11 +285,11 @@ void DeviceDAO::UpsertDeviceLocaleInfo(const std::string& deviceId,
     }
 }
 
-std::vector<dm_client::LocationInfo> DeviceDAO::GetLocationList() {
+std::vector<jivi::model::LocationInfo> DeviceDAO::GetLocationList() {
     if (!_locationBox.has_value()) {
         throw std::runtime_error("DeviceDAO locationBox is not initialized");
     }
-    std::vector<dm_client::LocationInfo> result;
+    std::vector<jivi::model::LocationInfo> result;
     try {
         auto all = _locationBox->getAll();
         result.reserve(all.size());
