@@ -1,4 +1,111 @@
 #include "DeviceManager.h"
+#include <functional>
+
+namespace {
+
+using nlohmann::json;
+
+// OpenAI 호환 function tool 스펙 한 개를 만든다.
+json FunctionSpec(std::string name, std::string description, json parameters)
+{
+    return {
+        {"type", "function"},
+        {"function", {
+            {"name", std::move(name)},
+            {"description", std::move(description)},
+            {"parameters", std::move(parameters)}
+        }}
+    };
+}
+
+// 성공한 ResultCode를 결과 JSON으로, 실패면 throw.
+json EnsureOk(core::ResultCode rc)
+{
+    if (rc != core::SUCCESS && rc != core::RECEIVED)
+        throw rc;
+    return {{"success", true}};
+}
+
+// tool 스펙과 실행 핸들러를 한 곳에 묶어 목록/디스패치 drift를 차단한다.
+struct ToolEntry {
+    json spec;
+    std::function<json(DeviceManager&, const json&)> handler;
+};
+
+const std::map<std::string, ToolEntry>& DeviceTools()
+{
+    static const std::map<std::string, ToolEntry> tools = {
+        {"list_devices", {
+            FunctionSpec("list_devices",
+                "List all registered devices with endpoints, exposes, and current state.",
+                {{"type", "object"}, {"properties", json::object()}, {"required", json::array()}}),
+            [](DeviceManager& m, const json&) {
+                return json(m.GetAllDevices());
+            }
+        }},
+        {"get_device", {
+            FunctionSpec("get_device",
+                "Get a single device by device ID or friendly name.",
+                {{"type", "object"},
+                 {"properties", {{"deviceId", {{"type", "string"}, {"description", "Device ID or friendly name"}}}}},
+                 {"required", {"deviceId"}}}),
+            [](DeviceManager& m, const json& args) {
+                return json(m.GetDevice(args.at("deviceId").get<std::string>()));
+            }
+        }},
+        {"set_endpoint_state", {
+            FunctionSpec("set_endpoint_state",
+                "Set endpoint state (e.g. turn light on/off).",
+                {{"type", "object"},
+                 {"properties", {
+                     {"deviceId", {{"type", "string"}, {"description", "Device ID or friendly name"}}},
+                     {"endpointId", {{"type", "string"}, {"default", "_global"}}},
+                     {"state", {{"type", "object"}, {"description", "property -> value map, e.g. {\"state\": \"ON\"}"}}}
+                 }},
+                 {"required", {"deviceId", "state"}}}),
+            [](DeviceManager& m, const json& args) {
+                jivi::model::Device dev = m.GetDevice(args.at("deviceId").get<std::string>());
+                std::string endpointId = args.value("endpointId", "_global");
+                return EnsureOk(m.SetEndpointState(dev.deviceId, endpointId, args.at("state")));
+            }
+        }},
+        {"list_locations", {
+            FunctionSpec("list_locations",
+                "List all location labels assigned to devices.",
+                {{"type", "object"}, {"properties", json::object()}, {"required", json::array()}}),
+            [](DeviceManager& m, const json&) {
+                return json(m.GetLocationList());
+            }
+        }},
+        {"start_pairing", {
+            FunctionSpec("start_pairing",
+                "Start device pairing for zigbee or matter protocol.",
+                {{"type", "object"},
+                 {"properties", {
+                     {"protocol", {{"type", "string"}, {"enum", {"zigbee", "matter"}}}},
+                     {"duration", {{"type", "integer"}, {"default", 120}, {"description", "Pairing duration in seconds"}}}
+                 }},
+                 {"required", {"protocol"}}}),
+            [](DeviceManager& m, const json& args) {
+                int duration = args.value("duration", 120);
+                return EnsureOk(m.StartPairing(args.at("protocol").get<std::string>(), duration));
+            }
+        }},
+        {"stop_pairing", {
+            FunctionSpec("stop_pairing",
+                "Stop device pairing for zigbee or matter protocol.",
+                {{"type", "object"},
+                 {"properties", {{"protocol", {{"type", "string"}, {"enum", {"zigbee", "matter"}}}}}},
+                 {"required", {"protocol"}}}),
+            [](DeviceManager& m, const json& args) {
+                return EnsureOk(m.StopPairing(args.at("protocol").get<std::string>()));
+            }
+        }}
+    };
+    return tools;
+}
+
+} // namespace
 
 DeviceManager::DeviceManager()
 {
@@ -150,4 +257,20 @@ core::ResultCode DeviceManager::StopPairing(const std::string& protocol)
     if (protocol == "zigbee") return _zigbeeController->StopPairing();
     if (protocol == "matter") return _matterController->StopPairing();
     return core::INVALID_ARGUMENT;
+}
+
+nlohmann::json DeviceManager::GetToolList()
+{
+    nlohmann::json arr = nlohmann::json::array();
+    for (const auto& [name, entry] : DeviceTools())
+        arr.push_back(entry.spec);
+    return arr;
+}
+
+nlohmann::json DeviceManager::CallTool(const std::string& toolName, const nlohmann::json& args)
+{
+    auto it = DeviceTools().find(toolName);
+    if (it == DeviceTools().end())
+        throw core::INVALID_ARGUMENT;
+    return it->second.handler(*this, args);
 }

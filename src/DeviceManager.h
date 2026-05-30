@@ -42,6 +42,10 @@ public:
     core::ResultCode StartPairing(const std::string& protocol, int durationSec) override;
     core::ResultCode StopPairing (const std::string& protocol) override;
 
+    // IToolHandler
+    nlohmann::json GetToolList() override;
+    nlohmann::json CallTool(const std::string& toolName, const nlohmann::json& args) override;
+
     // DeviceManager 자체 메서드 (Controller 콜백에서 사용)
     void OnDeviceAdded  (const std::string& deviceId);
     void OnDeviceRemoved(const std::string& deviceId);

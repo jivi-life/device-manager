@@ -22,7 +22,7 @@ int main() {
     signal(SIGTERM, signalHandler);
 
     const char* portEnv = std::getenv("JIVI_DM_PORT");
-    int port = portEnv ? std::atoi(portEnv) : 8081;
+    int port = portEnv ? std::atoi(portEnv) : 8095;
 
     jivi::http::HttpServer server("0.0.0.0", port);
     DeviceManager deviceManager;
