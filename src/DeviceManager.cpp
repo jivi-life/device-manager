@@ -69,12 +69,99 @@ const std::map<std::string, ToolEntry>& DeviceTools()
                 return EnsureOk(m.SetEndpointState(dev.deviceId, endpointId, args.at("state")));
             }
         }},
+        {"set_device_name", {
+            FunctionSpec("set_device_name",
+                "Rename a device by device ID or friendly name.",
+                {{"type", "object"},
+                 {"properties", {
+                     {"deviceId", {{"type", "string"}, {"description", "Device ID or friendly name"}}},
+                     {"name", {{"type", "string"}, {"description", "New display name"}}}
+                 }},
+                 {"required", {"deviceId", "name"}}}),
+            [](DeviceManager& m, const json& args) {
+                jivi::model::Device dev = m.GetDevice(args.at("deviceId").get<std::string>());
+                return EnsureOk(m.SetDeviceName(dev.deviceId, args.at("name").get<std::string>()));
+            }
+        }},
+        {"set_device_location", {
+            FunctionSpec("set_device_location",
+                "Assign a location to a device. Use locationId 0 to clear.",
+                {{"type", "object"},
+                 {"properties", {
+                     {"deviceId", {{"type", "string"}, {"description", "Device ID or friendly name"}}},
+                     {"locationId", {{"type", "integer"}, {"description", "Location ID from list_locations; 0 = unset"}}}
+                 }},
+                 {"required", {"deviceId", "locationId"}}}),
+            [](DeviceManager& m, const json& args) {
+                jivi::model::Device dev = m.GetDevice(args.at("deviceId").get<std::string>());
+                return EnsureOk(m.SetDeviceLocation(dev.deviceId, args.at("locationId").get<uint64_t>()));
+            }
+        }},
+        {"remove_device", {
+            FunctionSpec("remove_device",
+                "Permanently remove a device from the network.",
+                {{"type", "object"},
+                 {"properties", {
+                     {"deviceId", {{"type", "string"}, {"description", "Device ID or friendly name"}}},
+                     {"force", {{"type", "boolean"}, {"default", false}, {"description", "Force remove (Zigbee)"}}},
+                     {"block", {{"type", "boolean"}, {"default", false}, {"description", "Block re-joining"}}}
+                 }},
+                 {"required", {"deviceId"}}}),
+            [](DeviceManager& m, const json& args) {
+                jivi::model::Device dev = m.GetDevice(args.at("deviceId").get<std::string>());
+                bool force = args.value("force", false);
+                bool block = args.value("block", false);
+                return EnsureOk(m.RemoveDevice(dev.deviceId, force, block));
+            }
+        }},
         {"list_locations", {
             FunctionSpec("list_locations",
                 "List all location labels assigned to devices.",
                 {{"type", "object"}, {"properties", json::object()}, {"required", json::array()}}),
             [](DeviceManager& m, const json&) {
                 return json(m.GetLocationList());
+            }
+        }},
+        {"create_location", {
+            FunctionSpec("create_location",
+                "Create a new location label (e.g. living room).",
+                {{"type", "object"},
+                 {"properties", {
+                     {"value", {{"type", "string"}, {"description", "Location label"}}}
+                 }},
+                 {"required", {"value"}}}),
+            [](DeviceManager& m, const json& args) {
+                auto [id, rc] = m.CreateLocation(args.at("value").get<std::string>());
+                if (rc != core::SUCCESS)
+                    throw rc;
+                return json{{"id", id}};
+            }
+        }},
+        {"update_location", {
+            FunctionSpec("update_location",
+                "Update an existing location label.",
+                {{"type", "object"},
+                 {"properties", {
+                     {"locationId", {{"type", "integer"}, {"description", "Location ID"}}},
+                     {"value", {{"type", "string"}, {"description", "New location label"}}}
+                 }},
+                 {"required", {"locationId", "value"}}}),
+            [](DeviceManager& m, const json& args) {
+                return EnsureOk(m.UpdateLocation(
+                    args.at("locationId").get<uint64_t>(),
+                    args.at("value").get<std::string>()));
+            }
+        }},
+        {"delete_location", {
+            FunctionSpec("delete_location",
+                "Delete a location. Devices using it will have location cleared.",
+                {{"type", "object"},
+                 {"properties", {
+                     {"locationId", {{"type", "integer"}, {"description", "Location ID"}}}
+                 }},
+                 {"required", {"locationId"}}}),
+            [](DeviceManager& m, const json& args) {
+                return EnsureOk(m.DeleteLocation(args.at("locationId").get<uint64_t>()));
             }
         }},
         {"start_pairing", {
