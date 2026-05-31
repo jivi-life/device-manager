@@ -24,7 +24,7 @@ int main() {
     const char* portEnv = std::getenv("JIVI_DM_PORT");
     int port = portEnv ? std::atoi(portEnv) : 8095;
 
-    jivi::http::HttpServer server("0.0.0.0", port);
+    jivi::http::HttpServer server("127.0.0.1", port);
     DeviceManager deviceManager;
 
     jivi::service::dm::DeviceManagerService svc(server, deviceManager);
