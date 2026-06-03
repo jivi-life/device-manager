@@ -1,0 +1,16 @@
+[Unit]
+Description=Jivi Device Manager
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=notify
+User=@SERVICE_USER@
+WorkingDirectory=@ROOT_DIR@
+ExecStart=@ROOT_DIR@/scripts/run.sh
+Restart=on-failure
+RestartSec=5
+Environment=JIVI_DM_PORT=8095
+
+[Install]
+WantedBy=multi-user.target

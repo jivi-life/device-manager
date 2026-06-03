@@ -15,4 +15,4 @@ fi
 
 # devicemanager 실행
 echo "🚀 Running devicemanager..."
-"$BIN_PATH"
+exec "$BIN_PATH"
