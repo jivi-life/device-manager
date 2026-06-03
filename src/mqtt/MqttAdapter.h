@@ -23,7 +23,7 @@ public:
 
     // 싱글톤 인스턴스 접근 메서드
     static MqttAdapter& GetInstance() {
-        static MqttAdapter instance("tcp://192.168.1.40:1883", "DeviceManager_jetson");
+        static MqttAdapter instance("tcp://localhost:1883", "DeviceManager");
         return instance;
     }
     ~MqttAdapter();
