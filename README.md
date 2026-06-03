@@ -12,11 +12,12 @@ DeviceManager는 Zigbee, Matter Device를 관리, 제어하는 프로그램입�
 
 ## 사용 라이브러리
 ### Shared libraries
-- [sdbus-c++](https://github.com/Kistler-Group/sdbus-c++) (DBus; libsystemd 연동)
-- [paho-mqtt-cpp](https://github.com/eclipse/paho.paho.mqtt.cpp)
+- [paho-mqtt-cpp](https://github.com/eclipse/paho.paho.mqtt.cpp) (Zigbee2MQTT 브로커 연동)
+- [jivi-core](../jivi-core) HTTP 서버·REST 라우트·SSE (`cpp-httplib`, `jivi_core_http`, `jivi_core_service_devicemanager`)
 - ObjectBox (Device/Endpoint 메타데이터 저장, jivi-core 모델)
 - FlatBuffers **2.x** (ObjectBox 생성 코드 컴파일용, jivi-core CMake가 제공)
 - jsoncpp
+- libsystemd (`sd_notify` — systemd 서비스 연동)
 
 ### jivi-core 연동
 
@@ -45,167 +46,170 @@ CMake 옵션: `JIVI_CORE_SRC`, `JIVI_CORE_BUILD`, `JIVI_PREFIX` (기본 `/opt/ji
 ./scripts/run.sh
 ```
 
-## DBus Interface 가이드
+기본 HTTP 포트는 **8095** (`127.0.0.1`). 환경 변수 `JIVI_DM_PORT`로 변경할 수 있습니다.
 
-- 인터페이스는 JSON이 아닌 DBus 네이티브 타입(struct, `a{sv}` 등)을 사용합니다.
-- 상세 스키마는 jivi_core의 `dbus/devicemanager/*.xml` 및 해당 README를 참고하세요.
+## HTTP REST API 가이드
 
-### DBus Service
-- Service Name: `com.jivi.DeviceManager`
+외부 연동은 **JSON over HTTP**를 사용합니다. 라우트 정의·응답 봉투·SSE는 [jivi-core](../jivi-core)의 `DeviceManagerService`가 담당하고, device-manager는 `IDeviceManagerHandler` 비즈니스 로직을 구현합니다.
 
-### DeviceManager Interface
-- **Object Path**: `/com/jivi/DeviceManager`
-- **Interface**: `com.jivi.DeviceManager`
-- **Methods**:
-  - `GetDeviceIdPathList`: 등록된 모든 Device의 ID와 DBus Object Path 목록 반환
-    - 반환값: `a{ss}` (deviceId -> devicePath 매핑)
-  - `RequestDeviceRemove`: Device 제거 요청
-    - 입력: `deviceId` (string), `forceRemove` (boolean), `block` (boolean)
-    - 반환값: `resultCode` (int32)
-  - `RequestSetDeviceName`: Device 이름 변경 요청
-    - 입력: `deviceId` (string), `deviceName` (string)
-    - 반환값: `resultCode` (int32)
-- **Signals**:
-  - `DeviceAdded`: 새 Device 추가 시 발생
-    - 파라미터: `deviceId` (string), `devicePath` (string)
-  - `DeviceRemoved`: Device 제거 시 발생
-    - 파라미터: `deviceId` (string), `devicePath` (string)
+### 공통 사항
 
-### Controller Interface (Zigbee/Matter)
-- **Object Path**: 
-  - `/com/jivi/DeviceManager/ZigbeeController` (Zigbee)
-  - `/com/jivi/DeviceManager/MatterController` (Matter)
-- **Interface**: `com.jivi.DeviceManager.Controller`
-- **Methods**:
-  - `StartPairing`: 페어링 시작 요청
-    - 입력: `time` (int32, 초 단위 페어링 시간)
-    - 반환값: `resultCode` (int32)
-  - `StopPairing`: 페어링 중지 요청
-    - 반환값: `resultCode` (int32)
-- **Signals**:
-  - `PairingCountdown`: 페어링 중일 때 남은 시간 알림
-    - 파라미터: `pairingCountdownSec` (int32)
-  - `ControllerStateChanged`: Controller 상태 변경 알림
-    - 파라미터: `state` (boolean, false: 사용불가, true: 사용가능)
+| 항목 | 값 |
+|------|-----|
+| Base URL | `http://127.0.0.1:8095/api/v1` |
+| Content-Type | `application/json` |
+| 응답 봉투 | `{ "result_code": <int>, "data": <json> }` |
+| 성공 `result_code` | `0` (`SUCCESS`) |
 
-### Device Interface
-- **Object Path**: `/com/jivi/DeviceManager/Device/{deviceId}` (각 Device마다 고유한 Object Path)
-- **Interface**: `com.jivi.DeviceManager.Device`
-- **Methods**:
-  - `GetInfo`: Device 정보 조회
-    - 반환값: `deviceInfo` struct `(ssssssssbbbas)` = protocolType, deviceId, name, type, description, model, vendor, powerSource, interviewCompleted, interviewing, supportsOta, endpointIds
-  - `GetEndpointIdPathList`: Endpoint ID와 Path 목록 조회
-    - 반환값: `a{ss}` (endpointId -> endpointPath 매핑)
-  - `SetName`: Device 이름 변경 요청
-    - 입력: `deviceName` (string)
-    - 반환값: `resultCode` (int32)
-  - `GetName`: Device 이름 조회
-    - 반환값: `deviceName` (string), `resultCode` (int32)
-- **Signals**:
-  - `NameChanged`: Device 이름 변경 시 발생
-    - 파라미터: `deviceName` (string)
+- `GET` 응답의 `data`는 조회 결과(JSON 배열 또는 객체)입니다.
+- `PATCH` / `DELETE` / `POST`(페어링 등) 성공 시 `data`는 `null`인 경우가 많습니다.
+- 핸들러 오류 시 HTTP 상태 코드(400, 404, 503 등)와 함께 `result_code`가 반환됩니다.
 
-### Endpoint Interface
-- **Object Path**: `/com/jivi/DeviceManager/Device/{deviceId}/{endpointId}` (GetEndpointIdPathList로 얻은 path 사용. 예: `.../Device/0xa8.../_global`)
-- **Interface**: `com.jivi.DeviceManager.Endpoint`
-- **Methods**:
-  - `GetInfo`: Endpoint 정보 조회
-    - 반환값: `endpointInfo` struct `(ssssa(ssssia{sv}))` = protocolType, deviceId, endpointId, name, exposes[] (type, property, label, description, access, attributes)
-  - `GetState`: Endpoint 상태 조회
-    - 반환값: `endpointState` struct `(ssa{sv}uy)` = deviceId, endpointId, state `a{sv}`(속성→값), lastSeen, linkQuality
-  - `SetState`: Endpoint 제어(set) 요청
-    - 입력: `state` `a{sv}` (속성명→값 맵)
-    - 반환값: `resultCode` (int32)
-  - `SetName`: Endpoint 이름 변경 요청
-    - 입력: `deviceName` (string)
-    - 반환값: `resultCode` (int32)
-  - `GetName`: Endpoint 이름 조회
-    - 반환값: `deviceName` (string), `resultCode` (int32)
-- **Signals**:
-  - `StateNotify`: 상태 알림 (변경 없어도 주기적 발생 가능)
-    - 파라미터: `state` `a{sv}` (속성→값 맵)
-  - `NameChanged`: Endpoint 이름 변경 시 발생
-    - 파라미터: `deviceName` (string)
+C++ 클라이언트는 jivi-core의 `DeviceManagerClient`를 사용합니다. 자세한 내용은 [jivi-core/client/README.md](../jivi-core/jivi_core/client/README.md)를 참고하세요.
 
-## DBus 테스트 커멘드
+### 데이터 모델
 
-### DeviceManager Interface
-- **Get Device ID and Path list**
-  ```bash
-  dbus-send --session --print-reply --dest=com.jivi.DeviceManager /com/jivi/DeviceManager com.jivi.DeviceManager.GetDeviceIdPathList
-  ```
+DTO 정의: `jivi-core/jivi_core/common/model/devicemanager/Device.h`
 
-- **Request Set Device name**
-  ```bash
-  dbus-send --session --print-reply --dest=com.jivi.DeviceManager /com/jivi/DeviceManager com.jivi.DeviceManager.RequestSetDeviceName string:"0xa81710b91fc00000" string:"테이블조명"
-  ```
+- **Device**: `protocolType`, `deviceId`, `name`, `type`, `description`, `model`, `vendor`, `powerSource`, `interviewCompleted`, `interviewing`, `supportsOta`, `online`, `locationId`, `endpoints[]`
+- **Endpoint**: `protocolType`, `deviceId`, `endpointId`, `name`, `exposes[]`, `state`, `lastSeen`, `linkQuality`
+- **Expose**: `type`, `property`, `label`, `description`, `access`, `attributes`
+- **LocationInfo**: `id`, `value`
 
-- **Request Device remove**
-  ```bash
-  dbus-send --session --print-reply --dest=com.jivi.DeviceManager /com/jivi/DeviceManager com.jivi.DeviceManager.RequestDeviceRemove string:"0x70b3d52b600bd4fa" boolean:false boolean:false
-  ```
+Device·Endpoint 정보는 `GET /devices` 또는 `GET /devices/:deviceId` 한 번으로 조회합니다(기존 DBus의 per-object `GetInfo` / `GetState`를 REST 응답에 통합).
 
-### Controller Interface
-- **Request Zigbee Permit join (Start Pairing)**
-  ```bash
-  dbus-send --session --print-reply --dest=com.jivi.DeviceManager /com/jivi/DeviceManager/ZigbeeController com.jivi.DeviceManager.Controller.StartPairing int32:10
-  ```
+### REST 엔드포인트
 
-- **Request Zigbee Permit join stop (Stop Pairing)**
-  ```bash
-  dbus-send --session --print-reply --dest=com.jivi.DeviceManager /com/jivi/DeviceManager/ZigbeeController com.jivi.DeviceManager.Controller.StopPairing
-  ```
+#### 디바이스
 
-- **Request Matter Pairing start**
-  ```bash
-  dbus-send --session --print-reply --dest=com.jivi.DeviceManager /com/jivi/DeviceManager/MatterController com.jivi.DeviceManager.Controller.StartPairing int32:60
-  ```
+| Method | Path | 설명 |
+|--------|------|------|
+| `GET` | `/devices` | 등록된 모든 디바이스 목록 |
+| `GET` | `/devices/:deviceId` | 단일 디바이스(엔드포인트·상태 포함) |
+| `PATCH` | `/devices/:deviceId` | 이름·위치 변경 (`name`, `locationId`) |
+| `DELETE` | `/devices/:deviceId` | 디바이스 제거 (`?force=true&block=true` 쿼리 지원) |
+| `PATCH` | `/devices/:deviceId/endpoints/:endpointId/state` | 엔드포인트 제어 (body: property→value JSON) |
 
-- **Request Matter Pairing stop**
-  ```bash
-  dbus-send --session --print-reply --dest=com.jivi.DeviceManager /com/jivi/DeviceManager/MatterController com.jivi.DeviceManager.Controller.StopPairing
-  ```
+#### Location
 
-### Device Interface
-- **Get Device info** (반환: struct `(ssssssssbbbas)`)
-  ```bash
-  dbus-send --session --print-reply --dest=com.jivi.DeviceManager /com/jivi/DeviceManager/Device/0xa81710b91fc00000 com.jivi.DeviceManager.Device.GetInfo
-  ```
+| Method | Path | 설명 |
+|--------|------|------|
+| `GET` | `/locations` | Location 목록 |
+| `POST` | `/locations` | 생성 (`{"value": "거실"}`) → `data.id` |
+| `PUT` | `/locations/:locationId` | 수정 (`{"value": "..."}`) |
+| `DELETE` | `/locations/:locationId` | 삭제 |
 
-- **Get Endpoint ID and Path list**
-  ```bash
-  dbus-send --session --print-reply --dest=com.jivi.DeviceManager /com/jivi/DeviceManager/Device/0xa81710b91fc00000 com.jivi.DeviceManager.Device.GetEndpointIdPathList
-  ```
+#### Controller (페어링)
 
-- **Get Device name**
-  ```bash
-  dbus-send --session --print-reply --dest=com.jivi.DeviceManager /com/jivi/DeviceManager/Device/0xa81710b91fc00000 com.jivi.DeviceManager.Device.GetName
-  ```
+| Method | Path | 설명 |
+|--------|------|------|
+| `POST` | `/controllers/:protocol/pairing` | `:protocol` = `zigbee` \| `matter` |
 
-- **Set Device name**
-  ```bash
-  dbus-send --session --print-reply --dest=com.jivi.DeviceManager /com/jivi/DeviceManager/Device/0xa81710b91fc00000 com.jivi.DeviceManager.Device.SetName string:"테이블조명"
-  ```
+Body 예:
 
-### Endpoint Interface
-- **Get Endpoint info** (반환: struct `(ssssa(ssssia{sv}))`)
-  ```bash
-  dbus-send --session --print-reply --dest=com.jivi.DeviceManager /com/jivi/DeviceManager/Device/0xa81710b91fc00000/_global com.jivi.DeviceManager.Endpoint.GetInfo
-  ```
+```json
+{"action": "start", "duration": 120}
+{"action": "stop"}
+```
 
-- **Get Endpoint state** (반환: struct `(ssa{sv}uy)`)
-  ```bash
-  dbus-send --session --print-reply --dest=com.jivi.DeviceManager /com/jivi/DeviceManager/Device/0xa81710b91fc00000/_global com.jivi.DeviceManager.Endpoint.GetState
-  ```
+#### Tool API (LLM 연동)
 
-- **Set Endpoint state** — 입력 타입이 `a{sv}`이므로 `dbus-send`로는 복합 인자 전달이 불편합니다. jivi_core의 EndpointClient 등 클라이언트 사용을 권장합니다.
+| Method | Path | 설명 |
+|--------|------|------|
+| `GET` | `/tools` | OpenAI function 스펙 목록 |
+| `POST` | `/tools/call` | `{"tool_name": "...", "param": {...}}` |
 
-- **Get Endpoint name**
-  ```bash
-  dbus-send --session --print-reply --dest=com.jivi.DeviceManager /com/jivi/DeviceManager/Device/0xa81710b91fc00000/_global com.jivi.DeviceManager.Endpoint.GetName
-  ```
+내장 tool: `list_devices`, `get_device`, `set_endpoint_state`, `set_device_name`, `set_device_location`, `remove_device`, `list_locations`, `create_location`, `update_location`, `delete_location`, `start_pairing`, `stop_pairing` 등 (`DeviceManager.cpp`의 `DeviceTools()` 참고).
 
-- **Set Endpoint name**
-  ```bash
-  dbus-send --session --print-reply --dest=com.jivi.DeviceManager /com/jivi/DeviceManager/Device/0xa81710b91fc00000/_global com.jivi.DeviceManager.Endpoint.SetName string:"조명"
-  ```   
+### SSE 이벤트 (`GET /api/v1/events`)
+
+기존 DBus 시그널은 Server-Sent Events로 대체됩니다.
+
+| 이벤트 | data 필드 | 설명 |
+|--------|-----------|------|
+| `DeviceAdded` | `deviceId` | 디바이스 추가 |
+| `DeviceRemoved` | `deviceId` | 디바이스 제거 |
+| `NameChanged` | `deviceId`, `name` | 디바이스 이름 변경 |
+| `LocationChanged` | `deviceId`, `locationId` | Location 할당 변경 |
+| `StateChanged` | `deviceId`, `endpointId`, `state` | 엔드포인트 상태 변경 |
+| `PairingCountdown` | `protocol`, `countdown` | 페어링 남은 시간(초) |
+| `ControllerStateChanged` | `protocol`, `state` | Controller 사용 가능 여부 |
+
+## HTTP 테스트 명령 (curl)
+
+아래 예시는 기본 포트 `8095`를 가정합니다.
+
+```bash
+BASE=http://127.0.0.1:8095/api/v1
+```
+
+### 디바이스
+
+```bash
+# 전체 디바이스 목록
+curl -s "$BASE/devices" | jq .
+
+# 단일 디바이스
+curl -s "$BASE/devices/0xa81710b91fc00000" | jq .
+
+# 디바이스 이름 변경
+curl -s -X PATCH "$BASE/devices/0xa81710b91fc00000" \
+  -H 'Content-Type: application/json' \
+  -d '{"name":"테이블조명"}' | jq .
+
+# 디바이스 제거
+curl -s -X DELETE "$BASE/devices/0x70b3d52b600bd4fa?force=false&block=false" | jq .
+
+# 엔드포인트 제어 (예: 조명 ON)
+curl -s -X PATCH "$BASE/devices/0xa81710b91fc00000/endpoints/_global/state" \
+  -H 'Content-Type: application/json' \
+  -d '{"state":"ON"}' | jq .
+```
+
+### Location
+
+```bash
+curl -s "$BASE/locations" | jq .
+
+curl -s -X POST "$BASE/locations" \
+  -H 'Content-Type: application/json' \
+  -d '{"value":"거실"}' | jq .
+
+curl -s -X PUT "$BASE/locations/1" \
+  -H 'Content-Type: application/json' \
+  -d '{"value":"Living room"}' | jq .
+```
+
+### 페어링 (Controller)
+
+```bash
+# Zigbee permit join 10초
+curl -s -X POST "$BASE/controllers/zigbee/pairing" \
+  -H 'Content-Type: application/json' \
+  -d '{"action":"start","duration":10}' | jq .
+
+curl -s -X POST "$BASE/controllers/zigbee/pairing" \
+  -H 'Content-Type: application/json' \
+  -d '{"action":"stop"}' | jq .
+
+# Matter 페어링 60초
+curl -s -X POST "$BASE/controllers/matter/pairing" \
+  -H 'Content-Type: application/json' \
+  -d '{"action":"start","duration":60}' | jq .
+```
+
+### SSE 구독
+
+```bash
+curl -N "$BASE/events"
+```
+
+### Tool API
+
+```bash
+curl -s "$BASE/tools" | jq .
+
+curl -s -X POST "$BASE/tools/call" \
+  -H 'Content-Type: application/json' \
+  -d '{"tool_name":"list_devices","param":{}}' | jq .
+```
