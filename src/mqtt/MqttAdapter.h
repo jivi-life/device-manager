@@ -15,7 +15,7 @@
 #include <chrono>
 #include <cstdlib>
 #include "jivi_core/common/util/log.h"
-#include <json/json.h>
+#include <nlohmann/json.hpp>
 
 class MqttAdapter : public virtual mqtt::callback {
 public:
@@ -33,8 +33,8 @@ public:
 
     void connect();
     void publish(const std::string& topic, const std::string& message, int qos = 1, bool retained = false);
-    std::future<std::string> publishWithTransactionResponse(const std::string& topic, const Json::Value& message, int qos = 1, bool retained = false);
-    std::future<std::string> publishWithSetResponse(const std::string& topic, const Json::Value& message, int qos = 1, bool retained = false);
+    std::future<std::string> publishWithTransactionResponse(const std::string& topic, const nlohmann::json& message, int qos = 1, bool retained = false);
+    std::future<std::string> publishWithSetResponse(const std::string& topic, const nlohmann::json& message, int qos = 1, bool retained = false);
     void registerCallback(const std::string& topic, MqttCallback callback);
     void addDeviceStateCallbackList(const std::string& deviceFriendlyName);
     void removeDeviceStateCallbackList(const std::string& deviceFriendlyName);

@@ -29,9 +29,8 @@ public:
     core::ResultCode SetDeviceLocation(const std::string& deviceId, uint64_t locationId) override;
     core::ResultCode RemoveDevice     (const std::string& deviceId, bool force, bool block) override;
 
-    core::ResultCode SetEndpointState(
+    core::ResultCode SetDeviceState(
         const std::string& deviceId,
-        const std::string& endpointId,
         const nlohmann::json& state) override;
 
     std::vector<jivi::model::LocationInfo> GetLocationList() override;

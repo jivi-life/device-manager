@@ -5,21 +5,6 @@
 
 namespace zigbee {
     namespace expose {
-        enum class Type {
-            NUMERIC,
-            BINARY,
-            ENUM,
-            COMPOSITE,
-            LIST,
-            TEXT,
-            SWITCH,
-            LOCK,
-            LIGHT,
-            COVER,
-            FAN,
-            CLIMATE
-        };
-
         // Access bits: bit0=STATE, bit1=SET, bit2=GET
         constexpr int ACCESS_STATE = 0x01;
         constexpr int ACCESS_SET = 0x02;
@@ -46,12 +31,6 @@ namespace zigbee {
                 static_cast<unsigned int>(a) & static_cast<unsigned int>(b)
             );
         }
-
-        struct Preset {
-            std::string description;
-            std::string name;
-            int value;
-        };
     }
 }
 

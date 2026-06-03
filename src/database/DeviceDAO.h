@@ -53,6 +53,8 @@ public:
     void InsertOrUpdateEndpointIdName(const std::string& deviceId, const std::string& endpointId, const std::string& endpointName);
     // Get Endpoint by deviceId and endpointId
     std::optional<EndpointIdName> GetEndpointByDeviceIdAndEndpointId(const std::string& deviceId, const std::string& endpointId);
+    // Set endpoint location (0 = inherit device location)
+    void SetEndpointLocationId(const std::string& deviceId, const std::string& endpointId, uint64_t locationId);
     // Delete Endpoint by deviceId and endpointId
     void DeleteEndpoint(const std::string& deviceId, const std::string& endpointId);
     // Get locale-specific endpoint metadata by deviceId + endpointId + locale

@@ -6,7 +6,7 @@
 #include <shared_mutex>
 #include <condition_variable>
 #include "jivi_core/common/util/log.h"
-#include <json/json.h>
+#include <nlohmann/json.hpp>
 #include "device/ZigbeeDevice.h"
 #include "mqtt/MqttAdapter.h"
 #include "jivi_core/common/result_code.h"
@@ -42,8 +42,8 @@ private:
     bool permitjoinTimerThreadStart(int32_t time);
     bool permitjoinTimerThreadStop();
 
-    void addNewDevice(const Json::Value& deviceJson);
-    void updateDevice(const Json::Value& deviceJson);
+    void addNewDevice(const nlohmann::json& deviceJson);
+    void updateDevice(const nlohmann::json& deviceJson);
     void onDeviceRemoved(const std::string& deviceId);
 
     // MQTT 콜백 등록
@@ -55,7 +55,7 @@ private:
     void onMqttDeviceState(const std::string& topic, const std::string& message);
     void onMqttEvent(const std::string& topic, const std::string& message);
     void onMqttState(const std::string& topic, const std::string& message);
-    bool jsonHasValue(const Json::Value& json, const std::string& key);
+    bool jsonHasValue(const nlohmann::json& json, const std::string& key);
 
     core::ResultCode checkResponseState(const std::string& responsePayload);
 };

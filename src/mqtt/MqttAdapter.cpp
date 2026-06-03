@@ -34,12 +34,7 @@ MqttAdapter::~MqttAdapter() {
         std::lock_guard<std::mutex> lock(_requestTransactionMutex);
         for (auto& [key, pending] : _requestTransactionMap) {
             try {
-                Json::Value tempResponse;
-                tempResponse["status"] = "shutdown";
-                Json::StreamWriterBuilder writer;
-                writer["indentation"] = "";
-                writer["emitUTF8"] = true;
-                pending.promise.set_value(Json::writeString(writer, tempResponse));
+                pending.promise.set_value(nlohmann::json{{"status", "shutdown"}}.dump());
             } catch (const std::exception& e) {
                 WARN("Error setting shutdown response for key %s: %s", key.c_str(), e.what());
             }
@@ -234,12 +229,7 @@ void MqttAdapter::processTimeoutQueue() {
         for (auto& [key, pending] : _requestTransactionMap) {
             if (pending.expireTime <= now) {
                 try {
-                    Json::Value tempResponse;
-                    tempResponse["status"] = "timeout";
-                    Json::StreamWriterBuilder writer;
-                    writer["indentation"] = "";
-                    writer["emitUTF8"] = true;
-                    pending.promise.set_value(Json::writeString(writer, tempResponse));
+                    pending.promise.set_value(nlohmann::json{{"status", "timeout"}}.dump());
                     expiredKeys.push_back(key);
                 } catch (const std::exception& e) {
                     ERROR("Error setting timeout response: %s", e.what());
@@ -258,14 +248,9 @@ void MqttAdapter::processTimeoutQueue() {
 void MqttAdapter::checkRequestTransaction(const std::string& topic, const std::string& message) {
     std::string transactionKey;
     if(topic.find("zigbee2mqtt/bridge/response/") != std::string::npos) {
-        Json::Value responseJson;
-        Json::CharReaderBuilder builder;
-        std::string errors;
-        std::istringstream stream(message);
-        if (Json::parseFromStream(builder, stream, &responseJson, &errors)) {
-            if(responseJson.isMember("transaction")) {
-                transactionKey = responseJson["transaction"].asString();
-            }
+        nlohmann::json responseJson = nlohmann::json::parse(message, /*cb=*/nullptr, /*allow_exceptions=*/false);
+        if (!responseJson.is_discarded()) {
+            transactionKey = responseJson.value("transaction", std::string{});
         }
     }else if (_deviceStateCallbacks.find(topic) != _deviceStateCallbacks.end()) {
         transactionKey = topic;
@@ -285,42 +270,30 @@ void MqttAdapter::checkRequestTransaction(const std::string& topic, const std::s
     }
 }
 
-std::future<std::string> MqttAdapter::publishWithTransactionResponse(const std::string& topic, const Json::Value& message, int qos, bool retained) {
+std::future<std::string> MqttAdapter::publishWithTransactionResponse(const std::string& topic, const nlohmann::json& message, int qos, bool retained) {
     std::string transactionId = generateTransactionId();
     std::future<std::string> future = addRequestTransaction(transactionId);
-    Json::Value msgWithTransaction = message;
+    nlohmann::json msgWithTransaction = message;
     msgWithTransaction["transaction"] = transactionId;
-    Json::StreamWriterBuilder writer;
-    writer["indentation"] = "";
-    writer["emitUTF8"] = true;
-    publish(topic, Json::writeString(writer, msgWithTransaction), qos, retained);
+    publish(topic, msgWithTransaction.dump(), qos, retained);
 
     return future;
 }
 
-std::future<std::string> MqttAdapter::publishWithSetResponse(const std::string& topic, const Json::Value& message, int qos, bool retained) {
+std::future<std::string> MqttAdapter::publishWithSetResponse(const std::string& topic, const nlohmann::json& message, int qos, bool retained) {
     std::string key = topic.substr(0, topic.length() - 4); // topic의 뒷부분 "/set" 제거 (= _deviceStateCallbacks 에 등록된 topic과 같아짐)
     std::future<std::string> future = addRequestTransaction(key);
-    Json::StreamWriterBuilder writer;
-    writer["indentation"] = "";
-    writer["emitUTF8"] = true;
-    publish(topic, Json::writeString(writer, message), qos, retained);
+    publish(topic, message.dump(), qos, retained);
     return future;
 }
 
 void MqttAdapter::errorCheckAndPrintLog(const std::string& topic, const std::string& message) {
-    try{
-        Json::Value messageJson;
-        Json::CharReaderBuilder builder;
-        std::string errors;
-        std::istringstream stream(message);
-        if (Json::parseFromStream(builder, stream, &messageJson, &errors)) {
-            // isMember()는 객체 타입에서만 호출 가능. 배열이면 체크 건너뜀.
-            if(messageJson.isObject() && messageJson.isMember("error")) {
-                ERROR("%s:%s", topic.c_str(), messageJson["error"].asString().c_str());
-            }
-        }
-    } catch (const std::exception& e) {
-        ERROR("Error parsing message[%s, %s]: %s", topic.c_str(), message.c_str(), e.what());
+    nlohmann::json messageJson = nlohmann::json::parse(message, /*cb=*/nullptr, /*allow_exceptions=*/false);
+    if (messageJson.is_discarded()) return; // 비-JSON payload는 정상 경로이므로 조용히 무시.
+    // contains()는 객체 타입에서만 의미 있음. 배열/스칼라면 false 반환되어 체크 건너뜀.
+    if (messageJson.is_object() && messageJson.contains("error")) {
+        const nlohmann::json& err = messageJson["error"];
+        std::string errStr = err.is_string() ? err.get<std::string>() : err.dump();
+        ERROR("%s:%s", topic.c_str(), errStr.c_str());
     }
 }

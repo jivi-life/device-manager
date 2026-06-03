@@ -14,7 +14,6 @@ set(CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG} -g -O0")
 set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} -O2")
 
 find_package(PkgConfig REQUIRED)
-pkg_check_modules(JSONCPP REQUIRED jsoncpp)
 pkg_check_modules(SYSTEMD REQUIRED libsystemd)
 
 find_library(PAHO_MQTT3AS paho-mqtt3as REQUIRED)
@@ -63,13 +62,7 @@ set(SOURCES
     src/device/DeviceEndpoint.cpp
     src/device/ZigbeeDevice.cpp
 
-    src/device/expose/ZigbeeExpose.cpp
-    src/device/expose/ZigbeeExposeNumeric.cpp
-    src/device/expose/ZigbeeExposeBinary.cpp
-    src/device/expose/ZigbeeExposeEnum.cpp
-    src/device/expose/ZigbeeExposeComposite.cpp
-    src/device/expose/ZigbeeExposeList.cpp
-    src/device/expose/ZigbeeExposeText.cpp
+    src/device/expose/ExposeParser.cpp
 
     src/database/DeviceDAO.cpp
     ${OBX_DEVICEMANAGER_DIR}/DeviceManager.obx.cpp
@@ -79,7 +72,6 @@ add_executable(${PROJECT_NAME} ${SOURCES})
 
 target_include_directories(${PROJECT_NAME} PRIVATE
     ${CMAKE_SOURCE_DIR}/src
-    ${JSONCPP_INCLUDE_DIRS}
     ${SYSTEMD_INCLUDE_DIRS}
     ${JIVI_CORE_BUILD}/include
     ${JIVI_CORE_SRC}
@@ -98,7 +90,6 @@ target_link_directories(${PROJECT_NAME} PRIVATE
 
 target_link_libraries(${PROJECT_NAME} PRIVATE
     jivi_core::flatbuffers
-    ${JSONCPP_LIBRARIES}
     ${SYSTEMD_LIBRARIES}
     ${PAHO_MQTT3AS}
     ${PAHO_MQTTPP3}

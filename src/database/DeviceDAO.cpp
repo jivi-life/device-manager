@@ -436,11 +436,37 @@ void DeviceDAO::InsertOrUpdateEndpointIdName(const std::string& deviceId, const 
             endpoint.deviceId = deviceId;
             endpoint.endpointId = endpointId;
             endpoint.endpointName = endpointName;
+            endpoint.locationId = 0;
             _endpointBox->put(endpoint);
             LOG("Inserted endpoint: %s/%s -> %s", deviceId.c_str(), endpointId.c_str(), endpointName.c_str());
         }
     } catch (const obx::Exception& e) {
         ERROR("Failed to insert/update endpoint %s/%s: %s", deviceId.c_str(), endpointId.c_str(), e.what());
+        throw;
+    }
+}
+
+void DeviceDAO::SetEndpointLocationId(const std::string& deviceId, const std::string& endpointId, uint64_t locationId) {
+    if (!_endpointBox.has_value()) {
+        throw std::runtime_error("DeviceDAO endpointBox is not initialized");
+    }
+    try {
+        auto existing = GetEndpointByDeviceIdAndEndpointId(deviceId, endpointId);
+        EndpointIdName endpoint;
+        if (existing.has_value()) {
+            endpoint = existing.value();
+        } else {
+            endpoint.id = 0;
+            endpoint.deviceId = deviceId;
+            endpoint.endpointId = endpointId;
+            endpoint.endpointName = endpointId;
+        }
+        endpoint.locationId = locationId;
+        _endpointBox->put(endpoint);
+        LOG("Set endpoint location: %s/%s -> locationId %llu",
+            deviceId.c_str(), endpointId.c_str(), static_cast<unsigned long long>(locationId));
+    } catch (const obx::Exception& e) {
+        ERROR("Failed to set endpoint location %s/%s: %s", deviceId.c_str(), endpointId.c_str(), e.what());
         throw;
     }
 }

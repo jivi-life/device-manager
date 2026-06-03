@@ -21,7 +21,7 @@ json FunctionSpec(std::string name, std::string description, json parameters)
 // 성공한 ResultCode를 결과 JSON으로, 실패면 throw.
 json EnsureOk(core::ResultCode rc)
 {
-    if (rc != core::SUCCESS && rc != core::RECEIVED)
+    if (rc != core::SUCCESS && rc != core::RECEIVED && rc != core::SUCCESS_WITH_PARTIAL_FAILURE)
         throw rc;
     return {{"success", true}};
 }
@@ -53,20 +53,22 @@ const std::map<std::string, ToolEntry>& DeviceTools()
                 return json(m.GetDevice(args.at("deviceId").get<std::string>()));
             }
         }},
-        {"set_endpoint_state", {
-            FunctionSpec("set_endpoint_state",
-                "Set endpoint state (e.g. turn light on/off).",
+        {"set_device_state", {
+            FunctionSpec("set_device_state",
+                "Set one or more controllable properties on a device (turn a light on, set brightness, "
+                "control a specific gang of a multi-gang switch). The property name selects the control "
+                "point: e.g. {\"state_left\": \"ON\"} controls the left gang, {\"state\": \"ON\"} a "
+                "single-control device. Discover valid property names from the device's exposes "
+                "(list_devices / get_device); prefer exposes with role 'primary' for on/off control.",
                 {{"type", "object"},
                  {"properties", {
                      {"deviceId", {{"type", "string"}, {"description", "Device ID or friendly name"}}},
-                     {"endpointId", {{"type", "string"}, {"default", "_global"}}},
-                     {"state", {{"type", "object"}, {"description", "property -> value map, e.g. {\"state\": \"ON\"}"}}}
+                     {"state", {{"type", "object"}, {"description", "property -> value map, e.g. {\"state\":\"ON\"} or {\"state_left\":\"ON\",\"brightness\":120}"}}}
                  }},
                  {"required", {"deviceId", "state"}}}),
             [](DeviceManager& m, const json& args) {
                 jivi::model::Device dev = m.GetDevice(args.at("deviceId").get<std::string>());
-                std::string endpointId = args.value("endpointId", "_global");
-                return EnsureOk(m.SetEndpointState(dev.deviceId, endpointId, args.at("state")));
+                return EnsureOk(m.SetDeviceState(dev.deviceId, args.at("state")));
             }
         }},
         {"set_device_name", {
@@ -284,18 +286,13 @@ core::ResultCode DeviceManager::RemoveDevice(const std::string& deviceId, bool f
     return core::DEVICE_NOT_FOUND;
 }
 
-core::ResultCode DeviceManager::SetEndpointState(
+core::ResultCode DeviceManager::SetDeviceState(
     const std::string& deviceId,
-    const std::string& endpointId,
     const nlohmann::json& state)
 {
     ZigbeeDevice* device = _zigbeeController->GetDevice(deviceId);
     if (!device) return core::DEVICE_NOT_FOUND;
-
-    auto& endpoints = device->GetEndpointObjectsMap();
-    auto it = endpoints.find(endpointId);
-    if (it == endpoints.end() || !it->second) return core::NOT_FOUND;
-    return it->second->SetState(state);
+    return device->SetState(state);
 }
 
 std::vector<jivi::model::LocationInfo> DeviceManager::GetLocationList()
