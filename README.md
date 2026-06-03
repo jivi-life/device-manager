@@ -13,20 +13,34 @@ DeviceManager는 Zigbee, Matter Device를 관리, 제어하는 프로그램입�
 ## 사용 라이브러리
 ### Shared libraries
 - [sdbus-c++](https://github.com/Kistler-Group/sdbus-c++) (DBus; libsystemd 연동)
-- [paho-mqtt-cpp](https://github.com/eclipse-paho/paho.mqtt.cpp)
-- ObjectBox (Device/Endpoint 메타데이터 저장, jivi jivi_core 모델)
+- [paho-mqtt-cpp](https://github.com/eclipse/paho.paho.mqtt.cpp)
+- ObjectBox (Device/Endpoint 메타데이터 저장, jivi-core 모델)
+- FlatBuffers **2.x** (ObjectBox 생성 코드 컴파일용, jivi-core CMake가 제공)
 - jsoncpp
+
+### jivi-core 연동
+
+ObjectBox 스키마·생성 코드·FlatBuffers 2.x 헤더는 [jivi-core](../jivi-core)에서 관리합니다.
+
+1. jivi-core 1회 설정: `cd ../jivi-core && ./scripts/setup.sh`
+2. jivi-core 빌드·설치: `./scripts/build.sh` (생성 코드: `jivi-core/build/generated/objectbox/devicemanager/`)
+3. device-manager 빌드 (기본 `JIVI_CORE_SRC=../jivi-core`)
+
+apt `libflatbuffers-dev`(1.12)는 **사용하지 마세요**. 시스템 헤더가 ObjectBox `.obx.cpp`보다 먼저 잡히면 컴파일이 실패합니다.
+
+CMake 옵션: `JIVI_CORE_SRC`, `JIVI_CORE_BUILD`, `JIVI_PREFIX` (기본 `/opt/jivi`).
 
 ## build, 실행 방법
 1) **setup**: 필요 패키지 확인, submodule 초기화
 ```
 ./scripts/setup.sh
 ```
-2) **build**: CMake를 사용하여 빌드. 빌드 타입(Debug/Release) 지정 가능. 미지정시 Debug 사용.
+2) **jivi-core** (최초 1회 및 스키마 변경 시): `../jivi-core`에서 `setup.sh` / `build.sh`
+3) **build**: CMake를 사용하여 빌드. 빌드 타입(Debug/Release) 지정 가능. 미지정시 Debug 사용.
 ```
 ./scripts/build.sh [Debug|Release]
 ```
-3) **run**: devicemanager 실행
+4) **run**: devicemanager 실행
 ```
 ./scripts/run.sh
 ```

@@ -4,56 +4,42 @@
 #include <memory>
 #include <string>
 #include <map>
-
-#include <sdbus-c++/sdbus-c++.h>
 #include <json/json.h>
-
-#include "dbus/EndpointAdaptor.h"
 #include "jivi_core/common/result_code.h"
-#include "jivi_core/common/client/devicemanager/dm_types.h"
+#include "jivi_core/common/model/devicemanager/Device.h"
 #include "device/expose/ZigbeeExpose.h"
 #include "mqtt/MqttAdapter.h"
 
-using StateVariantMap = std::map<std::string, sdbus::Variant>;
-
-class DeviceEndpoint : public sdbus::AdaptorInterfaces<com::jivi::DeviceManager::Endpoint_adaptor> {
+class DeviceEndpoint {
 public:
     using GetStateCallback = std::function<Json::Value()>;
 
-    DeviceEndpoint(sdbus::IConnection& connection,
-                  const std::string& objectPath,
-                  const std::string& endpointId,
-                  const std::string& deviceId,
-                  std::map<std::string, std::shared_ptr<ZigbeeExpose>> exposes,
-                  GetStateCallback getState);
-    ~DeviceEndpoint();
+    DeviceEndpoint(const std::string& endpointId,
+                   const std::string& deviceId,
+                   std::map<std::string, std::shared_ptr<ZigbeeExpose>> exposes,
+                   GetStateCallback getState);
+    ~DeviceEndpoint() = default;
 
     std::string GetEndpointId() const { return _endpointId; }
-    std::string GetDbusObjectPath() const { return _dbusObjectPath; }
 
-    void EmitStateNotify(const StateVariantMap& state);
-
+    // MQTT에서 수신한 상태 업데이트 처리 + SSE 발행
     void UpdateState(const Json::Value& receivedState, const Json::Value& oldState);
     bool HasProperty(const std::string& property) const;
 
+    // HTTP 핸들러에서 호출: nlohmann::json 형태의 state 요청
+    core::ResultCode SetState(const nlohmann::json& stateJson);
+
     core::ResultCode SetEndpointName(const std::string& endpointName);
     core::ResultCode GetEndpointName(std::string& endpointName) const;
-    void EmitNameChanged(const std::string& endpointName);
+
+    // 전체 jivi::model::Endpoint 구조 반환 (DeviceManager::GetAllDevices 에서 사용)
+    jivi::model::Endpoint BuildEndpoint() const;
 
 private:
-    dm_client::EndpointInfoDBus GetInfo(const std::string& locale) override;
-    dm_client::EndpointStateDBus GetState() override;
-    int32_t SetState(const StateVariantMap& stateMap) override;
-    int32_t SetName(const std::string& deviceName) override;
-    std::tuple<std::string, int32_t> GetName() override;
+    void EmitStateNotify(const nlohmann::json& state);
 
-    dm_client::EndpointStateDBus BuildEndpointState() const;
-    int32_t SetStateImpl(const StateVariantMap& requestMap);
+    static nlohmann::json jsonValueToNlohmann(const Json::Value& val);
 
-    static sdbus::Variant jsonValueToVariant(const Json::Value& val);
-    static StateVariantMap jsonToVariantMap(const Json::Value& jsonObj);
-
-    std::string _dbusObjectPath;
     std::string _endpointId;
     std::string _deviceId;
     std::string _endpointName;

@@ -169,4 +169,8 @@ else
     fi
 fi
 
+echo ""
+echo "📚 jivi-core (ObjectBox + FlatBuffers 2.x) is required before building DeviceManager:"
+echo "   cd ../jivi-core && ./scripts/setup.sh && ./scripts/build.sh"
+echo ""
 echo "✅ All dependencies are set up successfully!"

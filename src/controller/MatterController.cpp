@@ -1,7 +1,7 @@
 #include "controller/MatterController.h"
 
-MatterController::MatterController(sdbus::IConnection& connection)
-    : ControllerBase(connection, MATTER_CONTROLLER_DBUS_PATH)
+MatterController::MatterController()
+    : ControllerBase("Matter")
 {
     LOG("MatterController initialized.");
     // TODO: Matter SDK 초기화 구현
@@ -23,7 +23,7 @@ core::ResultCode MatterController::OnStopPairing() {
     return StopMatterPairing();
 }
 
-core::ResultCode MatterController::StartPairing(const std::string& setupPayload) {
+core::ResultCode MatterController::StartPairingWithPayload(const std::string& setupPayload) {
     LOG("MatterController StartPairing: %s", setupPayload.c_str());
     // TODO: Matter pairing 구현
     return core::ResultCode::NOT_IMPLEMENTED;

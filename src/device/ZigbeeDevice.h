@@ -15,11 +15,10 @@
 #include "mqtt/MqttAdapter.h"
 #include "jivi_core/common/util/log.h"
 #include <json/json.h>
-#include <sdbus-c++/sdbus-c++.h>
 
 class ZigbeeDevice : public DeviceBase {
 public:
-    ZigbeeDevice(const Json::Value& z2mDeviceJsonData, sdbus::IConnection& connection);
+    explicit ZigbeeDevice(const Json::Value& z2mDeviceJsonData);
     ~ZigbeeDevice();
 
     void update(const Json::Value& z2mDeviceJsonData);
@@ -32,8 +31,12 @@ public:
     void updateState(const std::string& stateJsonString);
 
     zigbee::device::Type getType();
-    dm_client::DeviceInfo GetDeviceInfoStruct() const override;
-    std::map<std::string, std::string> GetEndpointIdPathMap() const override;
+    jivi::model::Device GetJiviModelDevice() const override;
+    std::vector<std::string> GetEndpointIds() const override;
+
+    const std::map<std::string, std::unique_ptr<DeviceEndpoint>>& GetEndpointObjectsMap() const {
+        return _endpointObjects;
+    }
 
     void requestGetAllState();
 
@@ -64,9 +67,7 @@ protected:
     std::string _vendor; // 장치 제조사
     bool _supportsOta; // 장치 OTA 지원 여부
 
-    // Endpoint 오브젝트 관리
     std::map<std::string, std::unique_ptr<DeviceEndpoint>> _endpointObjects;
-    sdbus::IConnection* _connection;
 
 private:
 
@@ -87,8 +88,7 @@ private:
 
     // Endpoint 오브젝트 관리
     void BuildEndpoints(const Json::Value& exposesJson, const Json::Value& optionsJson);
-    std::string GetEndpointDbusPath(const std::string& endpointId) const;
-    
+
     // State JSON 생성 (DeviceEndpoint의 GetStateCallback에서 사용)
     Json::Value GetFullStateJson() const;
 };

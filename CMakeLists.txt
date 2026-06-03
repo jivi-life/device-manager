@@ -5,60 +5,64 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
-# Build type
 if(NOT CMAKE_BUILD_TYPE)
     set(CMAKE_BUILD_TYPE Debug)
 endif()
 
-# Compiler flags
 set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Wall -Wextra")
 set(CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG} -g -O0")
 set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} -O2")
 
-# Find required packages
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(JSONCPP REQUIRED jsoncpp)
 pkg_check_modules(SYSTEMD REQUIRED libsystemd)
 
-# Paho MQTT libraries (system installed)
 find_library(PAHO_MQTT3AS paho-mqtt3as REQUIRED)
 find_library(PAHO_MQTTPP3 paho-mqttpp3 REQUIRED)
 
-# Jivi (/opt/jivi: DBus glue, ObjectBox headers/util)
-set(JIVI_PREFIX "/opt/jivi")
-set(SDBUS_INCLUDE_DIRS "${JIVI_PREFIX}/include" "${JIVI_PREFIX}/include/sdbus-c++")
-set(SDBUS_LIBRARY "${JIVI_PREFIX}/lib/libsdbus-c++.so")
+set(JIVI_PREFIX "/opt/jivi" CACHE PATH "jivi install prefix (ObjectBox runtime, optional headers)")
 
-# Include directories
-include_directories(
-    ${CMAKE_SOURCE_DIR}/src
-    ${JSONCPP_INCLUDE_DIRS}
-    ${SDBUS_INCLUDE_DIRS}
-    ${SYSTEMD_INCLUDE_DIRS}
-    ${JIVI_PREFIX}/include/jivi_core
-    ${JIVI_PREFIX}/include
-    ${JIVI_PREFIX}/include/jivi_core/objectbox/devicemanager
-)
+get_filename_component(_default_jivi_core_src "${CMAKE_CURRENT_SOURCE_DIR}/../jivi-core" ABSOLUTE)
+set(JIVI_CORE_SRC "${_default_jivi_core_src}" CACHE PATH "jivi-core source tree")
+set(JIVI_CORE_BUILD "${JIVI_CORE_SRC}/build" CACHE PATH "jivi-core CMake build directory")
 
-# Source files
+if(NOT EXISTS "${JIVI_CORE_SRC}/cmake/JiviFlatBuffers2.cmake")
+    message(FATAL_ERROR "jivi-core not found at JIVI_CORE_SRC=${JIVI_CORE_SRC}")
+endif()
+
+# Prefer headers installed with jivi-core; otherwise FetchContent (same as jivi-core build).
+if(EXISTS "${JIVI_PREFIX}/include/flatbuffers/flatbuffers.h")
+    set(JIVI_FLATBUFFERS_ROOT "${JIVI_PREFIX}" CACHE PATH "" FORCE)
+endif()
+include("${JIVI_CORE_SRC}/cmake/JiviFlatBuffers2.cmake")
+
+set(OBX_DEVICEMANAGER_DIR "${JIVI_CORE_BUILD}/generated/objectbox/devicemanager")
+if(NOT EXISTS "${OBX_DEVICEMANAGER_DIR}/DeviceManager.obx.cpp")
+    set(OBX_DEVICEMANAGER_DIR "${JIVI_PREFIX}/include/jivi_core/objectbox/devicemanager")
+    if(NOT EXISTS "${OBX_DEVICEMANAGER_DIR}/DeviceManager.obx.cpp")
+        message(FATAL_ERROR
+            "ObjectBox generated code not found. Build jivi-core first:\n"
+            "  cd ${JIVI_CORE_SRC} && ./scripts/build.sh")
+    endif()
+    message(STATUS "ObjectBox codegen: ${OBX_DEVICEMANAGER_DIR} (installed)")
+else()
+    message(STATUS "ObjectBox codegen: ${OBX_DEVICEMANAGER_DIR} (jivi-core build)")
+endif()
+
 set(SOURCES
     src/main.cpp
     src/DeviceManager.cpp
-    
-    # MQTT
+
     src/mqtt/MqttAdapter.cpp
-    
-    # Controller
+
     src/controller/ControllerBase.cpp
     src/controller/ZigbeeController.cpp
     src/controller/MatterController.cpp
-    
-    # Device
+
     src/device/DeviceBase.cpp
     src/device/DeviceEndpoint.cpp
     src/device/ZigbeeDevice.cpp
-    
-    # Device Expose
+
     src/device/expose/ZigbeeExpose.cpp
     src/device/expose/ZigbeeExposeNumeric.cpp
     src/device/expose/ZigbeeExposeBinary.cpp
@@ -66,57 +70,55 @@ set(SOURCES
     src/device/expose/ZigbeeExposeComposite.cpp
     src/device/expose/ZigbeeExposeList.cpp
     src/device/expose/ZigbeeExposeText.cpp
-    
-    # Database (ObjectBox generated impl from jivi)
+
     src/database/DeviceDAO.cpp
-    ${JIVI_PREFIX}/include/jivi_core/objectbox/devicemanager/DeviceManager.obx.cpp
+    ${OBX_DEVICEMANAGER_DIR}/DeviceManager.obx.cpp
 )
 
-# Create executable
 add_executable(${PROJECT_NAME} ${SOURCES})
 
-# Ensure sdbus-c++ and jivi libs are found at link time
+target_include_directories(${PROJECT_NAME} PRIVATE
+    ${CMAKE_SOURCE_DIR}/src
+    ${JSONCPP_INCLUDE_DIRS}
+    ${SYSTEMD_INCLUDE_DIRS}
+    ${JIVI_CORE_BUILD}/include
+    ${JIVI_CORE_SRC}
+    ${JIVI_CORE_SRC}/third_party/nlohmann_json
+    ${JIVI_CORE_SRC}/third_party/cpp-httplib
+    ${JIVI_PREFIX}/include/jivi_core
+    ${JIVI_PREFIX}/include
+    ${OBX_DEVICEMANAGER_DIR}
+)
+
 target_link_directories(${PROJECT_NAME} PRIVATE
     ${JIVI_PREFIX}/lib
+    ${JIVI_CORE_BUILD}/http
+    ${JIVI_CORE_BUILD}/service/devicemanager
 )
 
-# Link directories
-link_directories(
-    ${JSONCPP_LIBRARY_DIRS}
-    ${SYSTEMD_LIBRARY_DIRS}
-    ${JIVI_PREFIX}/lib
-)
-
-if(NOT EXISTS "${SDBUS_LIBRARY}")
-    message(FATAL_ERROR "sdbus-c++ library not found: ${SDBUS_LIBRARY}")
-endif()
-
-# Link libraries (objectbox from jivi; sdbus-c++ from pkg-config)
-target_link_libraries(${PROJECT_NAME}
+target_link_libraries(${PROJECT_NAME} PRIVATE
+    jivi_core::flatbuffers
     ${JSONCPP_LIBRARIES}
-    ${SDBUS_LIBRARY}
     ${SYSTEMD_LIBRARIES}
     ${PAHO_MQTT3AS}
     ${PAHO_MQTTPP3}
     ${JIVI_PREFIX}/lib/libobjectbox.so
+    jivi_core_http
+    jivi_core_service_devicemanager
     pthread
 )
 
-# Compile definitions
 target_compile_definitions(${PROJECT_NAME} PRIVATE
     $<$<CONFIG:Debug>:DEBUG>
 )
 
-# Install target
-install(TARGETS ${PROJECT_NAME}
-    RUNTIME DESTINATION bin
-)
+install(TARGETS ${PROJECT_NAME} RUNTIME DESTINATION bin)
 
-# Print configuration summary
 message(STATUS "")
 message(STATUS "=== DeviceManager Build Configuration ===")
 message(STATUS "Build type: ${CMAKE_BUILD_TYPE}")
 message(STATUS "C++ Standard: ${CMAKE_CXX_STANDARD}")
+message(STATUS "jivi-core src: ${JIVI_CORE_SRC}")
 message(STATUS "Install prefix: ${CMAKE_INSTALL_PREFIX}")
 message(STATUS "=========================================")
 message(STATUS "")

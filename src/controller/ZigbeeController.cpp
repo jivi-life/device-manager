@@ -1,7 +1,7 @@
 #include "controller/ZigbeeController.h"
 
-ZigbeeController::ZigbeeController(sdbus::IConnection& connection)
-    : ControllerBase(connection, ZIGBEE_CONTROLLER_DBUS_PATH)
+ZigbeeController::ZigbeeController()
+    : ControllerBase("Zigbee")
 {
     LOG("Creating Zigbee Controller");
     registerMqttCallback();
@@ -204,7 +204,7 @@ void ZigbeeController::addNewDevice(const Json::Value& deviceJson) {
         if (it != _devicesMap.end()) {
             device = it->second;
         } else {
-            device = std::make_shared<ZigbeeDevice>(deviceJson, *_connection);
+            device = std::make_shared<ZigbeeDevice>(deviceJson);
             deviceType = device->getType();
             _devicesMap[deviceId] = device;
             isNewDevice = true;

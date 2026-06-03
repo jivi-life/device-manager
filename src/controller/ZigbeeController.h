@@ -12,11 +12,9 @@
 #include "jivi_core/common/result_code.h"
 #include "controller/ControllerBase.h"
 
-#define ZIGBEE_CONTROLLER_DBUS_PATH "/com/jivi/DeviceManager/ZigbeeController"
-
 class ZigbeeController : public ControllerBase {
 public:
-    ZigbeeController(sdbus::IConnection& connection);
+    ZigbeeController();
     ~ZigbeeController();
     // 복사 및 할당 방지
     ZigbeeController(const ZigbeeController&) = delete;
