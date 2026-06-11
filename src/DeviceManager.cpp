@@ -1,5 +1,6 @@
 #include "DeviceManager.h"
 #include <functional>
+#include <string_view>
 
 namespace {
 
@@ -18,18 +19,18 @@ json FunctionSpec(std::string name, std::string description, json parameters)
     };
 }
 
-// 성공한 ResultCode를 결과 JSON으로, 실패면 throw.
-json EnsureOk(core::ResultCode rc)
+// 성공한 ResultCode면 결과 JSON, 실패면 사람이 읽을 수 있는 메시지를 담은 Error.
+core::Result<json> EnsureOk(core::ResultCode rc, std::string_view ctx)
 {
-    if (rc != core::SUCCESS && rc != core::RECEIVED && rc != core::SUCCESS_WITH_PARTIAL_FAILURE)
-        throw rc;
-    return {{"success", true}};
+    if (rc == core::SUCCESS || rc == core::RECEIVED || rc == core::SUCCESS_WITH_PARTIAL_FAILURE)
+        return json{{"success", true}};
+    return core::Err(rc, std::string(ctx) + " failed: " + core::GetResultCodeString(rc));
 }
 
 // tool 스펙과 실행 핸들러를 한 곳에 묶어 목록/디스패치 drift를 차단한다.
 struct ToolEntry {
     json spec;
-    std::function<json(DeviceManager&, const json&)> handler;
+    std::function<core::Result<json>(DeviceManager&, const json&)> handler;
 };
 
 const std::map<std::string, ToolEntry>& DeviceTools()
@@ -39,7 +40,7 @@ const std::map<std::string, ToolEntry>& DeviceTools()
             FunctionSpec("list_devices",
                 "List all registered devices with endpoints, exposes, and current state.",
                 {{"type", "object"}, {"properties", json::object()}, {"required", json::array()}}),
-            [](DeviceManager& m, const json&) {
+            [](DeviceManager& m, const json&) -> core::Result<json> {
                 return json(m.GetAllDevices());
             }
         }},
@@ -49,8 +50,11 @@ const std::map<std::string, ToolEntry>& DeviceTools()
                 {{"type", "object"},
                  {"properties", {{"deviceId", {{"type", "string"}, {"description", "Device ID or friendly name"}}}}},
                  {"required", {"deviceId"}}}),
-            [](DeviceManager& m, const json& args) {
-                return json(m.GetDevice(args.at("deviceId").get<std::string>()));
+            [](DeviceManager& m, const json& args) -> core::Result<json> {
+                if (!args.contains("deviceId"))
+                    return core::Err(core::MISSING_ARGUMENT, "get_device requires 'deviceId'");
+                auto dev = TRY(m.GetDevice(args.at("deviceId").get<std::string>()));
+                return json(dev);
             }
         }},
         {"set_device_state", {
@@ -66,9 +70,13 @@ const std::map<std::string, ToolEntry>& DeviceTools()
                      {"state", {{"type", "object"}, {"description", "property -> value map, e.g. {\"state\":\"ON\"} or {\"state_left\":\"ON\",\"brightness\":120}"}}}
                  }},
                  {"required", {"deviceId", "state"}}}),
-            [](DeviceManager& m, const json& args) {
-                jivi::model::Device dev = m.GetDevice(args.at("deviceId").get<std::string>());
-                return EnsureOk(m.SetDeviceState(dev.deviceId, args.at("state")));
+            [](DeviceManager& m, const json& args) -> core::Result<json> {
+                if (!args.contains("deviceId"))
+                    return core::Err(core::MISSING_ARGUMENT, "set_device_state requires 'deviceId'");
+                if (!args.contains("state"))
+                    return core::Err(core::MISSING_ARGUMENT, "set_device_state requires a 'state' object");
+                jivi::model::Device dev = TRY(m.GetDevice(args.at("deviceId").get<std::string>()));
+                return EnsureOk(m.SetDeviceState(dev.deviceId, args.at("state")), "set_device_state");
             }
         }},
         {"set_device_name", {
@@ -80,9 +88,11 @@ const std::map<std::string, ToolEntry>& DeviceTools()
                      {"name", {{"type", "string"}, {"description", "New display name"}}}
                  }},
                  {"required", {"deviceId", "name"}}}),
-            [](DeviceManager& m, const json& args) {
-                jivi::model::Device dev = m.GetDevice(args.at("deviceId").get<std::string>());
-                return EnsureOk(m.SetDeviceName(dev.deviceId, args.at("name").get<std::string>()));
+            [](DeviceManager& m, const json& args) -> core::Result<json> {
+                if (!args.contains("deviceId") || !args.contains("name"))
+                    return core::Err(core::MISSING_ARGUMENT, "set_device_name requires 'deviceId' and 'name'");
+                jivi::model::Device dev = TRY(m.GetDevice(args.at("deviceId").get<std::string>()));
+                return EnsureOk(m.SetDeviceName(dev.deviceId, args.at("name").get<std::string>()), "set_device_name");
             }
         }},
         {"set_device_location", {
@@ -94,9 +104,11 @@ const std::map<std::string, ToolEntry>& DeviceTools()
                      {"locationId", {{"type", "integer"}, {"description", "Location ID from list_locations; 0 = unset"}}}
                  }},
                  {"required", {"deviceId", "locationId"}}}),
-            [](DeviceManager& m, const json& args) {
-                jivi::model::Device dev = m.GetDevice(args.at("deviceId").get<std::string>());
-                return EnsureOk(m.SetDeviceLocation(dev.deviceId, args.at("locationId").get<uint64_t>()));
+            [](DeviceManager& m, const json& args) -> core::Result<json> {
+                if (!args.contains("deviceId") || !args.contains("locationId"))
+                    return core::Err(core::MISSING_ARGUMENT, "set_device_location requires 'deviceId' and 'locationId'");
+                jivi::model::Device dev = TRY(m.GetDevice(args.at("deviceId").get<std::string>()));
+                return EnsureOk(m.SetDeviceLocation(dev.deviceId, args.at("locationId").get<uint64_t>()), "set_device_location");
             }
         }},
         {"remove_device", {
@@ -109,18 +121,20 @@ const std::map<std::string, ToolEntry>& DeviceTools()
                      {"block", {{"type", "boolean"}, {"default", false}, {"description", "Block re-joining"}}}
                  }},
                  {"required", {"deviceId"}}}),
-            [](DeviceManager& m, const json& args) {
-                jivi::model::Device dev = m.GetDevice(args.at("deviceId").get<std::string>());
+            [](DeviceManager& m, const json& args) -> core::Result<json> {
+                if (!args.contains("deviceId"))
+                    return core::Err(core::MISSING_ARGUMENT, "remove_device requires 'deviceId'");
+                jivi::model::Device dev = TRY(m.GetDevice(args.at("deviceId").get<std::string>()));
                 bool force = args.value("force", false);
                 bool block = args.value("block", false);
-                return EnsureOk(m.RemoveDevice(dev.deviceId, force, block));
+                return EnsureOk(m.RemoveDevice(dev.deviceId, force, block), "remove_device");
             }
         }},
         {"list_locations", {
             FunctionSpec("list_locations",
                 "List all location labels assigned to devices.",
                 {{"type", "object"}, {"properties", json::object()}, {"required", json::array()}}),
-            [](DeviceManager& m, const json&) {
+            [](DeviceManager& m, const json&) -> core::Result<json> {
                 return json(m.GetLocationList());
             }
         }},
@@ -132,10 +146,10 @@ const std::map<std::string, ToolEntry>& DeviceTools()
                      {"value", {{"type", "string"}, {"description", "Location label"}}}
                  }},
                  {"required", {"value"}}}),
-            [](DeviceManager& m, const json& args) {
-                auto [id, rc] = m.CreateLocation(args.at("value").get<std::string>());
-                if (rc != core::SUCCESS)
-                    throw rc;
+            [](DeviceManager& m, const json& args) -> core::Result<json> {
+                if (!args.contains("value"))
+                    return core::Err(core::MISSING_ARGUMENT, "create_location requires 'value'");
+                uint64_t id = TRY(m.CreateLocation(args.at("value").get<std::string>()));
                 return json{{"id", id}};
             }
         }},
@@ -148,10 +162,12 @@ const std::map<std::string, ToolEntry>& DeviceTools()
                      {"value", {{"type", "string"}, {"description", "New location label"}}}
                  }},
                  {"required", {"locationId", "value"}}}),
-            [](DeviceManager& m, const json& args) {
+            [](DeviceManager& m, const json& args) -> core::Result<json> {
+                if (!args.contains("locationId") || !args.contains("value"))
+                    return core::Err(core::MISSING_ARGUMENT, "update_location requires 'locationId' and 'value'");
                 return EnsureOk(m.UpdateLocation(
                     args.at("locationId").get<uint64_t>(),
-                    args.at("value").get<std::string>()));
+                    args.at("value").get<std::string>()), "update_location");
             }
         }},
         {"delete_location", {
@@ -162,8 +178,10 @@ const std::map<std::string, ToolEntry>& DeviceTools()
                      {"locationId", {{"type", "integer"}, {"description", "Location ID"}}}
                  }},
                  {"required", {"locationId"}}}),
-            [](DeviceManager& m, const json& args) {
-                return EnsureOk(m.DeleteLocation(args.at("locationId").get<uint64_t>()));
+            [](DeviceManager& m, const json& args) -> core::Result<json> {
+                if (!args.contains("locationId"))
+                    return core::Err(core::MISSING_ARGUMENT, "delete_location requires 'locationId'");
+                return EnsureOk(m.DeleteLocation(args.at("locationId").get<uint64_t>()), "delete_location");
             }
         }},
         {"start_pairing", {
@@ -175,9 +193,11 @@ const std::map<std::string, ToolEntry>& DeviceTools()
                      {"duration", {{"type", "integer"}, {"default", 120}, {"description", "Pairing duration in seconds"}}}
                  }},
                  {"required", {"protocol"}}}),
-            [](DeviceManager& m, const json& args) {
+            [](DeviceManager& m, const json& args) -> core::Result<json> {
+                if (!args.contains("protocol"))
+                    return core::Err(core::MISSING_ARGUMENT, "start_pairing requires 'protocol' (zigbee|matter)");
                 int duration = args.value("duration", 120);
-                return EnsureOk(m.StartPairing(args.at("protocol").get<std::string>(), duration));
+                return EnsureOk(m.StartPairing(args.at("protocol").get<std::string>(), duration), "start_pairing");
             }
         }},
         {"stop_pairing", {
@@ -186,8 +206,10 @@ const std::map<std::string, ToolEntry>& DeviceTools()
                 {{"type", "object"},
                  {"properties", {{"protocol", {{"type", "string"}, {"enum", {"zigbee", "matter"}}}}}},
                  {"required", {"protocol"}}}),
-            [](DeviceManager& m, const json& args) {
-                return EnsureOk(m.StopPairing(args.at("protocol").get<std::string>()));
+            [](DeviceManager& m, const json& args) -> core::Result<json> {
+                if (!args.contains("protocol"))
+                    return core::Err(core::MISSING_ARGUMENT, "stop_pairing requires 'protocol' (zigbee|matter)");
+                return EnsureOk(m.StopPairing(args.at("protocol").get<std::string>()), "stop_pairing");
             }
         }}
     };
@@ -252,10 +274,13 @@ std::vector<jivi::model::Device> DeviceManager::GetAllDevices()
     return result;
 }
 
-jivi::model::Device DeviceManager::GetDevice(const std::string& deviceId)
+core::Result<jivi::model::Device> DeviceManager::GetDevice(const std::string& deviceId)
 {
     DeviceBase* device = GetDeviceByIdOrName(deviceId);
-    if (!device) throw core::NOT_FOUND;
+    if (!device)
+        return core::Err(core::NOT_FOUND,
+            "No device matches id-or-name '" + deviceId +
+            "'. Call list_devices to see valid deviceId / friendly names.");
     return device->GetJiviModelDevice();
 }
 
@@ -300,14 +325,18 @@ std::vector<jivi::model::LocationInfo> DeviceManager::GetLocationList()
     return DeviceDAO::GetInstance().GetLocationList();
 }
 
-std::pair<uint64_t, core::ResultCode> DeviceManager::CreateLocation(const std::string& value)
+core::Result<uint64_t> DeviceManager::CreateLocation(const std::string& value)
 {
+    // DeviceDAO는 ObjectBox 예외를 던지는 어댑터다. 여기(경계)에서 잡아 Error로 변환해
+    // 상위(라우트/LLM)로는 예외가 새지 않게 한다.
     try {
         auto [locationId, created] = DeviceDAO::GetInstance().CreateLocation(value);
-        return {locationId, created ? core::SUCCESS : core::ALREADY_EXISTS};
+        if (!created)
+            return core::Err(core::ALREADY_EXISTS, "Location '" + value + "' already exists");
+        return locationId;
     } catch (const std::exception& e) {
         ERROR("CreateLocation failed: %s", e.what());
-        return {0, core::FAILED};
+        return core::Err(core::FAILED, std::string("CreateLocation failed: ") + e.what());
     }
 }
 
@@ -351,10 +380,24 @@ nlohmann::json DeviceManager::GetToolList()
     return arr;
 }
 
-nlohmann::json DeviceManager::CallTool(const std::string& toolName, const nlohmann::json& args)
+core::Result<nlohmann::json> DeviceManager::CallTool(const std::string& toolName, const nlohmann::json& args)
 {
     auto it = DeviceTools().find(toolName);
-    if (it == DeviceTools().end())
-        throw core::INVALID_ARGUMENT;
-    return it->second.handler(*this, args);
+    if (it == DeviceTools().end()) {
+        std::string known;
+        for (const auto& [name, _] : DeviceTools()) {
+            if (!known.empty()) known += ", ";
+            known += name;
+        }
+        return core::Err(core::INVALID_ARGUMENT,
+            "Unknown tool '" + toolName + "'. Available tools: " + known);
+    }
+    // 핸들러 내부의 nlohmann .get()/.at()이 타입 불일치 등으로 던질 수 있으므로
+    // JSON 경계에서 잡아 사람이 읽을 수 있는 Error로 변환한다(예외가 LLM 경로로 새지 않음).
+    try {
+        return it->second.handler(*this, args);
+    } catch (const std::exception& e) {
+        return core::Err(core::INVALID_ARGUMENT,
+            std::string("Tool '") + toolName + "' argument error: " + e.what());
+    }
 }

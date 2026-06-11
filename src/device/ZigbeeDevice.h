@@ -76,6 +76,10 @@ private:
     // property로 device 전역 + endpoint expose를 통합 조회.
     const jivi::model::Expose* findExpose(const std::string& property) const;
 
+    // momentary(순간) 이벤트 property 여부. 이런 property는 상태(state)가 아니라 이벤트라
+    // 값이 같아도 매번 발행해야 한다(예: 버튼/리모컨의 z2m "action").
+    bool isEventProperty(const std::string& key) const;
+
     // TODO [검토] : 임시 유지.
     std::optional<std::string> _swBuildId; // 장치 소프트웨어 빌드 ID
     std::optional<uint16_t> _manufacturerID; // 장치 제조사 ID

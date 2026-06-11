@@ -200,26 +200,29 @@ void ZigbeeDevice::updateState(const std::string& stateJsonString) {
         return;
     }
 
-    // receivedState와 _state를 비교하여 변경된 값 확인
+    // receivedState와 _state를 비교하여 변경된 값 확인.
+    // 단, momentary 이벤트(action 등)는 값이 같아도 매번 발행해야 하므로 항상 포함한다.
     nlohmann::json updatedStates = nlohmann::json::object();
     for (auto it = receivedState.begin(); it != receivedState.end(); ++it) {
         const std::string& key = it.key();
         const nlohmann::json& value = it.value();
-        // _state에 해당 key가 없거나 값이 다른 경우
-        if(!_state.contains(key) || _state[key] != value) {
+        const bool isEvent = isEventProperty(key);
+        // 이벤트이거나, _state에 해당 key가 없거나, 값이 다른 경우
+        if(isEvent || !_state.contains(key) || _state[key] != value) {
             updatedStates[key] = value;
-            _state[key] = value;
+            _state[key] = value; // 이벤트도 마지막 값 보관(무해). isEvent가 항상-발행을 보장.
         }
     }
 
     _linkQuality = jsonHasValue(_state, "linkquality") ? static_cast<uint8_t>(_state["linkquality"].get<int>()) : 0;
     _lastSeen = static_cast<uint32_t>(std::time(nullptr));
 
-    // 각 Endpoint에 state 업데이트 전달 (endpoint가 자신과 관련된 property만 필터링하여 SSE 발행)
+    // 각 Endpoint에 변경분(updatedStates)만 전달 → endpoint가 자신의 property만 필터링하여 발행.
+    // (원본 receivedState 대신 diff 집합을 넘겨, 안 바뀐 값의 중복 발행을 막는다)
     for (const auto& [endpointId, endpointObj] : _endpointObjects) {
         (void)endpointId;
         if (endpointObj) {
-            endpointObj->UpdateState(receivedState);
+            endpointObj->UpdateState(updatedStates);
         }
     }
 
@@ -237,6 +240,13 @@ void ZigbeeDevice::updateState(const std::string& stateJsonString) {
 
 bool ZigbeeDevice::jsonHasValue(const nlohmann::json& json, const std::string& key) {
     return json.contains(key) && !json[key].is_null();
+}
+
+bool ZigbeeDevice::isEventProperty(const std::string& key) const {
+    // z2m의 momentary 이벤트 property. "action"은 버튼/리모컨/씬 컨트롤러의 보편적 트리거로,
+    // 값이 동일해도(같은 "single" 반복) 매번 발행돼야 한다. 다른 momentary가 확인되면 추가.
+    static const std::set<std::string> kEventProperties = {"action"};
+    return kEventProperties.count(key) > 0;
 }
 
 void ZigbeeDevice::requestGetAllState() {

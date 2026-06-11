@@ -22,8 +22,8 @@ public:
     DeviceManager& operator=(const DeviceManager&) = delete;
 
     // IDeviceManagerHandler 구현
-    std::vector<jivi::model::Device> GetAllDevices() override;
-    jivi::model::Device              GetDevice(const std::string& deviceId) override;
+    std::vector<jivi::model::Device>      GetAllDevices() override;
+    core::Result<jivi::model::Device>     GetDevice(const std::string& deviceId) override;
 
     core::ResultCode SetDeviceName    (const std::string& deviceId, const std::string& name) override;
     core::ResultCode SetDeviceLocation(const std::string& deviceId, uint64_t locationId) override;
@@ -34,7 +34,7 @@ public:
         const nlohmann::json& state) override;
 
     std::vector<jivi::model::LocationInfo> GetLocationList() override;
-    std::pair<uint64_t, core::ResultCode>  CreateLocation(const std::string& value) override;
+    core::Result<uint64_t>                 CreateLocation(const std::string& value) override;
     core::ResultCode                        UpdateLocation(uint64_t locationId, const std::string& value) override;
     core::ResultCode                        DeleteLocation(uint64_t locationId) override;
 
@@ -42,8 +42,8 @@ public:
     core::ResultCode StopPairing (const std::string& protocol) override;
 
     // IToolHandler
-    nlohmann::json GetToolList() override;
-    nlohmann::json CallTool(const std::string& toolName, const nlohmann::json& args) override;
+    nlohmann::json               GetToolList() override;
+    core::Result<nlohmann::json> CallTool(const std::string& toolName, const nlohmann::json& args) override;
 
     // DeviceManager 자체 메서드 (Controller 콜백에서 사용)
     void OnDeviceAdded  (const std::string& deviceId);

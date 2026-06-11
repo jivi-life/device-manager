@@ -1,6 +1,8 @@
 #include "device/expose/ExposeParser.h"
 
+#include <algorithm>
 #include <cmath>
+#include <string>
 
 namespace zigbee::expose {
 
@@ -37,6 +39,16 @@ std::pair<CheckResultCode, nlohmann::json> Invalid() {
     return {CheckResultCode::INVALID_VALUE, nlohmann::json{}};
 }
 
+// 문자열 value를 expose 정식 값과 대소문자 무시로 비교한다.
+// 문자열이 아니면 JSON 동등성으로 폴백하므로 기존 정확 일치 동작을 보존한다.
+bool EqualsIgnoreCase(const nlohmann::json& a, const nlohmann::json& b) {
+    if (!a.is_string() || !b.is_string()) return a == b;
+    std::string sa = a.get<std::string>(), sb = b.get<std::string>();
+    std::transform(sa.begin(), sa.end(), sa.begin(), ::tolower);
+    std::transform(sb.begin(), sb.end(), sb.begin(), ::tolower);
+    return sa == sb;
+}
+
 // composite feature의 식별자는 property 우선, 없으면 name.
 std::string FeatureKey(const nlohmann::json& feature) {
     if (feature.contains("property") && feature["property"].is_string()) return feature["property"].get<std::string>();
@@ -69,14 +81,22 @@ validateSetValue(const std::string& type,
         return Ok(property, value);
     }
     if (type == "binary") {
-        if (attributes.contains("value_on")     && value == attributes["value_on"])     return Ok(property, value);
-        if (attributes.contains("value_off")    && value == attributes["value_off"])    return Ok(property, value);
-        if (attributes.contains("value_toggle") && value == attributes["value_toggle"]) return Ok(property, value);
+        // boolean 입력(true/false)은 expose의 on/off 정식 값으로 매핑한다.
+        if (value.is_boolean()) {
+            const char* key = value.get<bool>() ? "value_on" : "value_off";
+            if (attributes.contains(key)) return Ok(property, attributes[key]);
+            return Invalid();
+        }
+        // 문자열 입력은 대소문자 무시 비교 후 expose의 정식 값으로 정규화한다("on" -> "ON").
+        for (const char* key : {"value_on", "value_off", "value_toggle"}) {
+            if (attributes.contains(key) && EqualsIgnoreCase(value, attributes[key]))
+                return Ok(property, attributes[key]);
+        }
         return Invalid();
     }
     if (type == "enum") {
         if (attributes.contains("values") && attributes["values"].is_array()) {
-            for (const auto& v : attributes["values"]) if (v == value) return Ok(property, value);
+            for (const auto& v : attributes["values"]) if (EqualsIgnoreCase(v, value)) return Ok(property, v);
         }
         return Invalid();
     }
