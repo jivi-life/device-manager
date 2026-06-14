@@ -9,18 +9,9 @@ ROOT_DIR="$(cd "$SCRIPT_DIR" && cd .. && pwd)"
 BUILD_TYPE="${1:-Debug}"
 BUILD_DIR="${ROOT_DIR}/build"
 
-# jivi-core 경로: 2번째 인자 > JIVI_CORE_SRC 환경변수 > 기본값(/opt/jivi)
-JIVI_CORE_SRC="${2:-${JIVI_CORE_SRC:-/opt/jivi}}"
-if [[ -z "${JIVI_CORE_SRC}" || ! -f "${JIVI_CORE_SRC}/cmake/JiviFlatBuffers2.cmake" ]]; then
-    echo "❌ jivi-core not found at '${JIVI_CORE_SRC}'."
-    echo "   사용법: $0 [BUILD_TYPE] [JIVI_CORE_SRC_PATH]   (경로 미지정 시 /opt/jivi 사용)"
-    exit 1
-fi
-OBX_CPP="${JIVI_CORE_SRC}/build/generated/objectbox/devicemanager/DeviceManager.obx.cpp"
-if [[ ! -f "${OBX_CPP}" ]]; then
-    echo "⚠️  ObjectBox codegen missing. Build jivi-core first:"
-    echo "    cd ${JIVI_CORE_SRC} && ./scripts/build.sh"
-fi
+# jivi-core 설치(배포) 경로: 2번째 인자 > JIVI_PREFIX 환경변수 > 기본값(/opt/jivi)
+# 빌드는 이 설치본만 참조한다. 존재/완전성 검증은 CMake 가 수행한다.
+JIVI_PREFIX="${2:-${JIVI_PREFIX:-/opt/jivi}}"
 
 # C++23 지원 g++ 자동 선택 (CXX 미지정 시). 최신 버전 우선.
 JIVI_MIN_GXX=13
@@ -55,7 +46,7 @@ select_cxx
 echo "🏗️ Configuring CMake build (${BUILD_TYPE})..."
 cmake -S "$ROOT_DIR" -B "$BUILD_DIR" \
     -DCMAKE_BUILD_TYPE="$BUILD_TYPE" \
-    -DJIVI_CORE_SRC="${JIVI_CORE_SRC}"
+    -DJIVI_PREFIX="${JIVI_PREFIX}"
 
 echo "🔨 Building devicemanager..."
 cmake --build "$BUILD_DIR" -j$(nproc)

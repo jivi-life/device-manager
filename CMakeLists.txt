@@ -40,32 +40,22 @@ find_library(PAHO_MQTTPP3 paho-mqttpp3 REQUIRED)
 
 set(JIVI_PREFIX "/opt/jivi" CACHE PATH "jivi install prefix (ObjectBox runtime, optional headers)")
 
-get_filename_component(_default_jivi_core_src "${CMAKE_CURRENT_SOURCE_DIR}/../jivi-core" ABSOLUTE)
-set(JIVI_CORE_SRC "${_default_jivi_core_src}" CACHE PATH "jivi-core source tree")
-set(JIVI_CORE_BUILD "${JIVI_CORE_SRC}/build" CACHE PATH "jivi-core CMake build directory")
-
-if(NOT EXISTS "${JIVI_CORE_SRC}/cmake/JiviFlatBuffers2.cmake")
-    message(FATAL_ERROR "jivi-core not found at JIVI_CORE_SRC=${JIVI_CORE_SRC}")
+# jivi-core 는 /opt/jivi(JIVI_PREFIX)에 배포된 설치본만 참조한다. 소스/빌드 트리에 의존하지 않는다.
+if(NOT EXISTS "${JIVI_PREFIX}/share/cmake/jivi_core/JiviFlatBuffers2.cmake")
+    message(FATAL_ERROR "jivi-core not installed at JIVI_PREFIX=${JIVI_PREFIX}. Build & install jivi-core first.")
 endif()
 
-# Prefer headers installed with jivi-core; otherwise FetchContent (same as jivi-core build).
+# 설치본에 포함된 FlatBuffers 헤더를 사용(없으면 JiviFlatBuffers2 가 FetchContent 로 받음).
 if(EXISTS "${JIVI_PREFIX}/include/flatbuffers/flatbuffers.h")
     set(JIVI_FLATBUFFERS_ROOT "${JIVI_PREFIX}" CACHE PATH "" FORCE)
 endif()
-include("${JIVI_CORE_SRC}/cmake/JiviFlatBuffers2.cmake")
+include("${JIVI_PREFIX}/share/cmake/jivi_core/JiviFlatBuffers2.cmake")
 
-set(OBX_DEVICEMANAGER_DIR "${JIVI_CORE_BUILD}/generated/objectbox/devicemanager")
+set(OBX_DEVICEMANAGER_DIR "${JIVI_PREFIX}/include/jivi_core/objectbox/devicemanager")
 if(NOT EXISTS "${OBX_DEVICEMANAGER_DIR}/DeviceManager.obx.cpp")
-    set(OBX_DEVICEMANAGER_DIR "${JIVI_PREFIX}/include/jivi_core/objectbox/devicemanager")
-    if(NOT EXISTS "${OBX_DEVICEMANAGER_DIR}/DeviceManager.obx.cpp")
-        message(FATAL_ERROR
-            "ObjectBox generated code not found. Build jivi-core first:\n"
-            "  cd ${JIVI_CORE_SRC} && ./scripts/build.sh")
-    endif()
-    message(STATUS "ObjectBox codegen: ${OBX_DEVICEMANAGER_DIR} (installed)")
-else()
-    message(STATUS "ObjectBox codegen: ${OBX_DEVICEMANAGER_DIR} (jivi-core build)")
+    message(FATAL_ERROR "ObjectBox generated code not found under ${JIVI_PREFIX}. Reinstall jivi-core.")
 endif()
+message(STATUS "ObjectBox codegen: ${OBX_DEVICEMANAGER_DIR}")
 
 set(SOURCES
     src/main.cpp
@@ -92,10 +82,8 @@ add_executable(${PROJECT_NAME} ${SOURCES})
 target_include_directories(${PROJECT_NAME} PRIVATE
     ${CMAKE_SOURCE_DIR}/src
     ${SYSTEMD_INCLUDE_DIRS}
-    ${JIVI_CORE_BUILD}/include
-    ${JIVI_CORE_SRC}
-    ${JIVI_CORE_SRC}/third_party/nlohmann_json
-    ${JIVI_CORE_SRC}/third_party/cpp-httplib
+    ${JIVI_PREFIX}/include/jivi_core/third_party/nlohmann_json
+    ${JIVI_PREFIX}/include/jivi_core/third_party/cpp-httplib
     ${JIVI_PREFIX}/include/jivi_core
     ${JIVI_PREFIX}/include
     ${OBX_DEVICEMANAGER_DIR}
@@ -103,8 +91,6 @@ target_include_directories(${PROJECT_NAME} PRIVATE
 
 target_link_directories(${PROJECT_NAME} PRIVATE
     ${JIVI_PREFIX}/lib
-    ${JIVI_CORE_BUILD}/http
-    ${JIVI_CORE_BUILD}/service/devicemanager
 )
 
 target_link_libraries(${PROJECT_NAME} PRIVATE
@@ -128,7 +114,7 @@ message(STATUS "")
 message(STATUS "=== DeviceManager Build Configuration ===")
 message(STATUS "Build type: ${CMAKE_BUILD_TYPE}")
 message(STATUS "C++ Standard: ${CMAKE_CXX_STANDARD}")
-message(STATUS "jivi-core src: ${JIVI_CORE_SRC}")
+message(STATUS "jivi prefix: ${JIVI_PREFIX}")
 message(STATUS "Install prefix: ${CMAKE_INSTALL_PREFIX}")
 message(STATUS "=========================================")
 message(STATUS "")
