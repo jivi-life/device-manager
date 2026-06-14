@@ -5,6 +5,25 @@ set(CMAKE_CXX_STANDARD 23)  # std::expected 기반 no-exception 구조(core::Res
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
+# --- 컴파일러 버전 가드 (C++23 / std::expected 는 GCC >= 13, Clang >= 16 필요) ---
+set(JIVI_MIN_GNU 13)
+set(JIVI_MIN_CLANG 16)
+if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU"
+   AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS JIVI_MIN_GNU)
+  message(FATAL_ERROR
+    "g++ ${CMAKE_CXX_COMPILER_VERSION} 는 이 프로젝트(C++23, std::expected)에 너무 낮습니다. "
+    "GCC ${JIVI_MIN_GNU} 이상이 필요합니다.\n"
+    "  해결: sudo apt install g++-13   (또는 그 이상)\n"
+    "  그 후 scripts/build.sh 재실행(자동 감지) 또는 직접 지정:\n"
+    "    cmake -DCMAKE_CXX_COMPILER=g++-13 ...\n"
+    "  (이미 build/ 가 구성돼 있으면 build/ 를 지우고 다시 설정하세요.)")
+elseif(CMAKE_CXX_COMPILER_ID MATCHES "Clang"
+       AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS JIVI_MIN_CLANG)
+  message(FATAL_ERROR
+    "clang++ ${CMAKE_CXX_COMPILER_VERSION} 는 C++23(std::expected)에 너무 낮습니다. "
+    "Clang ${JIVI_MIN_CLANG}+ 와 libc++ 가 필요합니다.")
+endif()
+
 if(NOT CMAKE_BUILD_TYPE)
     set(CMAKE_BUILD_TYPE Debug)
 endif()
