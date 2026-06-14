@@ -9,9 +9,11 @@ ROOT_DIR="$(cd "$SCRIPT_DIR" && cd .. && pwd)"
 BUILD_TYPE="${1:-Debug}"
 BUILD_DIR="${ROOT_DIR}/build"
 
-JIVI_CORE_SRC="${JIVI_CORE_SRC:-$(cd "$ROOT_DIR/../jivi-core" 2>/dev/null && pwd || true)}"
+# jivi-core 경로: 2번째 인자 > JIVI_CORE_SRC 환경변수 > 기본값(/opt/jivi)
+JIVI_CORE_SRC="${2:-${JIVI_CORE_SRC:-/opt/jivi}}"
 if [[ -z "${JIVI_CORE_SRC}" || ! -f "${JIVI_CORE_SRC}/cmake/JiviFlatBuffers2.cmake" ]]; then
-    echo "❌ jivi-core not found. Set JIVI_CORE_SRC or place jivi-core next to device-manager."
+    echo "❌ jivi-core not found at '${JIVI_CORE_SRC}'."
+    echo "   사용법: $0 [BUILD_TYPE] [JIVI_CORE_SRC_PATH]   (경로 미지정 시 /opt/jivi 사용)"
     exit 1
 fi
 OBX_CPP="${JIVI_CORE_SRC}/build/generated/objectbox/devicemanager/DeviceManager.obx.cpp"
