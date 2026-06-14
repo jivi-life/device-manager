@@ -45,33 +45,11 @@ void DeviceEndpoint::UpdateState(const nlohmann::json& receivedState)
 
 jivi::model::Endpoint DeviceEndpoint::BuildEndpoint() const
 {
+    // 제어점 식별/관리 정보만 노출한다. exposes/state는 device 레벨로 평탄화되었다.
     jivi::model::Endpoint ep;
-    ep.protocolType = "Zigbee";
-    ep.deviceId     = _deviceId;
-    ep.endpointId   = _endpointId;
-    ep.name         = _endpointName;
-    ep.locationId   = _locationId;
-
-    for (const auto& [key, expose] : _exposes) {
-        (void)key;
-        ep.exposes.push_back(expose);
-    }
-
-    // state 빌드 (자신의 property로 필터)
-    nlohmann::json fullState = _getState ? _getState() : nlohmann::json::object();
-    nlohmann::json stateJson = nlohmann::json::object();
-    if (fullState.contains("state") && fullState["state"].is_object()) {
-        const nlohmann::json& deviceState = fullState["state"];
-        for (const auto& [key, expose] : _exposes) {
-            const std::string& prop = expose.property.empty() ? key : expose.property;
-            if (!prop.empty() && deviceState.contains(prop))
-                stateJson[prop] = deviceState[prop];
-        }
-    }
-    ep.state = stateJson;
-    if (fullState.contains("lastSeen"))    ep.lastSeen    = fullState["lastSeen"].get<uint32_t>();
-    if (fullState.contains("linkQuality")) ep.linkQuality = fullState["linkQuality"].get<uint8_t>();
-
+    ep.endpointId = _endpointId;
+    ep.name       = _endpointName;
+    ep.locationId = _locationId;
     return ep;
 }
 

@@ -19,7 +19,7 @@ jivi::model::Expose ParseExpose(const nlohmann::json& leafJson) {
     for (auto it = leafJson.begin(); it != leafJson.end(); ++it) {
         const std::string& key = it.key();
         if (key == "type" || key == "property" || key == "label" ||
-            key == "description" || key == "access")
+            key == "description" || key == "access" || key == "endpoint")
             continue;
         attrs[key] = it.value();
     }

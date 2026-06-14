@@ -139,21 +139,28 @@ jivi::model::Device ZigbeeDevice::GetJiviModelDevice() const {
     d.lastSeen           = _lastSeen;
     d.linkQuality        = _linkQuality;
 
-    // device 전역 expose + state(자신의 property로 필터)
+    // 모든 expose를 1depth로 평탄화하고, 노출된 property를 단일 state로 합친다.
+    // endpoint에 속한 expose는 endpoint 필드를 보유한다(BuildEndpoints에서 설정).
     nlohmann::json deviceState = nlohmann::json::object();
-    for (const auto& [key, expose] : _deviceExposes) {
+    auto appendExpose = [&](const jivi::model::Expose& expose, const std::string& key) {
         d.exposes.push_back(expose);
         const std::string& prop = expose.property.empty() ? key : expose.property;
         if (!prop.empty() && _state.contains(prop))
             deviceState[prop] = _state[prop];
-    }
-    d.state = deviceState;
+    };
 
+    for (const auto& [key, expose] : _deviceExposes)
+        appendExpose(expose, key);
+
+    // endpoint가 존재할 때만 endpoints가 채워진다(name/locationId 등 관리 정보만).
     for (const auto& [endpointId, endpointObj] : _endpointObjects) {
         (void)endpointId;
         if (!endpointObj) continue;
+        for (const auto& [key, expose] : endpointObj->GetExposes())
+            appendExpose(expose, key);
         d.endpoints.push_back(endpointObj->BuildEndpoint());
     }
+    d.state = deviceState;
 
     return d;
 }
@@ -315,10 +322,12 @@ void ZigbeeDevice::BuildEndpoints(const nlohmann::json& exposesJson, const nlohm
     for (auto& item : parsed) {
         std::string key = item.expose.property.empty() ? item.expose.label : item.expose.property;
         if (key.empty()) continue;
-        if (item.endpoint.has_value())
+        if (item.endpoint.has_value()) {
+            item.expose.endpoint = *item.endpoint;
             endpointExposes[*item.endpoint][key] = std::move(item.expose);
-        else
+        } else {
             _deviceExposes[key] = std::move(item.expose);
+        }
     }
 
     // 실제 named endpoint만 재생성 (불필요한 것 제거)

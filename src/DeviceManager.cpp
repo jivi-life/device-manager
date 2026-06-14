@@ -269,7 +269,10 @@ std::vector<jivi::model::Device> DeviceManager::GetAllDevices()
 {
     std::vector<jivi::model::Device> result;
     for (const auto& [id, device] : _zigbeeController->getDevicesMap()) {
-        if (device) result.push_back(device->GetJiviModelDevice());
+        if (!device) continue;
+        auto d = device->GetJiviModelDevice();
+        if (d.type == "Coordinator") continue;   // Coordinator(허브)는 목록에서 제외
+        result.push_back(std::move(d));
     }
     return result;
 }
@@ -281,7 +284,12 @@ core::Result<jivi::model::Device> DeviceManager::GetDevice(const std::string& de
         return core::Err(core::NOT_FOUND,
             "No device matches id-or-name '" + deviceId +
             "'. Call list_devices to see valid deviceId / friendly names.");
-    return device->GetJiviModelDevice();
+    auto d = device->GetJiviModelDevice();
+    if (d.type == "Coordinator")   // Coordinator(허브)는 노출하지 않는다
+        return core::Err(core::NOT_FOUND,
+            "No device matches id-or-name '" + deviceId +
+            "'. Call list_devices to see valid deviceId / friendly names.");
+    return d;
 }
 
 core::ResultCode DeviceManager::SetDeviceName(const std::string& deviceId, const std::string& name)
