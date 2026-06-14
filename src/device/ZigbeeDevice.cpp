@@ -224,25 +224,14 @@ void ZigbeeDevice::updateState(const std::string& stateJsonString) {
     _linkQuality = jsonHasValue(_state, "linkquality") ? static_cast<uint8_t>(_state["linkquality"].get<int>()) : 0;
     _lastSeen = static_cast<uint32_t>(std::time(nullptr));
 
-    // 각 Endpoint에 변경분(updatedStates)만 전달 → endpoint가 자신의 property만 필터링하여 발행.
-    // (원본 receivedState 대신 diff 집합을 넘겨, 안 바뀐 값의 중복 발행을 막는다)
-    for (const auto& [endpointId, endpointObj] : _endpointObjects) {
-        (void)endpointId;
-        if (endpointObj) {
-            endpointObj->UpdateState(updatedStates);
-        }
-    }
-
-    // device 전역 property 변경분은 endpointId="" 로 SSE 발행 (클라이언트는 빈 endpointId를 device-global로 해석)
-    nlohmann::json deviceNotify = nlohmann::json::object();
-    for (const auto& [key, expose] : _deviceExposes) {
-        const std::string& prop = expose.property.empty() ? key : expose.property;
-        if (!prop.empty() && updatedStates.contains(prop))
-            deviceNotify[prop] = updatedStates[prop];
-    }
-    if (!deviceNotify.empty() && ControllerBase::GetBroadcaster())
+    // state는 device 레벨 단일 객체이므로, 변경분 중 노출된 property만 모아 1회 발행한다.
+    // (property는 device 내 고유하므로 endpoint 구분 없이 평탄화 발행)
+    nlohmann::json notify = nlohmann::json::object();
+    for (auto it = updatedStates.begin(); it != updatedStates.end(); ++it)
+        if (findExpose(it.key())) notify[it.key()] = it.value();
+    if (!notify.empty() && ControllerBase::GetBroadcaster())
         ControllerBase::GetBroadcaster()->Publish("StateChanged",
-            {{"deviceId", _deviceId}, {"endpointId", ""}, {"state", deviceNotify}});
+            {{"deviceId", _deviceId}, {"state", notify}});
 }
 
 bool ZigbeeDevice::jsonHasValue(const nlohmann::json& json, const std::string& key) {
@@ -343,8 +332,7 @@ void ZigbeeDevice::BuildEndpoints(const nlohmann::json& exposesJson, const nlohm
         _endpointObjects[epId] = std::make_unique<DeviceEndpoint>(
             epId,
             _deviceId,
-            std::move(exposesMap),
-            [this]() { return this->GetFullStateJson(); }
+            std::move(exposesMap)
         );
     }
 }
@@ -424,10 +412,14 @@ core::ResultCode ZigbeeDevice::SetState(const nlohmann::json& stateJson) {
     }
 }
 
-nlohmann::json ZigbeeDevice::GetFullStateJson() const {
-    nlohmann::json json = nlohmann::json::object();
-    json["state"] = _state;
-    json["lastSeen"] = static_cast<uint64_t>(_lastSeen);
-    json["linkQuality"] = static_cast<unsigned>(_linkQuality);
-    return json;
+core::ResultCode ZigbeeDevice::SetEndpointName(const std::string& endpointId, const std::string& name) {
+    auto it = _endpointObjects.find(endpointId);
+    if (it == _endpointObjects.end() || !it->second) return core::ENTITY_NOT_FOUND;
+    return it->second->SetEndpointName(name);
+}
+
+core::ResultCode ZigbeeDevice::SetEndpointLocation(const std::string& endpointId, uint64_t locationId) {
+    auto it = _endpointObjects.find(endpointId);
+    if (it == _endpointObjects.end() || !it->second) return core::ENTITY_NOT_FOUND;
+    return it->second->SetEndpointLocation(locationId);
 }

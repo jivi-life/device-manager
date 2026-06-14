@@ -71,9 +71,13 @@ C++ 클라이언트는 jivi-core의 `DeviceManagerClient`를 사용합니다. �
 
 DTO 정의: `jivi-core/jivi_core/common/model/devicemanager/Device.h`
 
-- **Device**: `protocolType`, `deviceId`, `name`, `type`, `description`, `model`, `vendor`, `powerSource`, `interviewCompleted`, `interviewing`, `supportsOta`, `online`, `locationId`, `endpoints[]`
-- **Endpoint**: `protocolType`, `deviceId`, `endpointId`, `name`, `exposes[]`, `state`, `lastSeen`, `linkQuality`
-- **Expose**: `type`, `property`, `label`, `description`, `access`, `attributes`
+- **Device**: `protocolType`, `deviceId`, `name`, `type`, `description`, `model`, `vendor`, `powerSource`, `interviewCompleted`, `interviewing`, `supportsOta`, `online`, `locationId`, `lastSeen`, `linkQuality`, `state`, `exposes[]`, `endpoints[]`
+  - `exposes[]`: 디바이스의 모든 expose를 1depth로 평탄화. endpoint에 속한 expose는 `endpoint`(=endpointId) 필드를 가진다.
+  - `state`: 모든 property를 담는 단일 객체(예: `state_left`, `state_right` 포함).
+  - `endpoints[]`: 제어점이 2개 이상일 때만 채워지는 식별/관리 메타. 제어는 device 레벨로 한다.
+  - `type`이 `Coordinator`인 디바이스는 목록에서 제외된다.
+- **Endpoint**: `endpointId`, `name`, `locationId`
+- **Expose**: `type`, `property`, `label`, `description`, `access`, `role`, `attributes`, `endpoint`(매핑 시에만)
 - **LocationInfo**: `id`, `value`
 
 Device·Endpoint 정보는 `GET /devices` 또는 `GET /devices/:deviceId` 한 번으로 조회합니다(기존 DBus의 per-object `GetInfo` / `GetState`를 REST 응답에 통합).
@@ -88,7 +92,8 @@ Device·Endpoint 정보는 `GET /devices` 또는 `GET /devices/:deviceId` 한 �
 | `GET` | `/devices/:deviceId` | 단일 디바이스(엔드포인트·상태 포함) |
 | `PATCH` | `/devices/:deviceId` | 이름·위치 변경 (`name`, `locationId`) |
 | `DELETE` | `/devices/:deviceId` | 디바이스 제거 (`?force=true&block=true` 쿼리 지원) |
-| `PATCH` | `/devices/:deviceId/endpoints/:endpointId/state` | 엔드포인트 제어 (body: property→value JSON) |
+| `PATCH` | `/devices/:deviceId/state` | 디바이스 제어 (body: property→value JSON). property 이름이 제어점을 식별(예: `state_left`/`state_right`) |
+| `PATCH` | `/devices/:deviceId/endpoints/:endpointId` | 엔드포인트 메타 변경 (`name`, `locationId`). 제어가 아닌 라벨/위치만 변경 |
 
 #### Location
 
@@ -131,7 +136,9 @@ Body 예:
 | `DeviceRemoved` | `deviceId` | 디바이스 제거 |
 | `NameChanged` | `deviceId`, `name` | 디바이스 이름 변경 |
 | `LocationChanged` | `deviceId`, `locationId` | Location 할당 변경 |
-| `StateChanged` | `deviceId`, `endpointId`, `state` | 엔드포인트 상태 변경 |
+| `StateChanged` | `deviceId`, `state` | 디바이스 상태 변경(변경된 property만, 평탄화) |
+| `EndpointNameChanged` | `deviceId`, `endpointId`, `name` | 엔드포인트 이름 변경 |
+| `EndpointLocationChanged` | `deviceId`, `endpointId`, `locationId` | 엔드포인트 Location 변경 |
 | `PairingCountdown` | `protocol`, `countdown` | 페어링 남은 시간(초) |
 | `ControllerStateChanged` | `protocol`, `state` | Controller 사용 가능 여부 |
 
@@ -160,10 +167,18 @@ curl -s -X PATCH "$BASE/devices/0xa81710b91fc00000" \
 # 디바이스 제거
 curl -s -X DELETE "$BASE/devices/0x70b3d52b600bd4fa?force=false&block=false" | jq .
 
-# 엔드포인트 제어 (예: 조명 ON)
-curl -s -X PATCH "$BASE/devices/0xa81710b91fc00000/endpoints/_global/state" \
+# 디바이스 제어 (예: 조명 ON / 멀티 게이트 왼쪽 ON)
+curl -s -X PATCH "$BASE/devices/0xa81710b91fc00000/state" \
   -H 'Content-Type: application/json' \
   -d '{"state":"ON"}' | jq .
+curl -s -X PATCH "$BASE/devices/0x54ef4410012019c5/state" \
+  -H 'Content-Type: application/json' \
+  -d '{"state_left":"ON"}' | jq .
+
+# 엔드포인트 메타 변경 (이름/위치)
+curl -s -X PATCH "$BASE/devices/0x54ef4410012019c5/endpoints/left" \
+  -H 'Content-Type: application/json' \
+  -d '{"name":"거실등","locationId":1}' | jq .
 ```
 
 ### Location

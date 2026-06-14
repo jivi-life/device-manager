@@ -39,6 +39,9 @@ public:
     jivi::model::Device GetJiviModelDevice() const override;
     std::vector<std::string> GetEndpointIds() const override;
 
+    core::ResultCode SetEndpointName(const std::string& endpointId, const std::string& name) override;
+    core::ResultCode SetEndpointLocation(const std::string& endpointId, uint64_t locationId) override;
+
     void requestGetAllState();
 
 
@@ -95,7 +98,4 @@ private:
 
     // Endpoint 오브젝트 관리
     void BuildEndpoints(const nlohmann::json& exposesJson, const nlohmann::json& optionsJson);
-
-    // State JSON 생성 (DeviceEndpoint의 GetStateCallback에서 사용)
-    nlohmann::json GetFullStateJson() const;
 };

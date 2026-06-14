@@ -19,6 +19,12 @@ public:
 
     virtual std::vector<std::string> GetEndpointIds() const { return {}; }
 
+    // Endpoint 메타 편집. endpoint 개념이 없는 프로토콜은 기본 INVALID_REQUEST.
+    virtual core::ResultCode SetEndpointName(const std::string& /*endpointId*/, const std::string& /*name*/)
+    { return core::INVALID_REQUEST; }
+    virtual core::ResultCode SetEndpointLocation(const std::string& /*endpointId*/, uint64_t /*locationId*/)
+    { return core::INVALID_REQUEST; }
+
     core::ResultCode SetDeviceName(const std::string& deviceName);
     core::ResultCode GetDeviceName(std::string& deviceName) const;
     void EmitNameChanged(const std::string& deviceName);

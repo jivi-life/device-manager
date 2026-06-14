@@ -308,6 +308,22 @@ core::ResultCode DeviceManager::SetDeviceLocation(const std::string& deviceId, u
     return device->SetLocation(locationId);
 }
 
+core::ResultCode DeviceManager::SetEndpointName(
+    const std::string& deviceId, const std::string& endpointId, const std::string& name)
+{
+    DeviceBase* device = GetDeviceByIdOrName(deviceId);
+    if (!device) return core::DEVICE_NOT_FOUND;
+    return device->SetEndpointName(endpointId, name);
+}
+
+core::ResultCode DeviceManager::SetEndpointLocation(
+    const std::string& deviceId, const std::string& endpointId, uint64_t locationId)
+{
+    DeviceBase* device = GetDeviceByIdOrName(deviceId);
+    if (!device) return core::DEVICE_NOT_FOUND;
+    return device->SetEndpointLocation(endpointId, locationId);
+}
+
 core::ResultCode DeviceManager::RemoveDevice(const std::string& deviceId, bool force, bool block)
 {
     DeviceBase* device = GetDeviceByIdOrName(deviceId);

@@ -5,13 +5,11 @@
 
 DeviceEndpoint::DeviceEndpoint(const std::string& endpointId,
                                const std::string& deviceId,
-                               std::map<std::string, jivi::model::Expose> exposes,
-                               GetStateCallback getState)
+                               std::map<std::string, jivi::model::Expose> exposes)
     : _endpointId(endpointId)
     , _deviceId(deviceId)
     , _endpointName(endpointId)
     , _exposes(std::move(exposes))
-    , _getState(std::move(getState))
 {
     auto endpointData = DeviceDAO::GetInstance().GetEndpointByDeviceIdAndEndpointId(deviceId, endpointId);
     if (endpointData.has_value()) {
@@ -21,26 +19,6 @@ DeviceEndpoint::DeviceEndpoint(const std::string& endpointId,
         }
         _locationId = endpointData->locationId;
     }
-}
-
-void DeviceEndpoint::EmitStateNotify(const nlohmann::json& state)
-{
-    if (ControllerBase::GetBroadcaster())
-        ControllerBase::GetBroadcaster()->Publish("StateChanged",
-            {{"deviceId", _deviceId}, {"endpointId", _endpointId}, {"state", state}});
-}
-
-void DeviceEndpoint::UpdateState(const nlohmann::json& receivedState)
-{
-    nlohmann::json notifyState = nlohmann::json::object();
-    for (const auto& [key, expose] : _exposes) {
-        const std::string& prop = expose.property.empty() ? key : expose.property;
-        if (prop.empty()) continue;
-        if (receivedState.contains(prop))
-            notifyState[prop] = receivedState[prop];
-    }
-    if (!notifyState.empty())
-        EmitStateNotify(notifyState);
 }
 
 jivi::model::Endpoint DeviceEndpoint::BuildEndpoint() const
@@ -59,6 +37,9 @@ core::ResultCode DeviceEndpoint::SetEndpointName(const std::string& endpointName
         _endpointName = endpointName;
         DeviceDAO::GetInstance().InsertOrUpdateEndpointIdName(_deviceId, _endpointId, endpointName);
         LOG("Endpoint name updated: %s/%s -> %s", _deviceId.c_str(), _endpointId.c_str(), endpointName.c_str());
+        if (ControllerBase::GetBroadcaster())
+            ControllerBase::GetBroadcaster()->Publish("EndpointNameChanged",
+                {{"deviceId", _deviceId}, {"endpointId", _endpointId}, {"name", endpointName}});
     }
     return core::ResultCode::SUCCESS;
 }
@@ -76,6 +57,9 @@ core::ResultCode DeviceEndpoint::SetEndpointLocation(uint64_t locationId)
         DeviceDAO::GetInstance().SetEndpointLocationId(_deviceId, _endpointId, locationId);
         LOG("Endpoint location updated: %s/%s -> %llu",
             _deviceId.c_str(), _endpointId.c_str(), static_cast<unsigned long long>(locationId));
+        if (ControllerBase::GetBroadcaster())
+            ControllerBase::GetBroadcaster()->Publish("EndpointLocationChanged",
+                {{"deviceId", _deviceId}, {"endpointId", _endpointId}, {"locationId", locationId}});
     }
     return core::ResultCode::SUCCESS;
 }

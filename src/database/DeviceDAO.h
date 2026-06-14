@@ -57,8 +57,6 @@ public:
     void SetEndpointLocationId(const std::string& deviceId, const std::string& endpointId, uint64_t locationId);
     // Delete Endpoint by deviceId and endpointId
     void DeleteEndpoint(const std::string& deviceId, const std::string& endpointId);
-    // Get locale-specific endpoint metadata by deviceId + endpointId + locale
-    std::optional<EndpointLocaleInfo> GetEndpointLocaleInfo(const std::string& deviceId, const std::string& endpointId, const std::string& locale);
     // Insert or update locale-specific endpoint metadata
     void UpsertEndpointLocaleInfo(const std::string& deviceId,
                                   const std::string& endpointId,
@@ -94,6 +92,5 @@ private:
     std::optional<obx::Box<DeviceIdName>> _deviceBox;
     std::optional<obx::Box<EndpointIdName>> _endpointBox;
     std::optional<obx::Box<DeviceLocaleInfo>> _deviceLocaleInfoBox;
-    std::optional<obx::Box<EndpointLocaleInfo>> _endpointLocaleInfoBox;
     std::optional<obx::Box<ExposeLocaleInfo>> _exposeLocaleInfoBox;
 };

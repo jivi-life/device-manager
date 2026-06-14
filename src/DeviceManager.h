@@ -33,6 +33,11 @@ public:
         const std::string& deviceId,
         const nlohmann::json& state) override;
 
+    core::ResultCode SetEndpointName(
+        const std::string& deviceId, const std::string& endpointId, const std::string& name) override;
+    core::ResultCode SetEndpointLocation(
+        const std::string& deviceId, const std::string& endpointId, uint64_t locationId) override;
+
     std::vector<jivi::model::LocationInfo> GetLocationList() override;
     core::Result<uint64_t>                 CreateLocation(const std::string& value) override;
     core::ResultCode                        UpdateLocation(uint64_t locationId, const std::string& value) override;
