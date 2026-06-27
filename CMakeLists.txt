@@ -60,6 +60,7 @@ message(STATUS "ObjectBox codegen: ${OBX_DEVICEMANAGER_DIR}")
 set(SOURCES
     src/main.cpp
     src/DeviceManager.cpp
+    src/DeviceManagerTools.cpp
 
     src/mqtt/MqttAdapter.cpp
 

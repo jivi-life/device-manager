@@ -124,7 +124,9 @@ Body 예:
 | `GET` | `/tools` | OpenAI function 스펙 목록 |
 | `POST` | `/tools/call` | `{"tool_name": "...", "param": {...}}` |
 
-내장 tool: `list_devices`, `get_device`, `set_endpoint_state`, `set_device_name`, `set_device_location`, `remove_device`, `list_locations`, `create_location`, `update_location`, `delete_location`, `start_pairing`, `stop_pairing` 등 (`DeviceManager.cpp`의 `DeviceTools()` 참고).
+내장 tool: `get_device`, `set_endpoint_state`, `set_device_name`, `set_device_location`, `remove_device`, `list_locations`, `create_location`, `update_location`, `delete_location`, `start_pairing`, `stop_pairing` 등 (`DeviceManager.cpp`의 `DeviceTools()` 참고).
+
+> `list_devices`(전체 기기 일괄 조회)는 모든 기기 정보를 LLM에 노출하지 않기 위해 tool로 비활성화되어 있습니다(`DeviceManagerTools.cpp`에 주석으로 보존). 전체 기기 정보는 시스템 코드가 REST `GET /api/v1/devices`로 받아 직접 파싱합니다.
 
 ### SSE 이벤트 (`GET /api/v1/events`)
 
@@ -226,5 +228,8 @@ curl -s "$BASE/tools" | jq .
 
 curl -s -X POST "$BASE/tools/call" \
   -H 'Content-Type: application/json' \
-  -d '{"tool_name":"list_devices","param":{}}' | jq .
+  -d '{"tool_name":"get_device","param":{"deviceId":"<id-or-name>"}}' | jq .
+
+# 전체 기기 목록은 tool이 아닌 REST로 조회한다(시스템 경로).
+curl -s "$BASE/api/v1/devices" | jq .
 ```

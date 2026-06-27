@@ -8,6 +8,7 @@
 #include <cstdint>
 #include "jivi_core/common/result_code.h"
 #include "jivi_core/common/util/log.h"
+#include "jivi_core/common/service/ToolRegistry.h"
 #include "jivi_core/service/devicemanager/DeviceManagerService.h"
 #include "controller/ZigbeeController.h"
 #include "controller/MatterController.h"
@@ -57,7 +58,9 @@ public:
 private:
     DeviceBase* GetDeviceByIdOrName(const std::string& deviceIdOrName);
     void RestoreBackup();
+    void RegisterTools();  // 생성자에서 _tools에 MCP tool들을 등록한다
 
+    jivi::service::ToolRegistry _tools;
     std::unique_ptr<ZigbeeController> _zigbeeController;
     std::unique_ptr<MatterController> _matterController;
     std::map<std::string, std::string> _deviceIdNameMap;  // deviceId -> deviceName
