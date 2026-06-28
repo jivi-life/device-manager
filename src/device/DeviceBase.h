@@ -48,6 +48,12 @@ public:
 
     std::string GetRegistrationState() const;
 
+    // Insight 1차(번역+이름추천) 결과를 DB+라이브에 반영한다. 빈 응답이면 no-op.
+    void ApplyInsightTranslation(const nlohmann::json& result);
+
+    // Insight 2차(expose priority) 결과를 DB에 반영한다. 빈 응답이면 no-op.
+    void ApplyExposePriority(const nlohmann::json& result);
+
     // Insight 분석 단계 완료 콜백 (백그라운드 워커 스레드에서 호출).
     void OnInsightServiceTransDone() { SetRegistrationState(device::regstate::READY); } // 번역+이름추천 완료
     void OnInsightServiceExposePrtyDone() { SetRegistrationState(device::regstate::DONE); }  // expose priority 완료

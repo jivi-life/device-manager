@@ -229,6 +229,9 @@ jivi::model::Device ZigbeeDevice::GetJiviModelDevice(const std::string& locale) 
         exposeLocale = DeviceDAO::GetInstance().GetExposeLocaleMap(_deviceId, locale);
     }
 
+    // expose priority overlay(Insight 2차 결과). locale과 무관하게 항상 합쳐 요청 payload에 포함한다.
+    auto exposePriority = DeviceDAO::GetInstance().GetExposePriorityMap(_deviceId);
+
     // 모든 expose를 1depth로 평탄화하고, 노출된 property를 단일 state로 합친다.
     // endpoint에 속한 expose는 endpoint 필드를 보유한다(BuildEndpoints에서 설정).
     nlohmann::json deviceState = nlohmann::json::object();
@@ -240,6 +243,12 @@ jivi::model::Device ZigbeeDevice::GetJiviModelDevice(const std::string& locale) 
                 if (!it->second.first.empty())  expose.label = it->second.first;
                 if (!it->second.second.empty()) expose.description = it->second.second;
             }
+        }
+        // priority overlay 적용(있으면). 키는 locale overlay와 동일.
+        {
+            auto pit = exposePriority.find(expose.endpoint + std::string(1, '\x1f') + expose.property);
+            if (pit != exposePriority.end())
+                expose.priority = pit->second;
         }
         const std::string prop = expose.property.empty() ? key : expose.property;
         if (!prop.empty() && _state.contains(prop))

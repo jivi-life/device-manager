@@ -11,6 +11,7 @@ DeviceDAO::DeviceDAO() : _store(nullptr) {
     _exposeBox.emplace(GetStore());
     _deviceLocaleInfoBox.emplace(GetStore());
     _exposeLocaleInfoBox.emplace(GetStore());
+    _exposePriorityInfoBox.emplace(GetStore());
 }
 
 DeviceDAO::~DeviceDAO() {
@@ -338,6 +339,15 @@ void DeviceDAO::DeleteDevice(const std::string& deviceId) {
             if (removedLocalizedExposes > 0) {
                 LOG("Deleted %llu localized expose row(s) for deviceId: %s",
                     static_cast<unsigned long long>(removedLocalizedExposes), deviceId.c_str());
+            }
+        }
+
+        if (_exposePriorityInfoBox.has_value()) {
+            auto exposePriorityQuery = _exposePriorityInfoBox->query(ExposePriorityInfo_::deviceId.equals(deviceId)).build();
+            uint64_t removedPriorities = exposePriorityQuery.remove();
+            if (removedPriorities > 0) {
+                LOG("Deleted %llu expose priority row(s) for deviceId: %s",
+                    static_cast<unsigned long long>(removedPriorities), deviceId.c_str());
             }
         }
     } catch (const obx::Exception& e) {
@@ -732,6 +742,60 @@ DeviceDAO::GetExposeLocaleMap(const std::string& deviceId, const std::string& lo
         }
     } catch (const obx::Exception& e) {
         ERROR("Failed to get expose locale map %s/%s: %s", deviceId.c_str(), locale.c_str(), e.what());
+        throw;
+    }
+    return result;
+}
+
+void DeviceDAO::UpsertExposePriorityInfo(const std::string& deviceId,
+                                         const std::string& endpointId,
+                                         const std::string& property,
+                                         int32_t priority) {
+    if (!_exposePriorityInfoBox.has_value()) {
+        throw std::runtime_error("DeviceDAO exposePriorityInfoBox is not initialized");
+    }
+
+    try {
+        auto query = _exposePriorityInfoBox->query(
+            ExposePriorityInfo_::deviceId.equals(deviceId) &&
+            ExposePriorityInfo_::endpointId.equals(endpointId) &&
+            ExposePriorityInfo_::property.equals(property)
+        ).build();
+        auto results = query.find();
+
+        ExposePriorityInfo row;
+        if (!results.empty()) {
+            row = results[0];
+        } else {
+            row.id = 0;
+            row.deviceId = deviceId;
+            row.endpointId = endpointId;
+            row.property = property;
+        }
+        row.priority = priority;
+        _exposePriorityInfoBox->put(row);
+    } catch (const obx::Exception& e) {
+        ERROR("Failed to upsert expose priority %s/%s/%s: %s",
+              deviceId.c_str(), endpointId.c_str(), property.c_str(), e.what());
+        throw;
+    }
+}
+
+std::map<std::string, int32_t> DeviceDAO::GetExposePriorityMap(const std::string& deviceId) {
+    std::map<std::string, int32_t> result;
+    if (!_exposePriorityInfoBox.has_value()) {
+        throw std::runtime_error("DeviceDAO exposePriorityInfoBox is not initialized");
+    }
+    try {
+        auto rows = _exposePriorityInfoBox->query(
+            ExposePriorityInfo_::deviceId.equals(deviceId)
+        ).build().find();
+        for (const auto& r : rows) {
+            std::string key = r.endpointId + std::string(1, '\x1f') + r.property;
+            result[key] = r.priority;
+        }
+    } catch (const obx::Exception& e) {
+        ERROR("Failed to get expose priority map %s: %s", deviceId.c_str(), e.what());
         throw;
     }
     return result;

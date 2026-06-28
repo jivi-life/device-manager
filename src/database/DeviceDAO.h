@@ -73,6 +73,15 @@ public:
     std::map<std::string, std::pair<std::string, std::string>>
         GetExposeLocaleMap(const std::string& deviceId, const std::string& locale);
 
+    // === per-expose priority overlay (write: Insight 2차, read: GetJiviModelDevice) ===
+    void UpsertExposePriorityInfo(const std::string& deviceId,
+                                  const std::string& endpointId,
+                                  const std::string& property,
+                                  int32_t priority);
+    // device 전체의 expose priority overlay를 1회 조회해 map으로 반환(per-request N+1 회피).
+    // key = endpointId + "\x1f" + property, value = priority
+    std::map<std::string, int32_t> GetExposePriorityMap(const std::string& deviceId);
+
     bool IsInitialized() const;
 
 private:
@@ -92,4 +101,5 @@ private:
     std::optional<obx::Box<DeviceExpose>> _exposeBox;
     std::optional<obx::Box<DeviceLocaleInfo>> _deviceLocaleInfoBox;
     std::optional<obx::Box<ExposeLocaleInfo>> _exposeLocaleInfoBox;
+    std::optional<obx::Box<ExposePriorityInfo>> _exposePriorityInfoBox;
 };
