@@ -1,5 +1,8 @@
 #include "controller/ZigbeeController.h"
 
+#include "device/DeviceBase.h"        // device::regstate
+#include "insight/InsightManager.h"
+
 ZigbeeController::ZigbeeController()
     : ControllerBase("Zigbee")
 {
@@ -53,6 +56,39 @@ ZigbeeDevice* ZigbeeController::GetDevice(const std::string& deviceId) {
         return it->second.get();
     }
     return nullptr;
+}
+
+std::shared_ptr<ZigbeeDevice> ZigbeeController::GetDeviceShared(const std::string& deviceId) {
+    std::shared_lock<std::shared_mutex> lock(_devicesMapMutex);
+    auto it = _devicesMap.find(deviceId);
+    if (it != _devicesMap.end()) {
+        return it->second;
+    }
+    return nullptr;
+}
+
+void ZigbeeController::RestoreDevice(const devicedb::DeviceSnapshot& snap) {
+    {
+        std::unique_lock<std::shared_mutex> lock(_devicesMapMutex);
+        if (_devicesMap.find(snap.deviceId) != _devicesMap.end()) return; // z2m가 이미 채움
+        _devicesMap[snap.deviceId] = std::make_shared<ZigbeeDevice>(snap);
+    }
+    LOG("Restored device from DB: %s (state=%s)", snap.deviceId.c_str(), snap.registrationState.c_str());
+    // 복원된 기기도 z2m 연결 시 상태 수신을 위해 콜백 등록(Coordinator/Group 제외).
+    if (snap.type != "Coordinator" && snap.type != "Group") {
+        _mqttAdapter.addDeviceStateCallbackList(snap.deviceId);
+    }
+
+    // 중간상태는 이어서 자동 재개한다(저장값은 그대로 복원하되 분석을 마저 진행).
+    //  - insighting: 1차부터 재요청(→ ready → done 연쇄)
+    //  - ready     : 2차만 재요청(→ done)
+    //  - done      : 완료, 재개 없음
+    //  - interviewing: z2m 재연결 시 maybeAdvanceFromInterview가 구동(여기선 재개 안 함)
+    if (snap.registrationState == device::regstate::INSIGHTING) {
+        InsightManager::GetInstance().RequestInsightServiceTrans(snap.deviceId);
+    } else if (snap.registrationState == device::regstate::READY) {
+        InsightManager::GetInstance().RequestInsightServiceExposePrty(snap.deviceId);
+    }
 }
 
 core::ResultCode ZigbeeController::RemoveDevice(const std::string& deviceId, const bool& forceRemove, const bool& block) {

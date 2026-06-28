@@ -38,12 +38,15 @@ void DeviceManager::RegisterTools()
     _tools.Register("get_device",
         "Get a single device by device ID or friendly name.",
         {{"type", "object"},
-         {"properties", {{"deviceId", {{"type", "string"}, {"description", "Device ID or friendly name"}}}}},
+         {"properties", {
+             {"deviceId", {{"type", "string"}, {"description", "Device ID or friendly name"}}},
+             {"locale", {{"type", "string"}, {"description", "Optional locale for label/description (e.g. 'ko'); omit for original"}}}
+         }},
          {"required", {"deviceId"}}},
         [this](const json& args) -> core::Result<json> {
             if (!args.contains("deviceId"))
                 return core::Err(core::MISSING_ARGUMENT, "get_device requires 'deviceId'");
-            auto dev = TRY(GetDevice(args.at("deviceId").get<std::string>()));
+            auto dev = TRY(GetDevice(args.at("deviceId").get<std::string>(), args.value("locale", "")));
             return json(dev);
         });
 
@@ -64,7 +67,7 @@ void DeviceManager::RegisterTools()
                 return core::Err(core::MISSING_ARGUMENT, "set_device_state requires 'deviceId'");
             if (!args.contains("state"))
                 return core::Err(core::MISSING_ARGUMENT, "set_device_state requires a 'state' object");
-            jivi::model::Device dev = TRY(GetDevice(args.at("deviceId").get<std::string>()));
+            jivi::model::Device dev = TRY(GetDevice(args.at("deviceId").get<std::string>(), ""));
             return EnsureOk(SetDeviceState(dev.deviceId, args.at("state")), "set_device_state");
         });
 
@@ -79,7 +82,7 @@ void DeviceManager::RegisterTools()
         [this](const json& args) -> core::Result<json> {
             if (!args.contains("deviceId") || !args.contains("name"))
                 return core::Err(core::MISSING_ARGUMENT, "set_device_name requires 'deviceId' and 'name'");
-            jivi::model::Device dev = TRY(GetDevice(args.at("deviceId").get<std::string>()));
+            jivi::model::Device dev = TRY(GetDevice(args.at("deviceId").get<std::string>(), ""));
             return EnsureOk(SetDeviceName(dev.deviceId, args.at("name").get<std::string>()), "set_device_name");
         });
 
@@ -94,7 +97,7 @@ void DeviceManager::RegisterTools()
         [this](const json& args) -> core::Result<json> {
             if (!args.contains("deviceId") || !args.contains("locationId"))
                 return core::Err(core::MISSING_ARGUMENT, "set_device_location requires 'deviceId' and 'locationId'");
-            jivi::model::Device dev = TRY(GetDevice(args.at("deviceId").get<std::string>()));
+            jivi::model::Device dev = TRY(GetDevice(args.at("deviceId").get<std::string>(), ""));
             return EnsureOk(SetDeviceLocation(dev.deviceId, args.at("locationId").get<uint64_t>()), "set_device_location");
         });
 
@@ -110,7 +113,7 @@ void DeviceManager::RegisterTools()
         [this](const json& args) -> core::Result<json> {
             if (!args.contains("deviceId"))
                 return core::Err(core::MISSING_ARGUMENT, "remove_device requires 'deviceId'");
-            jivi::model::Device dev = TRY(GetDevice(args.at("deviceId").get<std::string>()));
+            jivi::model::Device dev = TRY(GetDevice(args.at("deviceId").get<std::string>(), ""));
             bool force = args.value("force", false);
             bool block = args.value("block", false);
             return EnsureOk(RemoveDevice(dev.deviceId, force, block), "remove_device");

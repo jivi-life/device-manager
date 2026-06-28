@@ -22,6 +22,12 @@ public:
 
     std::map<std::string, std::shared_ptr<ZigbeeDevice>> getDevicesMap() const;
     ZigbeeDevice* GetDevice(const std::string& deviceId);
+    // 소유권을 공유하는 안전한 조회. 백그라운드 스레드가 device 수명을 보장받아야 할 때 사용.
+    std::shared_ptr<ZigbeeDevice> GetDeviceShared(const std::string& deviceId);
+
+    // DB 스냅샷으로 device를 복원해 _devicesMap에 삽입(시작 시 RestoreBackup에서 호출).
+    // 이미 존재하면 무시(z2m가 먼저 채운 경우).
+    void RestoreDevice(const devicedb::DeviceSnapshot& snap);
 
     core::ResultCode RemoveDevice(const std::string& deviceId, const bool& forceRemove, const bool& block);
 protected:

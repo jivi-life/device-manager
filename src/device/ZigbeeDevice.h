@@ -11,6 +11,7 @@
 #include "device/DeviceBase.h"
 #include "device/zigbee_defs.h"
 #include "device/DeviceEndpoint.h"
+#include "database/DeviceSnapshot.h"
 #include "mqtt/MqttAdapter.h"
 #include "jivi_core/common/util/log.h"
 #include "jivi_core/common/result_code.h"
@@ -20,6 +21,9 @@
 class ZigbeeDevice : public DeviceBase {
 public:
     explicit ZigbeeDevice(const nlohmann::json& z2mDeviceJsonData);
+    // DB 스냅샷으로 복원(z2m JSON 없이 구성). registrationState를 저장값 그대로 복원하며
+    // Insight 재분석을 트리거하지 않는다. z2m 연결 시 update 경로로 런타임 값이 채워진다.
+    explicit ZigbeeDevice(const devicedb::DeviceSnapshot& snap);
     ~ZigbeeDevice();
 
     void update(const nlohmann::json& z2mDeviceJsonData);
@@ -27,8 +31,6 @@ public:
     // setter
     void setNetworkAddress(uint16_t networkAddress);
     void setDisabled(bool disabled);
-    void setInterviewCompleted(bool interviewCompleted);
-    void setInterviewing(bool interviewing);
     void updateState(const std::string& stateJsonString);
 
     // device 전역 + 모든 endpoint expose의 합집합에서 property를 검증한 뒤,
@@ -36,7 +38,7 @@ public:
     core::ResultCode SetState(const nlohmann::json& state);
 
     zigbee::device::Type getType();
-    jivi::model::Device GetJiviModelDevice() const override;
+    jivi::model::Device GetJiviModelDevice(const std::string& locale) const override;
     std::vector<std::string> GetEndpointIds() const override;
 
     core::ResultCode SetEndpointName(const std::string& endpointId, const std::string& name) override;
@@ -60,8 +62,6 @@ protected:
     std::optional<std::string> _powerSource; // 장치 전원 소스
     std::optional<std::string> _modelId; // 장치 모델 ID
     std::optional<std::string> _manufacturerName; // 장치 제조사 이름
-    bool _interviewCompleted; // 장치 인터뷰 완료 여부
-    bool _interviewing; // 장치 인터뷰 진행중 여부
     std::optional<std::string> _dateCode; // 장치 날짜 코드
     uint32_t _lastSeen = 0; // 장치 마지막 업데이트 시간
     uint8_t _linkQuality = 0; // 장치 링크 품질
@@ -96,6 +96,12 @@ private:
 
     void updateProperties(const nlohmann::json& z2mDeviceJsonData);
 
+    // interviewing 상태에서 z2m 인터뷰가 완료되면 insighting으로 전이하고 분석을 요청한다.
+    void maybeAdvanceFromInterview(const nlohmann::json& z2mDeviceJsonData);
+
     // Endpoint 오브젝트 관리
     void BuildEndpoints(const nlohmann::json& exposesJson, const nlohmann::json& optionsJson);
+
+    // 현재 in-memory base 스냅샷(type/model/vendor/exposes/endpoint)을 DB에 persist.
+    void persistSnapshot() const;
 };

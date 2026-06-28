@@ -1,11 +1,14 @@
 #define OBX_CPP_FILE
 #include "database/DeviceDAO.h"
 
+#include <set>
+
 DeviceDAO::DeviceDAO() : _store(nullptr) {
     Initialize("build/devicemanager-obx");
     _locationBox.emplace(GetStore());
     _deviceBox.emplace(GetStore());
     _endpointBox.emplace(GetStore());
+    _exposeBox.emplace(GetStore());
     _deviceLocaleInfoBox.emplace(GetStore());
     _exposeLocaleInfoBox.emplace(GetStore());
 }
@@ -78,29 +81,183 @@ bool DeviceDAO::IsInitialized() const {
     return _store != nullptr;
 }
 
+// ===================== Device base 스냅샷 =====================
+
+void DeviceDAO::UpsertDeviceSnapshot(const devicedb::DeviceSnapshot& snap) {
+    if (!_deviceBox.has_value() || !_exposeBox.has_value() || !_endpointBox.has_value()) {
+        throw std::runtime_error("DeviceDAO box is not initialized");
+    }
+
+    try {
+        obx::Transaction tx = GetStore().txWrite();
+
+        // 1) Device base upsert. deviceName/locationId/registrationState는 보존(신규일 때만 초기화).
+        auto existing = GetDeviceByDeviceId(snap.deviceId);
+        Device dev;
+        if (existing.has_value()) {
+            dev = existing.value();
+        } else {
+            dev.id = 0;
+            dev.deviceId = snap.deviceId;
+            dev.deviceName = snap.deviceId;
+            dev.locationId = 0;
+            dev.registrationState = snap.registrationState.empty() ? "interviewing" : snap.registrationState;
+        }
+        dev.protocolType = snap.protocolType;
+        dev.type = snap.type;
+        dev.model = snap.model;
+        dev.vendor = snap.vendor;
+        dev.powerSource = snap.powerSource;
+        dev.description = snap.description;
+        dev.supportsOta = snap.supportsOta;
+        _deviceBox->put(dev);
+
+        // 2) expose row 전량 교체 (deviceId 기준 삭제 후 재삽입)
+        _exposeBox->query(DeviceExpose_::deviceId.equals(snap.deviceId)).build().remove();
+        if (!snap.exposes.empty()) {
+            std::vector<DeviceExpose> rows;
+            rows.reserve(snap.exposes.size());
+            for (const auto& e : snap.exposes) {
+                DeviceExpose r;
+                r.id = 0;
+                r.deviceId = snap.deviceId;
+                r.endpointId = e.endpointId;
+                r.property = e.property;
+                r.exposeType = e.exposeType;
+                r.label = e.label;
+                r.description = e.description;
+                r.access = e.access;
+                r.role = e.role;
+                r.attributesJson = e.attributesJson;
+                rows.push_back(std::move(r));
+            }
+            _exposeBox->put(rows);
+        }
+
+        // 3) endpoint row는 name/location 보존이 핵심이므로 없을 때만 생성.
+        for (const auto& epId : snap.endpointIds) {
+            if (!GetEndpointByDeviceIdAndEndpointId(snap.deviceId, epId).has_value()) {
+                Endpoint ep;
+                ep.id = 0;
+                ep.deviceId = snap.deviceId;
+                ep.endpointId = epId;
+                ep.endpointName = epId;
+                ep.locationId = 0;
+                _endpointBox->put(ep);
+            }
+        }
+
+        tx.success();
+    } catch (const obx::Exception& e) {
+        ERROR("Failed to upsert device snapshot %s: %s", snap.deviceId.c_str(), e.what());
+        throw;
+    }
+}
+
+std::vector<devicedb::DeviceSnapshot> DeviceDAO::ReadAllDeviceSnapshots() {
+    if (!_deviceBox.has_value() || !_exposeBox.has_value()) {
+        throw std::runtime_error("DeviceDAO box is not initialized");
+    }
+
+    std::vector<devicedb::DeviceSnapshot> result;
+    try {
+        auto devices = _deviceBox->getAll();
+        result.reserve(devices.size());
+        for (const auto& d : devices) {
+            devicedb::DeviceSnapshot s;
+            s.deviceId = d->deviceId;
+            s.protocolType = d->protocolType;
+            s.type = d->type;
+            s.model = d->model;
+            s.vendor = d->vendor;
+            s.powerSource = d->powerSource;
+            s.description = d->description;
+            s.supportsOta = d->supportsOta;
+            s.registrationState = d->registrationState;
+            s.deviceName = d->deviceName;
+            s.locationId = d->locationId;
+
+            auto exposes = _exposeBox->query(DeviceExpose_::deviceId.equals(d->deviceId)).build().find();
+            std::set<std::string> epSet;
+            s.exposes.reserve(exposes.size());
+            for (const auto& e : exposes) {
+                devicedb::ExposeRow r;
+                r.endpointId = e.endpointId;
+                r.property = e.property;
+                r.exposeType = e.exposeType;
+                r.label = e.label;
+                r.description = e.description;
+                r.role = e.role;
+                r.access = e.access;
+                r.attributesJson = e.attributesJson;
+                s.exposes.push_back(std::move(r));
+                if (!e.endpointId.empty()) epSet.insert(e.endpointId);
+            }
+            s.endpointIds.assign(epSet.begin(), epSet.end());
+
+            result.push_back(std::move(s));
+        }
+        LOG("Read %zu device snapshots from database", result.size());
+    } catch (const obx::Exception& e) {
+        ERROR("Failed to read device snapshots: %s", e.what());
+        throw;
+    }
+    return result;
+}
+
+void DeviceDAO::SetRegistrationState(const std::string& deviceId, const std::string& state) {
+    if (!_deviceBox.has_value()) {
+        throw std::runtime_error("DeviceDAO box is not initialized");
+    }
+    try {
+        auto existing = GetDeviceByDeviceId(deviceId);
+        Device dev;
+        if (existing.has_value()) {
+            dev = existing.value();
+        } else {
+            dev.id = 0;
+            dev.deviceId = deviceId;
+            dev.deviceName = deviceId;
+            dev.locationId = 0;
+        }
+        dev.registrationState = state;
+        _deviceBox->put(dev);
+    } catch (const obx::Exception& e) {
+        ERROR("Failed to set registration state %s -> %s: %s", deviceId.c_str(), state.c_str(), e.what());
+        throw;
+    }
+}
+
+std::optional<std::string> DeviceDAO::GetRegistrationState(const std::string& deviceId) {
+    auto d = GetDeviceByDeviceId(deviceId);
+    if (d.has_value() && !d->registrationState.empty()) {
+        return d->registrationState;
+    }
+    return std::nullopt;
+}
+
+// ===================== Device 이름/위치 =====================
+
 void DeviceDAO::InsertOrUpdateDeviceIdName(const std::string& deviceId, const std::string& deviceName) {
     if (!_deviceBox.has_value()) {
         throw std::runtime_error("DeviceDAO box is not initialized");
     }
 
     try {
-        // deviceId에 unique index가 있어서, 충돌 시 ObjectBox가 자동으로 처리
-        // 기존 레코드가 있으면 업데이트, 없으면 삽입
         auto existingDevice = GetDeviceByDeviceId(deviceId);
 
-        DeviceIdName device;
+        Device device;
         if (existingDevice.has_value()) {
-            // 기존 디바이스 업데이트
             device = existingDevice.value();
             device.deviceName = deviceName;
             _deviceBox->put(device);
             LOG("Updated device: %s -> %s", deviceId.c_str(), deviceName.c_str());
         } else {
-            // 새 디바이스 삽입
             device.id = 0; // ObjectBox가 자동으로 할당
             device.deviceId = deviceId;
             device.deviceName = deviceName;
             device.locationId = 0;
+            device.registrationState = "interviewing";
             _deviceBox->put(device);
             LOG("Inserted device: %s -> %s", deviceId.c_str(), deviceName.c_str());
         }
@@ -118,13 +275,10 @@ std::map<std::string, std::string> DeviceDAO::ReadAllDevicesIdName() {
     std::map<std::string, std::string> devices;
 
     try {
-        // getAll()은 unique_ptr의 벡터를 반환하며, nullptr은 반환하지 않음
         auto allDevices = _deviceBox->getAll();
-
         for (const auto& device : allDevices) {
             devices[device->deviceId] = device->deviceName;
         }
-
         LOG("Read %zu devices from database", devices.size());
     } catch (const obx::Exception& e) {
         ERROR("Failed to read all devices: %s", e.what());
@@ -140,10 +294,8 @@ void DeviceDAO::DeleteDevice(const std::string& deviceId) {
     }
 
     try {
-        // Query를 사용하여 직접 삭제 (더 효율적)
-        auto query = _deviceBox->query(DeviceIdName_::deviceId.equals(deviceId)).build();
+        auto query = _deviceBox->query(Device_::deviceId.equals(deviceId)).build();
         uint64_t removedCount = query.remove();
-
         if (removedCount > 0) {
             LOG("Deleted %llu device(s) with deviceId: %s",
                 static_cast<unsigned long long>(removedCount), deviceId.c_str());
@@ -151,9 +303,19 @@ void DeviceDAO::DeleteDevice(const std::string& deviceId) {
             LOG("Device not found for deletion: %s", deviceId.c_str());
         }
 
+        // 해당 device의 expose row 삭제
+        if (_exposeBox.has_value()) {
+            auto exposeQuery = _exposeBox->query(DeviceExpose_::deviceId.equals(deviceId)).build();
+            uint64_t removedExposes = exposeQuery.remove();
+            if (removedExposes > 0) {
+                LOG("Deleted %llu expose row(s) for deviceId: %s",
+                    static_cast<unsigned long long>(removedExposes), deviceId.c_str());
+            }
+        }
+
         // 해당 device의 모든 endpoint도 삭제
         if (_endpointBox.has_value()) {
-            auto endpointQuery = _endpointBox->query(EndpointIdName_::deviceId.equals(deviceId)).build();
+            auto endpointQuery = _endpointBox->query(Endpoint_::deviceId.equals(deviceId)).build();
             uint64_t endpointRemovedCount = endpointQuery.remove();
             if (endpointRemovedCount > 0) {
                 LOG("Deleted %llu endpoint(s) for deviceId: %s",
@@ -184,17 +346,16 @@ void DeviceDAO::DeleteDevice(const std::string& deviceId) {
     }
 }
 
-std::optional<DeviceIdName> DeviceDAO::GetDeviceByDeviceId(const std::string& deviceId) {
+std::optional<Device> DeviceDAO::GetDeviceByDeviceId(const std::string& deviceId) {
     if (!_deviceBox.has_value()) {
         throw std::runtime_error("DeviceDAO box is not initialized");
     }
 
     try {
-        auto query = _deviceBox->query(DeviceIdName_::deviceId.equals(deviceId)).build();
-        auto results = query.find(); // std::vector<DeviceIdName> 반환
-
+        auto query = _deviceBox->query(Device_::deviceId.equals(deviceId)).build();
+        auto results = query.find();
         if (!results.empty()) {
-            return results[0]; // 값 복사
+            return results[0];
         }
         return std::nullopt;
     } catch (const obx::Exception& e) {
@@ -213,7 +374,7 @@ void DeviceDAO::SetDeviceLocationId(const std::string& deviceId, uint64_t locati
             LOG("SetDeviceLocationId: device not found: %s", deviceId.c_str());
             return;
         }
-        DeviceIdName device = existingDevice.value();
+        Device device = existingDevice.value();
         device.locationId = locationId;
         _deviceBox->put(device);
         LOG("Set device location: %s -> locationId %llu", deviceId.c_str(), static_cast<unsigned long long>(locationId));
@@ -223,9 +384,32 @@ void DeviceDAO::SetDeviceLocationId(const std::string& deviceId, uint64_t locati
     }
 }
 
-std::optional<DeviceLocaleInfo> DeviceDAO::GetDeviceLocaleInfo(const std::string& deviceId, const std::string& locale) {
+// ===================== per-locale device description =====================
+
+std::optional<std::string> DeviceDAO::GetDeviceLocaleDescription(const std::string& deviceId, const std::string& locale) {
     if (!_deviceLocaleInfoBox.has_value()) {
-        throw std::runtime_error("DeviceDAO deviceLocalizedBox is not initialized");
+        throw std::runtime_error("DeviceDAO deviceLocaleInfoBox is not initialized");
+    }
+    try {
+        auto query = _deviceLocaleInfoBox->query(
+            DeviceLocaleInfo_::deviceId.equals(deviceId) && DeviceLocaleInfo_::locale.equals(locale)
+        ).build();
+        auto results = query.find();
+        if (!results.empty() && !results[0].description.empty()) {
+            return results[0].description;
+        }
+        return std::nullopt;
+    } catch (const obx::Exception& e) {
+        ERROR("Failed to get localized device description %s/%s: %s", deviceId.c_str(), locale.c_str(), e.what());
+        throw;
+    }
+}
+
+void DeviceDAO::UpsertDeviceLocaleInfo(const std::string& deviceId,
+                                       const std::string& locale,
+                                       const std::string& description) {
+    if (!_deviceLocaleInfoBox.has_value()) {
+        throw std::runtime_error("DeviceDAO deviceLocaleInfoBox is not initialized");
     }
 
     try {
@@ -233,47 +417,24 @@ std::optional<DeviceLocaleInfo> DeviceDAO::GetDeviceLocaleInfo(const std::string
             DeviceLocaleInfo_::deviceId.equals(deviceId) && DeviceLocaleInfo_::locale.equals(locale)
         ).build();
         auto results = query.find();
-        if (!results.empty()) {
-            return results[0];
-        }
-        return std::nullopt;
-    } catch (const obx::Exception& e) {
-        ERROR("Failed to get localized device info %s/%s: %s", deviceId.c_str(), locale.c_str(), e.what());
-        throw;
-    }
-}
 
-void DeviceDAO::UpsertDeviceLocaleInfo(const std::string& deviceId,
-                                       const std::string& locale,
-                                       const std::string& type,
-                                       const std::string& description,
-                                       const std::string& vendor,
-                                       const std::string& powerSource) {
-    if (!_deviceLocaleInfoBox.has_value()) {
-        throw std::runtime_error("DeviceDAO deviceLocalizedBox is not initialized");
-    }
-
-    try {
-        auto existing = GetDeviceLocaleInfo(deviceId, locale);
         DeviceLocaleInfo row;
-        if (existing.has_value()) {
-            row = existing.value();
+        if (!results.empty()) {
+            row = results[0];
         } else {
             row.id = 0;
             row.deviceId = deviceId;
             row.locale = locale;
         }
-
-        row.type = type;
         row.description = description;
-        row.vendor = vendor;
-        row.powerSource = powerSource;
         _deviceLocaleInfoBox->put(row);
     } catch (const obx::Exception& e) {
         ERROR("Failed to upsert localized device info %s/%s: %s", deviceId.c_str(), locale.c_str(), e.what());
         throw;
     }
 }
+
+// ===================== Location CRUD =====================
 
 std::vector<jivi::model::LocationInfo> DeviceDAO::GetLocationList() {
     if (!_locationBox.has_value()) {
@@ -382,6 +543,8 @@ std::optional<std::string> DeviceDAO::GetLocationById(uint64_t locationId) {
     }
 }
 
+// ===================== Endpoint 이름/위치 =====================
+
 std::map<std::pair<std::string, std::string>, std::string> DeviceDAO::ReadAllEndpointsIdName() {
     if (!_endpointBox.has_value()) {
         throw std::runtime_error("DeviceDAO endpointBox is not initialized");
@@ -391,11 +554,9 @@ std::map<std::pair<std::string, std::string>, std::string> DeviceDAO::ReadAllEnd
 
     try {
         auto allEndpoints = _endpointBox->getAll();
-
         for (const auto& endpoint : allEndpoints) {
             endpoints[std::make_pair(endpoint->deviceId, endpoint->endpointId)] = endpoint->endpointName;
         }
-
         LOG("Read %zu endpoints from database", endpoints.size());
     } catch (const obx::Exception& e) {
         ERROR("Failed to read all endpoints: %s", e.what());
@@ -413,16 +574,14 @@ void DeviceDAO::InsertOrUpdateEndpointIdName(const std::string& deviceId, const 
     try {
         auto existingEndpoint = GetEndpointByDeviceIdAndEndpointId(deviceId, endpointId);
 
-        EndpointIdName endpoint;
+        Endpoint endpoint;
         if (existingEndpoint.has_value()) {
-            // 기존 endpoint 업데이트
             endpoint = existingEndpoint.value();
             endpoint.endpointName = endpointName;
             _endpointBox->put(endpoint);
             LOG("Updated endpoint: %s/%s -> %s", deviceId.c_str(), endpointId.c_str(), endpointName.c_str());
         } else {
-            // 새 endpoint 삽입
-            endpoint.id = 0; // ObjectBox가 자동으로 할당
+            endpoint.id = 0;
             endpoint.deviceId = deviceId;
             endpoint.endpointId = endpointId;
             endpoint.endpointName = endpointName;
@@ -442,7 +601,7 @@ void DeviceDAO::SetEndpointLocationId(const std::string& deviceId, const std::st
     }
     try {
         auto existing = GetEndpointByDeviceIdAndEndpointId(deviceId, endpointId);
-        EndpointIdName endpoint;
+        Endpoint endpoint;
         if (existing.has_value()) {
             endpoint = existing.value();
         } else {
@@ -461,17 +620,16 @@ void DeviceDAO::SetEndpointLocationId(const std::string& deviceId, const std::st
     }
 }
 
-std::optional<EndpointIdName> DeviceDAO::GetEndpointByDeviceIdAndEndpointId(const std::string& deviceId, const std::string& endpointId) {
+std::optional<Endpoint> DeviceDAO::GetEndpointByDeviceIdAndEndpointId(const std::string& deviceId, const std::string& endpointId) {
     if (!_endpointBox.has_value()) {
         throw std::runtime_error("DeviceDAO endpointBox is not initialized");
     }
 
     try {
         auto query = _endpointBox->query(
-            EndpointIdName_::deviceId.equals(deviceId) && EndpointIdName_::endpointId.equals(endpointId)
+            Endpoint_::deviceId.equals(deviceId) && Endpoint_::endpointId.equals(endpointId)
         ).build();
         auto results = query.find();
-
         if (!results.empty()) {
             return results[0];
         }
@@ -489,10 +647,9 @@ void DeviceDAO::DeleteEndpoint(const std::string& deviceId, const std::string& e
 
     try {
         auto query = _endpointBox->query(
-            EndpointIdName_::deviceId.equals(deviceId) && EndpointIdName_::endpointId.equals(endpointId)
+            Endpoint_::deviceId.equals(deviceId) && Endpoint_::endpointId.equals(endpointId)
         ).build();
         uint64_t removedCount = query.remove();
-
         if (removedCount > 0) {
             LOG("Deleted %llu endpoint(s) with deviceId: %s, endpointId: %s",
                 static_cast<unsigned long long>(removedCount), deviceId.c_str(), endpointId.c_str());
@@ -517,12 +674,16 @@ void DeviceDAO::DeleteEndpoint(const std::string& deviceId, const std::string& e
     }
 }
 
-std::optional<ExposeLocaleInfo> DeviceDAO::GetExposeLocaleInfo(const std::string& deviceId,
-                                                               const std::string& endpointId,
-                                                               const std::string& property,
-                                                               const std::string& locale) {
+// ===================== per-locale expose label/description =====================
+
+void DeviceDAO::UpsertExposeLocaleInfo(const std::string& deviceId,
+                                       const std::string& endpointId,
+                                       const std::string& property,
+                                       const std::string& locale,
+                                       const std::string& label,
+                                       const std::string& description) {
     if (!_exposeLocaleInfoBox.has_value()) {
-        throw std::runtime_error("DeviceDAO exposeLocalizedBox is not initialized");
+        throw std::runtime_error("DeviceDAO exposeLocaleInfoBox is not initialized");
     }
 
     try {
@@ -533,32 +694,10 @@ std::optional<ExposeLocaleInfo> DeviceDAO::GetExposeLocaleInfo(const std::string
             ExposeLocaleInfo_::locale.equals(locale)
         ).build();
         auto results = query.find();
-        if (!results.empty()) {
-            return results[0];
-        }
-        return std::nullopt;
-    } catch (const obx::Exception& e) {
-        ERROR("Failed to get localized expose info %s/%s/%s/%s: %s",
-              deviceId.c_str(), endpointId.c_str(), property.c_str(), locale.c_str(), e.what());
-        throw;
-    }
-}
 
-void DeviceDAO::UpsertExposeLocaleInfo(const std::string& deviceId,
-                                       const std::string& endpointId,
-                                       const std::string& property,
-                                       const std::string& locale,
-                                       const std::string& label,
-                                       const std::string& description) {
-    if (!_exposeLocaleInfoBox.has_value()) {
-        throw std::runtime_error("DeviceDAO exposeLocalizedBox is not initialized");
-    }
-
-    try {
-        auto existing = GetExposeLocaleInfo(deviceId, endpointId, property, locale);
         ExposeLocaleInfo row;
-        if (existing.has_value()) {
-            row = existing.value();
+        if (!results.empty()) {
+            row = results[0];
         } else {
             row.id = 0;
             row.deviceId = deviceId;
@@ -566,7 +705,6 @@ void DeviceDAO::UpsertExposeLocaleInfo(const std::string& deviceId,
             row.property = property;
             row.locale = locale;
         }
-
         row.label = label;
         row.description = description;
         _exposeLocaleInfoBox->put(row);
@@ -575,4 +713,26 @@ void DeviceDAO::UpsertExposeLocaleInfo(const std::string& deviceId,
               deviceId.c_str(), endpointId.c_str(), property.c_str(), locale.c_str(), e.what());
         throw;
     }
+}
+
+std::map<std::string, std::pair<std::string, std::string>>
+DeviceDAO::GetExposeLocaleMap(const std::string& deviceId, const std::string& locale) {
+    std::map<std::string, std::pair<std::string, std::string>> result;
+    if (!_exposeLocaleInfoBox.has_value()) {
+        throw std::runtime_error("DeviceDAO exposeLocaleInfoBox is not initialized");
+    }
+    try {
+        auto rows = _exposeLocaleInfoBox->query(
+            ExposeLocaleInfo_::deviceId.equals(deviceId) &&
+            ExposeLocaleInfo_::locale.equals(locale)
+        ).build().find();
+        for (const auto& r : rows) {
+            std::string key = r.endpointId + std::string(1, '\x1f') + r.property;
+            result[key] = {r.label, r.description};
+        }
+    } catch (const obx::Exception& e) {
+        ERROR("Failed to get expose locale map %s/%s: %s", deviceId.c_str(), locale.c_str(), e.what());
+        throw;
+    }
+    return result;
 }

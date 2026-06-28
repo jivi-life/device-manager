@@ -42,6 +42,27 @@ void DeviceBase::SetOnline(bool online)
     LOG("Device online state updated: %s -> %s", _deviceId.c_str(), _online ? "online" : "offline");
 }
 
+std::string DeviceBase::GetRegistrationState() const
+{
+    std::lock_guard<std::mutex> lock(_regStateMutex);
+    return _registrationState;
+}
+
+void DeviceBase::SetRegistrationState(const std::string& state)
+{
+    {
+        std::lock_guard<std::mutex> lock(_regStateMutex);
+        if (_registrationState == state) return;
+        _registrationState = state;
+    }
+    // DB에 persist(재시작 시 저장값 그대로 복원). MQTT 콜백/Insight 워커 스레드에서 호출된다.
+    DeviceDAO::GetInstance().SetRegistrationState(_deviceId, state);
+    LOG("Device registration state: %s -> %s", _deviceId.c_str(), state.c_str());
+    if (ControllerBase::GetBroadcaster())
+        ControllerBase::GetBroadcaster()->Publish("DeviceAdded",
+            {{"deviceId", _deviceId}, {"registrationState", state}});
+}
+
 void DeviceBase::ResetLocation()
 {
     SetLocation(0);

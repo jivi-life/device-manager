@@ -74,6 +74,8 @@ set(SOURCES
 
     src/device/expose/ExposeParser.cpp
 
+    src/insight/InsightManager.cpp
+
     src/database/DeviceDAO.cpp
     ${OBX_DEVICEMANAGER_DIR}/DeviceManager.obx.cpp
 )
@@ -102,6 +104,7 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
     ${JIVI_PREFIX}/lib/libobjectbox.so
     jivi_core_http
     jivi_core_service_devicemanager
+    jivi_core_client_insightservice
     pthread
 )
 

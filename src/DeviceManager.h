@@ -23,8 +23,8 @@ public:
     DeviceManager& operator=(const DeviceManager&) = delete;
 
     // IDeviceManagerHandler 구현
-    std::vector<jivi::model::Device>      GetAllDevices() override;
-    core::Result<jivi::model::Device>     GetDevice(const std::string& deviceId) override;
+    std::vector<jivi::model::Device>      GetAllDevices(const std::string& locale) override;
+    core::Result<jivi::model::Device>     GetDevice(const std::string& deviceId, const std::string& locale) override;
 
     core::ResultCode SetDeviceName    (const std::string& deviceId, const std::string& name) override;
     core::ResultCode SetDeviceLocation(const std::string& deviceId, uint64_t locationId) override;
@@ -46,6 +46,11 @@ public:
 
     core::ResultCode StartPairing(const std::string& protocol, int durationSec) override;
     core::ResultCode StopPairing (const std::string& protocol) override;
+
+    // ===== TEST-ONLY(registration-state): 제거 예정 =====
+    core::ResultCode SetRegistrationStateForTest(
+        const std::string& deviceId, const std::string& registrationState) override;
+    // ===== /TEST-ONLY =====
 
     // IToolHandler
     nlohmann::json               GetToolList() override;

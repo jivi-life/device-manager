@@ -6,6 +6,29 @@
 #include "device/expose/ExposeParser.h"
 #include "database/DeviceDAO.h"
 #include "controller/ControllerBase.h"
+#include "insight/InsightManager.h"
+
+namespace {
+// persist/restore용 Type <-> string 변환 (GROUP 포함 무손실).
+std::string zigbeeTypeToPersistString(zigbee::device::Type t) {
+    switch (t) {
+        case zigbee::device::Type::COORDINATOR: return "Coordinator";
+        case zigbee::device::Type::ROUTER:      return "Router";
+        case zigbee::device::Type::ENDDEVICE:   return "EndDevice";
+        case zigbee::device::Type::GREENPOWER:  return "GreenPower";
+        case zigbee::device::Type::GROUP:       return "Group";
+        default:                                return "Unknown";
+    }
+}
+zigbee::device::Type zigbeeTypeFromString(const std::string& s) {
+    if (s == "Coordinator") return zigbee::device::Type::COORDINATOR;
+    if (s == "Router")      return zigbee::device::Type::ROUTER;
+    if (s == "EndDevice")   return zigbee::device::Type::ENDDEVICE;
+    if (s == "GreenPower")  return zigbee::device::Type::GREENPOWER;
+    if (s == "Group")       return zigbee::device::Type::GROUP;
+    return zigbee::device::Type::UNKNOWN;
+}
+} // namespace
 
 ZigbeeDevice::ZigbeeDevice(const nlohmann::json& z2mDeviceJsonData)
     : DeviceBase(z2mDeviceJsonData.value("ieee_address", std::string{})) {
@@ -25,6 +48,62 @@ ZigbeeDevice::ZigbeeDevice(const nlohmann::json& z2mDeviceJsonData)
     }
 
     updateProperties(z2mDeviceJsonData);
+    // 이미 인터뷰 완료 상태로 들어온 기기(재조인 등)는 곧바로 다음 단계로 전이한다.
+    maybeAdvanceFromInterview(z2mDeviceJsonData);
+}
+
+ZigbeeDevice::ZigbeeDevice(const devicedb::DeviceSnapshot& snap)
+    : DeviceBase(snap.deviceId) {
+    _protocolType = snap.protocolType.empty() ? "Zigbee" : snap.protocolType;
+    _ieeeAddr     = snap.deviceId;
+
+    // 사용자 데이터(name/location)는 스냅샷에 포함되어 있다.
+    if (!snap.deviceName.empty()) _deviceName = snap.deviceName;
+    _locationId = snap.locationId;
+
+    _type        = zigbeeTypeFromString(snap.type);
+    _model       = snap.model;
+    _vendor      = snap.vendor;
+    _description = snap.description;
+    _supportsOta = snap.supportsOta;
+    if (!snap.powerSource.empty()) _powerSource = snap.powerSource;
+
+    // z2m 경로가 채우던 비-휘발성 멤버 기본 초기화(헤더에 기본값 없음).
+    _networkAddress = 0;
+    _disabled       = false;
+    _isSupported    = true;
+
+    // exposes 복원: endpointId="" 는 device 전역, 그 외는 named endpoint로 분류.
+    _deviceExposes.clear();
+    _endpointObjects.clear();
+    std::map<std::string, std::map<std::string, jivi::model::Expose>> endpointExposes;
+    for (const auto& r : snap.exposes) {
+        jivi::model::Expose e;
+        e.type        = r.exposeType;
+        e.property    = r.property;
+        e.label       = r.label;
+        e.description = r.description;
+        e.access      = r.access;
+        e.role        = r.role;
+        e.endpoint    = r.endpointId;
+        e.attributes  = nlohmann::json::parse(r.attributesJson, /*cb=*/nullptr, /*allow_exceptions=*/false);
+        if (e.attributes.is_discarded()) e.attributes = nlohmann::json::object();
+
+        std::string key = e.property.empty() ? e.label : e.property;
+        if (key.empty()) continue;
+        if (r.endpointId.empty()) _deviceExposes[key] = std::move(e);
+        else endpointExposes[r.endpointId][key] = std::move(e);
+    }
+    for (auto& [epId, exposesMap] : endpointExposes) {
+        _endpointObjects[epId] = std::make_unique<DeviceEndpoint>(epId, _deviceId, std::move(exposesMap));
+    }
+
+    // registrationState 저장값 그대로 복원. 객체가 아직 공유되기 전이므로 직접 멤버 세팅
+    // (SetRegistrationState는 값 변경 시 DB write/이벤트를 유발하므로 복원 경로에선 쓰지 않는다).
+    if (!snap.registrationState.empty()) _registrationState = snap.registrationState;
+
+    // 휘발성(_state/_online/_lastSeen/_linkQuality)은 기본값 유지. z2m 연결 시 채워진다.
+    // maybeAdvanceFromInterview/requestInsightAnalysis/requestGetAllState 는 호출하지 않는다.
 }
 
 ZigbeeDevice::~ZigbeeDevice() {
@@ -54,10 +133,9 @@ void ZigbeeDevice::updateProperties(const nlohmann::json& z2mDeviceJsonData) {
     _ieeeAddr = z2mDeviceJsonData.value("ieee_address", std::string{});
     _deviceId = _ieeeAddr;
     _networkAddress = static_cast<uint16_t>(z2mDeviceJsonData.value("network_address", 0));
-    _interviewCompleted = jsonHasValue(z2mDeviceJsonData, "interview_completed") ? z2mDeviceJsonData["interview_completed"].get<bool>() : false;
-    _interviewing = jsonHasValue(z2mDeviceJsonData, "interviewing") ? z2mDeviceJsonData["interviewing"].get<bool>() : false;
+    bool interviewCompleted = jsonHasValue(z2mDeviceJsonData, "interview_completed") ? z2mDeviceJsonData["interview_completed"].get<bool>() : false;
 
-    if(_type != zigbee::device::Type::UNKNOWN || _interviewCompleted){ // unknown인 경우, interview 중인 경우에 아래 데이터는 할당하지 않음.
+    if(_type != zigbee::device::Type::UNKNOWN || interviewCompleted){ // unknown인 경우, interview 중인 경우에 아래 데이터는 할당하지 않음.
         nlohmann::json definition = jsonHasValue(z2mDeviceJsonData, "definition") ? z2mDeviceJsonData["definition"] : nlohmann::json::object();
 
         nlohmann::json exposesJson = jsonHasValue(definition, "exposes") ? definition["exposes"] : nlohmann::json::array();
@@ -78,6 +156,9 @@ void ZigbeeDevice::updateProperties(const nlohmann::json& z2mDeviceJsonData) {
         if(_type != zigbee::device::Type::COORDINATOR && _type != zigbee::device::Type::GROUP) {
             requestGetAllState();
         }
+
+        // definition이 채워진 시점에 base 스냅샷을 DB에 persist(z2m 미연결 시 복원 소스).
+        persistSnapshot();
     }
 }
 
@@ -91,29 +172,31 @@ void ZigbeeDevice::update(const nlohmann::json& z2mDeviceJsonData) {
         setDisabled(z2mDeviceJsonData["disabled"].get<bool>());
     }
 
-    bool previousInterviewCompleted = _interviewCompleted;
-    bool previousInterviewing = _interviewing;
-    // 인터뷰 완료 상태 업데이트
-    if (jsonHasValue(z2mDeviceJsonData, "interview_completed")) {
-        setInterviewCompleted(z2mDeviceJsonData["interview_completed"].get<bool>());
-    }
-    // 인터뷰 진행 중 상태 업데이트
-    if (jsonHasValue(z2mDeviceJsonData, "interviewing")) {
-        setInterviewing(z2mDeviceJsonData["interviewing"].get<bool>());
-    }
+    maybeAdvanceFromInterview(z2mDeviceJsonData);
+}
 
-    // interview가 완료 된 경우
-    if((previousInterviewCompleted != _interviewCompleted && _interviewCompleted)
-    || (previousInterviewing != _interviewing && !_interviewing)) {
-        updateProperties(z2mDeviceJsonData);
-    }
+void ZigbeeDevice::maybeAdvanceFromInterview(const nlohmann::json& z2mDeviceJsonData) {
+    // interviewing 상태에서만 완료를 감지한다(상태 자체가 1회 전이 가드 역할).
+    if (GetRegistrationState() != device::regstate::INTERVIEWING) return;
+
+    bool completed = jsonHasValue(z2mDeviceJsonData, "interview_completed")
+                     && z2mDeviceJsonData["interview_completed"].get<bool>();
+    bool interviewingOff = jsonHasValue(z2mDeviceJsonData, "interviewing")
+                           && !z2mDeviceJsonData["interviewing"].get<bool>();
+    if (!completed && !interviewingOff) return;
+
+    updateProperties(z2mDeviceJsonData);
+    SetRegistrationState(device::regstate::INSIGHTING);
+    // 1차 분석(번역+이름추천)을 백그라운드 워커에 요청한다. 즉시 반환되며,
+    // 워커가 완료 시 ready -> (2차) -> done 으로 전이시킨다.
+    InsightManager::GetInstance().RequestInsightServiceTrans(_deviceId);
 }
 
 zigbee::device::Type ZigbeeDevice::getType() {
     return _type;
 }
 
-jivi::model::Device ZigbeeDevice::GetJiviModelDevice() const {
+jivi::model::Device ZigbeeDevice::GetJiviModelDevice(const std::string& locale) const {
     jivi::model::Device d;
     d.protocolType = _protocolType;
     d.deviceId     = _deviceId;
@@ -131,22 +214,37 @@ jivi::model::Device ZigbeeDevice::GetJiviModelDevice() const {
     d.model              = _model;
     d.vendor             = _vendor;
     d.powerSource        = _powerSource.value_or("");
-    d.interviewCompleted = _interviewCompleted;
-    d.interviewing       = _interviewing;
+    d.registrationState  = GetRegistrationState();
     d.supportsOta        = _supportsOta;
     d.online             = _online;
     d.locationId         = _locationId;
     d.lastSeen           = _lastSeen;
     d.linkQuality        = _linkQuality;
 
+    // locale overlay 준비. locale이 비어있으면 DAO 조회 0회(영문 그대로).
+    std::map<std::string, std::pair<std::string, std::string>> exposeLocale;
+    if (!locale.empty()) {
+        auto desc = DeviceDAO::GetInstance().GetDeviceLocaleDescription(_deviceId, locale);
+        if (desc.has_value() && !desc->empty()) d.description = *desc;
+        exposeLocale = DeviceDAO::GetInstance().GetExposeLocaleMap(_deviceId, locale);
+    }
+
     // 모든 expose를 1depth로 평탄화하고, 노출된 property를 단일 state로 합친다.
     // endpoint에 속한 expose는 endpoint 필드를 보유한다(BuildEndpoints에서 설정).
     nlohmann::json deviceState = nlohmann::json::object();
-    auto appendExpose = [&](const jivi::model::Expose& expose, const std::string& key) {
-        d.exposes.push_back(expose);
-        const std::string& prop = expose.property.empty() ? key : expose.property;
+    auto appendExpose = [&](jivi::model::Expose expose, const std::string& key) {
+        // locale 번역이 있으면 label/description 오버레이(없으면 영문 fallback).
+        if (!locale.empty()) {
+            auto it = exposeLocale.find(expose.endpoint + std::string(1, '\x1f') + expose.property);
+            if (it != exposeLocale.end()) {
+                if (!it->second.first.empty())  expose.label = it->second.first;
+                if (!it->second.second.empty()) expose.description = it->second.second;
+            }
+        }
+        const std::string prop = expose.property.empty() ? key : expose.property;
         if (!prop.empty() && _state.contains(prop))
             deviceState[prop] = _state[prop];
+        d.exposes.push_back(std::move(expose));
     };
 
     for (const auto& [key, expose] : _deviceExposes)
@@ -183,20 +281,6 @@ void ZigbeeDevice::setDisabled(bool disabled) {
     if(_disabled != disabled) {
         _disabled = disabled;
         LOG("Disabled Updated: %d", _disabled);
-    }
-}
-
-void ZigbeeDevice::setInterviewCompleted(bool interviewCompleted) {
-    if(_interviewCompleted != interviewCompleted) {
-        _interviewCompleted = interviewCompleted;
-        LOG("Interview Completed Updated: %d", _interviewCompleted);
-    }
-}
-
-void ZigbeeDevice::setInterviewing(bool interviewing) {
-    if(_interviewing != interviewing) {
-        _interviewing = interviewing;
-        LOG("Interviewing Updated: %d", _interviewing);
     }
 }
 
@@ -422,4 +506,45 @@ core::ResultCode ZigbeeDevice::SetEndpointLocation(const std::string& endpointId
     auto it = _endpointObjects.find(endpointId);
     if (it == _endpointObjects.end() || !it->second) return core::ENTITY_NOT_FOUND;
     return it->second->SetEndpointLocation(locationId);
+}
+
+void ZigbeeDevice::persistSnapshot() const {
+    devicedb::DeviceSnapshot s;
+    s.deviceId          = _deviceId;
+    s.protocolType      = _protocolType;
+    s.type              = zigbeeTypeToPersistString(_type);
+    s.model             = _model;
+    s.vendor            = _vendor;
+    s.powerSource       = _powerSource.value_or("");
+    s.description       = _description;
+    s.supportsOta       = _supportsOta;
+    s.registrationState = GetRegistrationState();
+
+    auto pushExpose = [&](const jivi::model::Expose& e, const std::string& epId) {
+        devicedb::ExposeRow r;
+        r.endpointId     = epId;
+        r.property       = e.property;
+        r.exposeType     = e.type;
+        r.label          = e.label;
+        r.description    = e.description;
+        r.role           = e.role;
+        r.access         = e.access;
+        r.attributesJson = e.attributes.dump();
+        s.exposes.push_back(std::move(r));
+    };
+
+    for (const auto& [key, e] : _deviceExposes) {
+        (void)key;
+        pushExpose(e, "");
+    }
+    for (const auto& [epId, ep] : _endpointObjects) {
+        if (!ep) continue;
+        s.endpointIds.push_back(epId);
+        for (const auto& [key, e] : ep->GetExposes()) {
+            (void)key;
+            pushExpose(e, epId);
+        }
+    }
+
+    DeviceDAO::GetInstance().UpsertDeviceSnapshot(s);
 }
