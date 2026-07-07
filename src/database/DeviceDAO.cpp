@@ -10,7 +10,6 @@ DeviceDAO::DeviceDAO() : _store(nullptr) {
     _endpointBox.emplace(GetStore());
     _exposeBox.emplace(GetStore());
     _deviceLocaleInfoBox.emplace(GetStore());
-    _exposeLocaleInfoBox.emplace(GetStore());
     _exposePriorityInfoBox.emplace(GetStore());
 }
 
@@ -333,15 +332,6 @@ void DeviceDAO::DeleteDevice(const std::string& deviceId) {
             }
         }
 
-        if (_exposeLocaleInfoBox.has_value()) {
-            auto exposeLocalizedQuery = _exposeLocaleInfoBox->query(ExposeLocaleInfo_::deviceId.equals(deviceId)).build();
-            uint64_t removedLocalizedExposes = exposeLocalizedQuery.remove();
-            if (removedLocalizedExposes > 0) {
-                LOG("Deleted %llu localized expose row(s) for deviceId: %s",
-                    static_cast<unsigned long long>(removedLocalizedExposes), deviceId.c_str());
-            }
-        }
-
         if (_exposePriorityInfoBox.has_value()) {
             auto exposePriorityQuery = _exposePriorityInfoBox->query(ExposePriorityInfo_::deviceId.equals(deviceId)).build();
             uint64_t removedPriorities = exposePriorityQuery.remove();
@@ -396,7 +386,7 @@ void DeviceDAO::SetDeviceLocationId(const std::string& deviceId, uint64_t locati
 
 // ===================== per-locale device description =====================
 
-std::optional<std::string> DeviceDAO::GetDeviceLocaleDescription(const std::string& deviceId, const std::string& locale) {
+std::optional<nlohmann::json> DeviceDAO::GetDeviceLocaleInfo(const std::string& deviceId, const std::string& locale) {
     if (!_deviceLocaleInfoBox.has_value()) {
         throw std::runtime_error("DeviceDAO deviceLocaleInfoBox is not initialized");
     }
@@ -405,19 +395,19 @@ std::optional<std::string> DeviceDAO::GetDeviceLocaleDescription(const std::stri
             DeviceLocaleInfo_::deviceId.equals(deviceId) && DeviceLocaleInfo_::locale.equals(locale)
         ).build();
         auto results = query.find();
-        if (!results.empty() && !results[0].description.empty()) {
-            return results[0].description;
+        if (results.empty() || results[0].infoJson.empty()) {
+            return std::nullopt;
         }
-        return std::nullopt;
+        return nlohmann::json::parse(results[0].infoJson, nullptr, /*allow_exceptions=*/false);
     } catch (const obx::Exception& e) {
-        ERROR("Failed to get localized device description %s/%s: %s", deviceId.c_str(), locale.c_str(), e.what());
+        ERROR("Failed to get localized device info %s/%s: %s", deviceId.c_str(), locale.c_str(), e.what());
         throw;
     }
 }
 
 void DeviceDAO::UpsertDeviceLocaleInfo(const std::string& deviceId,
                                        const std::string& locale,
-                                       const std::string& description) {
+                                       const nlohmann::json& info) {
     if (!_deviceLocaleInfoBox.has_value()) {
         throw std::runtime_error("DeviceDAO deviceLocaleInfoBox is not initialized");
     }
@@ -436,7 +426,7 @@ void DeviceDAO::UpsertDeviceLocaleInfo(const std::string& deviceId,
             row.deviceId = deviceId;
             row.locale = locale;
         }
-        row.description = description;
+        row.infoJson = info.dump();
         _deviceLocaleInfoBox->put(row);
     } catch (const obx::Exception& e) {
         ERROR("Failed to upsert localized device info %s/%s: %s", deviceId.c_str(), locale.c_str(), e.what());
@@ -666,85 +656,10 @@ void DeviceDAO::DeleteEndpoint(const std::string& deviceId, const std::string& e
         } else {
             LOG("Endpoint not found for deletion: %s/%s", deviceId.c_str(), endpointId.c_str());
         }
-
-        if (_exposeLocaleInfoBox.has_value()) {
-            auto exposeLocalizedQuery = _exposeLocaleInfoBox->query(
-                ExposeLocaleInfo_::deviceId.equals(deviceId) &&
-                ExposeLocaleInfo_::endpointId.equals(endpointId)
-            ).build();
-            uint64_t removedLocalizedExposes = exposeLocalizedQuery.remove();
-            if (removedLocalizedExposes > 0) {
-                LOG("Deleted %llu localized expose row(s) with deviceId: %s, endpointId: %s",
-                    static_cast<unsigned long long>(removedLocalizedExposes), deviceId.c_str(), endpointId.c_str());
-            }
-        }
     } catch (const obx::Exception& e) {
         ERROR("Failed to delete endpoint %s/%s: %s", deviceId.c_str(), endpointId.c_str(), e.what());
         throw;
     }
-}
-
-// ===================== per-locale expose label/description =====================
-
-void DeviceDAO::UpsertExposeLocaleInfo(const std::string& deviceId,
-                                       const std::string& endpointId,
-                                       const std::string& property,
-                                       const std::string& locale,
-                                       const std::string& label,
-                                       const std::string& description) {
-    if (!_exposeLocaleInfoBox.has_value()) {
-        throw std::runtime_error("DeviceDAO exposeLocaleInfoBox is not initialized");
-    }
-
-    try {
-        auto query = _exposeLocaleInfoBox->query(
-            ExposeLocaleInfo_::deviceId.equals(deviceId) &&
-            ExposeLocaleInfo_::endpointId.equals(endpointId) &&
-            ExposeLocaleInfo_::property.equals(property) &&
-            ExposeLocaleInfo_::locale.equals(locale)
-        ).build();
-        auto results = query.find();
-
-        ExposeLocaleInfo row;
-        if (!results.empty()) {
-            row = results[0];
-        } else {
-            row.id = 0;
-            row.deviceId = deviceId;
-            row.endpointId = endpointId;
-            row.property = property;
-            row.locale = locale;
-        }
-        row.label = label;
-        row.description = description;
-        _exposeLocaleInfoBox->put(row);
-    } catch (const obx::Exception& e) {
-        ERROR("Failed to upsert localized expose info %s/%s/%s/%s: %s",
-              deviceId.c_str(), endpointId.c_str(), property.c_str(), locale.c_str(), e.what());
-        throw;
-    }
-}
-
-std::map<std::string, std::pair<std::string, std::string>>
-DeviceDAO::GetExposeLocaleMap(const std::string& deviceId, const std::string& locale) {
-    std::map<std::string, std::pair<std::string, std::string>> result;
-    if (!_exposeLocaleInfoBox.has_value()) {
-        throw std::runtime_error("DeviceDAO exposeLocaleInfoBox is not initialized");
-    }
-    try {
-        auto rows = _exposeLocaleInfoBox->query(
-            ExposeLocaleInfo_::deviceId.equals(deviceId) &&
-            ExposeLocaleInfo_::locale.equals(locale)
-        ).build().find();
-        for (const auto& r : rows) {
-            std::string key = r.endpointId + std::string(1, '\x1f') + r.property;
-            result[key] = {r.label, r.description};
-        }
-    } catch (const obx::Exception& e) {
-        ERROR("Failed to get expose locale map %s/%s: %s", deviceId.c_str(), locale.c_str(), e.what());
-        throw;
-    }
-    return result;
 }
 
 void DeviceDAO::UpsertExposePriorityInfo(const std::string& deviceId,

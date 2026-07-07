@@ -40,12 +40,13 @@ public:
     std::optional<Device> GetDeviceByDeviceId(const std::string& deviceId);
     void SetDeviceLocationId(const std::string& deviceId, uint64_t locationId);
 
-    // === per-locale device description overlay (write: Insight, read: GetJiviModelDevice) ===
+    // === per-locale device 다국어 overlay (write: Insight, read: GetJiviModelDevice) ===
+    // 번역된 device-info 트리 전체를 (deviceId, locale) 키로 보존한다.
     void UpsertDeviceLocaleInfo(const std::string& deviceId,
                                 const std::string& locale,
-                                const std::string& description);
-    std::optional<std::string> GetDeviceLocaleDescription(const std::string& deviceId,
-                                                          const std::string& locale);
+                                const nlohmann::json& info);
+    std::optional<nlohmann::json> GetDeviceLocaleInfo(const std::string& deviceId,
+                                                      const std::string& locale);
 
     // === Location CRUD ===
     std::vector<jivi::model::LocationInfo> GetLocationList();
@@ -60,18 +61,6 @@ public:
     std::optional<Endpoint> GetEndpointByDeviceIdAndEndpointId(const std::string& deviceId, const std::string& endpointId);
     void SetEndpointLocationId(const std::string& deviceId, const std::string& endpointId, uint64_t locationId);
     void DeleteEndpoint(const std::string& deviceId, const std::string& endpointId);
-
-    // === per-locale expose label/description overlay ===
-    void UpsertExposeLocaleInfo(const std::string& deviceId,
-                                const std::string& endpointId,
-                                const std::string& property,
-                                const std::string& locale,
-                                const std::string& label,
-                                const std::string& description);
-    // device 전체의 expose locale overlay를 1회 조회해 map으로 반환(per-request N+1 회피).
-    // key = endpointId + "\x1f" + property, value = {label, description}
-    std::map<std::string, std::pair<std::string, std::string>>
-        GetExposeLocaleMap(const std::string& deviceId, const std::string& locale);
 
     // === per-expose priority overlay (write: Insight 2차, read: GetJiviModelDevice) ===
     void UpsertExposePriorityInfo(const std::string& deviceId,
@@ -100,6 +89,5 @@ private:
     std::optional<obx::Box<Endpoint>> _endpointBox;
     std::optional<obx::Box<DeviceExpose>> _exposeBox;
     std::optional<obx::Box<DeviceLocaleInfo>> _deviceLocaleInfoBox;
-    std::optional<obx::Box<ExposeLocaleInfo>> _exposeLocaleInfoBox;
     std::optional<obx::Box<ExposePriorityInfo>> _exposePriorityInfoBox;
 };

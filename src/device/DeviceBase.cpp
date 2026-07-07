@@ -46,11 +46,6 @@ void DeviceBase::ApplyInsightTranslation(const nlohmann::json& result)
     if (result.contains("name") && result["name"].is_string())
         SetDeviceName(result["name"].get<std::string>());
 
-    // 번역 description -> per-locale 오버레이
-    if (!locale.empty() && result.contains("description") && result["description"].is_string())
-        DeviceDAO::GetInstance().UpsertDeviceLocaleInfo(
-            _deviceId, locale, result["description"].get<std::string>());
-
     // endpoint 추천 이름 -> DB + 메모리 + EndpointNameChanged 이벤트
     if (result.contains("endpoints") && result["endpoints"].is_array()) {
         for (const auto& ep : result["endpoints"]) {
@@ -62,19 +57,10 @@ void DeviceBase::ApplyInsightTranslation(const nlohmann::json& result)
         }
     }
 
-    // expose label/description 번역 -> per-locale 오버레이
-    if (!locale.empty() && result.contains("exposes") && result["exposes"].is_array()) {
-        for (const auto& ex : result["exposes"]) {
-            if (!ex.contains("property") || !ex["property"].is_string())
-                continue;
-            const std::string property   = ex["property"].get<std::string>();
-            const std::string endpointId = ex.value("endpoint", std::string()); // 없으면 device 전역("")
-            const std::string label       = ex.value("label", std::string());
-            const std::string description = ex.value("description", std::string());
-            DeviceDAO::GetInstance().UpsertExposeLocaleInfo(
-                _deviceId, endpointId, property, locale, label, description);
-        }
-    }
+    // 번역된 device-info 트리 전체(top-level + 중첩 attributes description 포함)를
+    // per-locale blob으로 보존한다. 조회 시 GetJiviModelDevice가 영문 트리에 오버레이한다.
+    if (!locale.empty())
+        DeviceDAO::GetInstance().UpsertDeviceLocaleInfo(_deviceId, locale, result);
 }
 
 void DeviceBase::ApplyExposePriority(const nlohmann::json& result)

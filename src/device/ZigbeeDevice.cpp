@@ -9,6 +9,29 @@
 #include "insight/InsightManager.h"
 
 namespace {
+// 번역 blob(translated)의 "label"/"description" 문자열 leaf를 영문 트리(live)의
+// 동일 위치에 복사한다. 구조가 일치하는 경우에만 재귀하며, 불일치 항목은 스킵한다
+// (z2m 재스냅샷으로 attributes 구조가 바뀌어도 안전).
+void OverlayTranslatable(nlohmann::json& live, const nlohmann::json& translated) {
+    if (live.is_object() && translated.is_object()) {
+        for (auto& [key, liveVal] : live.items()) {
+            auto it = translated.find(key);
+            if (it == translated.end())
+                continue;
+            if ((key == "label" || key == "description")
+                && liveVal.is_string() && it->is_string()) {
+                liveVal = *it;
+            } else if (liveVal.is_structured() && it->is_structured()) {
+                OverlayTranslatable(liveVal, *it);
+            }
+        }
+    } else if (live.is_array() && translated.is_array()) {
+        const size_t n = std::min(live.size(), translated.size());
+        for (size_t i = 0; i < n; ++i)
+            OverlayTranslatable(live[i], translated[i]);
+    }
+}
+
 // persist/restore용 Type <-> string 변환 (GROUP 포함 무손실).
 std::string zigbeeTypeToPersistString(zigbee::device::Type t) {
     switch (t) {
@@ -222,11 +245,27 @@ jivi::model::Device ZigbeeDevice::GetJiviModelDevice(const std::string& locale) 
     d.linkQuality        = _linkQuality;
 
     // locale overlay 준비. locale이 비어있으면 DAO 조회 0회(영문 그대로).
-    std::map<std::string, std::pair<std::string, std::string>> exposeLocale;
+    // 번역 blob(번역된 device-info 트리)을 1회 조회해 device description 오버레이 및
+    // expose lookup(endpoint\x1fproperty -> 번역된 expose json)을 구성한다.
+    std::optional<nlohmann::json> localeInfo;
+    std::map<std::string, const nlohmann::json*> exposeLocale;
     if (!locale.empty()) {
-        auto desc = DeviceDAO::GetInstance().GetDeviceLocaleDescription(_deviceId, locale);
-        if (desc.has_value() && !desc->empty()) d.description = *desc;
-        exposeLocale = DeviceDAO::GetInstance().GetExposeLocaleMap(_deviceId, locale);
+        localeInfo = DeviceDAO::GetInstance().GetDeviceLocaleInfo(_deviceId, locale);
+        if (localeInfo.has_value() && localeInfo->is_object()) {
+            if (localeInfo->contains("description") && (*localeInfo)["description"].is_string()) {
+                const auto& desc = (*localeInfo)["description"].get_ref<const std::string&>();
+                if (!desc.empty()) d.description = desc;
+            }
+            if (localeInfo->contains("exposes") && (*localeInfo)["exposes"].is_array()) {
+                for (const auto& ex : (*localeInfo)["exposes"]) {
+                    if (!ex.contains("property") || !ex["property"].is_string())
+                        continue;
+                    std::string key = ex.value("endpoint", std::string())
+                                    + std::string(1, '\x1f') + ex["property"].get<std::string>();
+                    exposeLocale[key] = &ex;
+                }
+            }
+        }
     }
 
     // expose priority overlay(Insight 2차 결과). locale과 무관하게 항상 합쳐 요청 payload에 포함한다.
@@ -240,8 +279,16 @@ jivi::model::Device ZigbeeDevice::GetJiviModelDevice(const std::string& locale) 
         if (!locale.empty()) {
             auto it = exposeLocale.find(expose.endpoint + std::string(1, '\x1f') + expose.property);
             if (it != exposeLocale.end()) {
-                if (!it->second.first.empty())  expose.label = it->second.first;
-                if (!it->second.second.empty()) expose.description = it->second.second;
+                const nlohmann::json& tr = *it->second;
+                if (tr.contains("label") && tr["label"].is_string()
+                    && !tr["label"].get_ref<const std::string&>().empty())
+                    expose.label = tr["label"].get<std::string>();
+                if (tr.contains("description") && tr["description"].is_string()
+                    && !tr["description"].get_ref<const std::string&>().empty())
+                    expose.description = tr["description"].get<std::string>();
+                // 중첩 attributes(presets 등)의 label/description 깊은 오버레이.
+                if (tr.contains("attributes"))
+                    OverlayTranslatable(expose.attributes, tr["attributes"]);
             }
         }
         // priority overlay 적용(있으면). 키는 locale overlay와 동일.
