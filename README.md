@@ -135,14 +135,16 @@ Body 예:
 {"action": "stop"}
 ```
 
-#### Tool API (LLM 연동)
+#### MCP 엔드포인트 (LLM 연동, MCP 2026-07-28)
 
 | Method | Path | 설명 |
 |--------|------|------|
-| `GET` | `/tools` | OpenAI function 스펙 목록 |
-| `POST` | `/tools/call` | `{"tool_name": "...", "param": {...}}` |
+| `POST` | `/api/v1/mcp` | MCP(stateless JSON-RPC 2.0) — `server/discover`, `tools/list`, `tools/call` |
 
-내장 tool: `get_device`, `set_endpoint_state`, `set_device_name`, `set_device_location`, `remove_device`, `list_locations`, `create_location`, `update_location`, `delete_location`, `start_pairing`, `stop_pairing` 등 (`DeviceManager.cpp`의 `DeviceTools()` 참고).
+- 모든 요청은 `params._meta["io.modelcontextprotocol/protocolVersion"] = "2026-07-28"`과 HTTP 헤더 `Mcp-Method`(tools/call은 `Mcp-Name`도)를 요구한다. 부재/불일치 시 `-32020`(헤더) / `-32022`(버전) 에러.
+- `initialize` 핸드셰이크는 없다(2026-07-28 stateless 코어). 구버전 method는 `-32601`.
+
+내장 tool: `get_device`, `set_device_state`, `set_device_name`, `set_device_location`, `remove_device`, `list_locations`, `create_location`, `update_location`, `delete_location`, `start_pairing`, `stop_pairing` (`DeviceManagerTools.cpp`의 `RegisterTools()` 참고).
 
 > `list_devices`(전체 기기 일괄 조회)는 모든 기기 정보를 LLM에 노출하지 않기 위해 tool로 비활성화되어 있습니다(`DeviceManagerTools.cpp`에 주석으로 보존). 전체 기기 정보는 시스템 코드가 REST `GET /api/v1/devices`로 받아 직접 파싱합니다.
 
@@ -247,14 +249,23 @@ curl -s -X POST "$BASE/controllers/matter/pairing" \
 curl -N "$BASE/events"
 ```
 
-### Tool API
+### MCP (2026-07-28)
 
 ```bash
-curl -s "$BASE/tools" | jq .
+META='{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{},"io.modelcontextprotocol/clientInfo":{"name":"curl","version":"0"}}'
 
-curl -s -X POST "$BASE/tools/call" \
-  -H 'Content-Type: application/json' \
-  -d '{"tool_name":"get_device","param":{"deviceId":"<id-or-name>"}}' | jq .
+# 서버 신원/지원 버전 조회 (버전 협상 진입점 — protocolVersion 검증 면제)
+curl -s "$BASE/api/v1/mcp" -H 'Content-Type: application/json' -H 'Mcp-Method: server/discover' \
+  -d "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"server/discover\",\"params\":{\"_meta\":$META}}" | jq .
+
+# tool 목록 (result에 ttlMs/cacheScope 캐시 힌트 포함)
+curl -s "$BASE/api/v1/mcp" -H 'Content-Type: application/json' -H 'Mcp-Method: tools/list' \
+  -d "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/list\",\"params\":{\"_meta\":$META}}" | jq .
+
+# tool 실행 (Mcp-Name 헤더가 tool 이름과 일치해야 함)
+curl -s "$BASE/api/v1/mcp" -H 'Content-Type: application/json' \
+  -H 'Mcp-Method: tools/call' -H 'Mcp-Name: get_device' \
+  -d "{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/call\",\"params\":{\"name\":\"get_device\",\"arguments\":{\"deviceId\":\"<id-or-name>\"},\"_meta\":$META}}" | jq .
 
 # 전체 기기 목록은 tool이 아닌 REST로 조회한다(시스템 경로).
 curl -s "$BASE/api/v1/devices" | jq .
