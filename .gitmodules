@@ -1,3 +1,0 @@
-[submodule "third_party/paho.mqtt.cpp"]
-	path = third_party/paho.mqtt.cpp
-	url = https://github.com/eclipse-paho/paho.mqtt.cpp.git

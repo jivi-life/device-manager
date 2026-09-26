@@ -1,0 +1,46 @@
+[project]
+name = "jivi-device-service"
+version = "0.1.0"
+description = "Jivi device manager and Home Assistant integration service"
+requires-python = ">=3.12"
+dependencies = [
+    "alembic>=1.13",
+    "fastapi>=0.115",
+    "httpx>=0.27",
+    "paho-mqtt>=2.1",
+    "pydantic>=2.9",
+    "python-dotenv>=1.0",
+    "sqlalchemy>=2.0",
+    "uvicorn>=0.30",
+    "websockets>=13",
+]
+
+[project.scripts]
+jivi-device-service = "main:main"
+
+[dependency-groups]
+dev = ["mypy>=1.11", "ruff>=0.6"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+only-include = ["src"]
+sources = ["src"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+files = ["src"]
+
+[[tool.mypy.overrides]]
+module = "paho.*"
+ignore_missing_imports = true
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "ASYNC"]

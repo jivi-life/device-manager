@@ -1,4 +1,11 @@
-.vscode/
-out/
-tmp/
 build/
+.venv/
+__pycache__/
+*.py[cod]
+data/
+*.sqlite3
+.env
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+manual_checks/ha_mcp/logs/
