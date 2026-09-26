@@ -32,7 +32,7 @@ class Settings:
             bind_port=int(os.getenv("JIVI_DEVICE_BIND_PORT", "8085")),
             mqtt_host=os.getenv("MQTT_HOST", "localhost"),
             mqtt_port=int(os.getenv("MQTT_PORT", "1883")),
-            mqtt_client_id=os.getenv("JIVI_DEVICE_MQTT_CLIENT_ID", "jivi-device-service"),
+            mqtt_client_id=os.getenv("JIVI_DEVICE_MQTT_CLIENT_ID", "device-manager"),
             database_url=db_url,
             insight_language=language,
         )

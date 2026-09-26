@@ -1,4 +1,4 @@
 #!/usr/bin/env sh
 set -eu
 cd "$(dirname "$0")/.."
-exec uv run jivi-device-service
+exec uv run device-manager

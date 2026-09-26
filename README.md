@@ -9,7 +9,7 @@ Python 3.12 이상, `uv`, MQTT 브로커가 필요합니다. HA 인증 정보는
 ```sh
 cp .env.example .env
 uv sync
-uv run jivi-device-service
+uv run device-manager
 ```
 
 서비스 시작 시 Alembic이 데이터베이스 스키마를 최신 버전으로 마이그레이션합니다.
@@ -48,4 +48,4 @@ HA MCP 수동 조회 도구는 `tests/ha_mcp/`에 있습니다. 실행 중인 �
 
 ## systemd
 
-`systemd/jivi-device-service.service`가 HTTP API, HA 어댑터, MCP를 모두 포함한 통합 서비스를 실행합니다. 환경 변수 파일은 `/etc/jivi/jivi-device-service.env`를 사용합니다.
+`systemd/device-manager.service`가 HTTP API, HA 어댑터, MCP를 모두 포함한 통합 서비스를 실행합니다. 환경 변수 파일은 `/etc/jivi/device-manager.env`를 사용합니다.

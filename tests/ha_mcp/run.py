@@ -5,7 +5,7 @@ pytest가 아니라 그냥 실행한다. jivi-agent가 있을 자리에서 이 �
 소비자로서 써보는 별개의 프로그램이다 — 떠 있는 서비스에 붙어서
 에이전트가 하는 순서대로 진행한다: 버전 협상 → tool 목록 → tool 사용.
 
-    uv run jivi-device-service                 # 다른 터미널에서 통합 서비스를 띄운다
+    uv run device-manager                 # 다른 터미널에서 통합 서비스를 띄운다
     uv run tests/ha_mcp/run.py          # 그리고 이걸 실행한다
 
 읽기 전용 tool만 쓴다 — 상태를 바꾸지 않으므로 몇 번 돌려도 안전하다.

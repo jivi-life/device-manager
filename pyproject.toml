@@ -1,5 +1,5 @@
 [project]
-name = "jivi-device-service"
+name = "device-manager"
 version = "0.1.0"
 description = "Jivi device manager and Home Assistant integration service"
 requires-python = ">=3.12"
@@ -16,7 +16,7 @@ dependencies = [
 ]
 
 [project.scripts]
-jivi-device-service = "main:main"
+device-manager = "main:main"
 
 [dependency-groups]
 dev = ["mypy>=1.11", "ruff>=0.6"]

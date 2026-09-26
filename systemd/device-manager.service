@@ -1,15 +1,15 @@
 [Unit]
-Description=Jivi Device Service
+Description=Jivi Device Manager
 After=network-online.target
 Wants=network-online.target
 
 [Service]
 Type=simple
 WorkingDirectory=/opt/jivi/device-manager
-ExecStart=/usr/local/bin/uv run --project /opt/jivi/device-manager jivi-device-service
+ExecStart=/usr/local/bin/uv run --project /opt/jivi/device-manager device-manager
 Restart=on-failure
 RestartSec=3
-EnvironmentFile=-/etc/jivi/jivi-device-service.env
+EnvironmentFile=-/etc/jivi/device-manager.env
 
 [Install]
 WantedBy=multi-user.target
