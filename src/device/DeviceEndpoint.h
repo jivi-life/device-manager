@@ -1,51 +1,40 @@
 #pragma once
 
 #include <functional>
-#include <memory>
 #include <string>
 #include <map>
-#include <json/json.h>
+#include <cstdint>
+#include <nlohmann/json.hpp>
 #include "jivi_core/common/result_code.h"
 #include "jivi_core/common/model/devicemanager/Device.h"
-#include "device/expose/ZigbeeExpose.h"
-#include "mqtt/MqttAdapter.h"
 
+// DeviceEndpoint는 "실제 제어점"(예: 멀티 게이트 스위치의 left/right) 하나를 나타낸다.
+// 사용자 지정 이름/위치를 갖고, 자신에게 속한 expose/state만 노출한다.
+// 쓰기(set) 경로는 ZigbeeDevice::SetState로 일원화되었으므로 여기서는 다루지 않는다.
 class DeviceEndpoint {
 public:
-    using GetStateCallback = std::function<Json::Value()>;
-
     DeviceEndpoint(const std::string& endpointId,
                    const std::string& deviceId,
-                   std::map<std::string, std::shared_ptr<ZigbeeExpose>> exposes,
-                   GetStateCallback getState);
+                   std::map<std::string, jivi::model::Expose> exposes);
     ~DeviceEndpoint() = default;
 
     std::string GetEndpointId() const { return _endpointId; }
-
-    // MQTT에서 수신한 상태 업데이트 처리 + SSE 발행
-    void UpdateState(const Json::Value& receivedState, const Json::Value& oldState);
-    bool HasProperty(const std::string& property) const;
-
-    // HTTP 핸들러에서 호출: nlohmann::json 형태의 state 요청
-    core::ResultCode SetState(const nlohmann::json& stateJson);
+    const std::map<std::string, jivi::model::Expose>& GetExposes() const { return _exposes; }
 
     core::ResultCode SetEndpointName(const std::string& endpointName);
     core::ResultCode GetEndpointName(std::string& endpointName) const;
 
-    // 전체 jivi::model::Endpoint 구조 반환 (DeviceManager::GetAllDevices 에서 사용)
+    core::ResultCode SetEndpointLocation(uint64_t locationId);
+    uint64_t GetEndpointLocation() const { return _locationId; }
+
+    // endpoint 식별/관리 메타(endpointId/name/locationId) 반환 (GetJiviModelDevice 에서 사용)
     jivi::model::Endpoint BuildEndpoint() const;
 
 private:
-    void EmitStateNotify(const nlohmann::json& state);
-
-    static nlohmann::json jsonValueToNlohmann(const Json::Value& val);
-
     std::string _endpointId;
     std::string _deviceId;
     std::string _endpointName;
+    uint64_t    _locationId = 0;
 
-    std::map<std::string, std::shared_ptr<ZigbeeExpose>> _exposes;
-    GetStateCallback _getState;
-
-    MqttAdapter& _mqttAdapter = MqttAdapter::GetInstance();
+    std::map<std::string, jivi::model::Expose> _exposes;
 };

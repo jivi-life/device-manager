@@ -1,4 +1,28 @@
 #include "mqtt/MqttAdapter.h"
+#include <stdexcept>
+
+namespace {
+
+// SUBSCRIBE 결과 로깅 전용. wait() 를 쓸 수 없으니 SUBACK 확인은 리스너로 한다.
+class SubscribeListener : public virtual mqtt::iaction_listener {
+public:
+    void on_success(const mqtt::token& tok) override {
+        auto topics = tok.get_topics();
+        LOG("SUBACK ok (msgid: %d, topic: %s)", tok.get_message_id(),
+            (topics && !topics->empty()) ? (*topics)[0].c_str() : "?");
+    }
+    // 여기가 찍히면 수신 경로가 죽은 것이다. 이번 장애의 직접 알람 지점.
+    void on_failure(const mqtt::token& tok) override {
+        ERROR("SUBSCRIBE FAILED (msgid: %d, rc: %d) - inbound MQTT is dead",
+              tok.get_message_id(), tok.get_return_code());
+    }
+};
+
+// 파일 스코프 static. main 진입 전에 생성되므로 main 중에 생성되는 MqttAdapter 싱글톤보다
+// 늦게 파괴된다 = 종료 시 paho 가 pending SUBSCRIBE 를 실패 처리할 때까지 살아 있다.
+SubscribeListener g_subscribeListener;
+
+} // namespace
 
 MqttAdapter::MqttAdapter(const std::string& brokerAddress, const std::string& clientId)
     : _brokerAddress(brokerAddress),
@@ -7,6 +31,9 @@ MqttAdapter::MqttAdapter(const std::string& brokerAddress, const std::string& cl
       _connectOptions() {
     _connectOptions.set_clean_session(true);
     _connectOptions.set_automatic_reconnect(true);
+    // 기본값 30초로는 3회 재시도가 90초를 넘겨 systemd 의 start timeout 에 먼저 걸린다.
+    // localhost 브로커는 ms 단위로 붙으므로 5초로 충분하다.
+    _connectOptions.set_connect_timeout(std::chrono::seconds(5));
 
     _client.set_callback(*this); // 클래스 자신을 콜백으로 설정
     _publishThread = std::thread(&MqttAdapter::processPublishQueue, this);
@@ -34,12 +61,7 @@ MqttAdapter::~MqttAdapter() {
         std::lock_guard<std::mutex> lock(_requestTransactionMutex);
         for (auto& [key, pending] : _requestTransactionMap) {
             try {
-                Json::Value tempResponse;
-                tempResponse["status"] = "shutdown";
-                Json::StreamWriterBuilder writer;
-                writer["indentation"] = "";
-                writer["emitUTF8"] = true;
-                pending.promise.set_value(Json::writeString(writer, tempResponse));
+                pending.promise.set_value(nlohmann::json{{"status", "shutdown"}}.dump());
             } catch (const std::exception& e) {
                 WARN("Error setting shutdown response for key %s: %s", key.c_str(), e.what());
             }
@@ -57,8 +79,7 @@ void MqttAdapter::connect() {
         try {
             _client.connect(_connectOptions)->wait();
             LOG("Connected to MQTT broker: %s", _brokerAddress.c_str());
-            // 초기 구독. 모든 zigbee2mqtt 토픽 구독
-            subscribe("zigbee2mqtt/#");
+            // 구독은 connected() 가 담당한다. paho 는 최초 연결에서도 그 콜백을 호출한다.
             return;
         } catch (const mqtt::exception& e) {
             ERROR("Error connecting to broker: %s", e.what());
@@ -66,7 +87,28 @@ void MqttAdapter::connect() {
             std::this_thread::sleep_for(std::chrono::seconds(1));
         }
     }
-    ERROR("Failed to connect after retries");
+    // 여기서 그냥 리턴하면 수신·발신 불가인데 HTTP 는 200 을 주는 '조용히 죽은 서비스'가 된다.
+    throw std::runtime_error("MQTT broker unreachable after retries: " + _brokerAddress);
+}
+
+// 재연결마다 브로커 측 구독이 사라지므로 여기서 다시 구독한다. 최초 연결에서도 호출된다.
+// paho 수신 스레드에서 mqttasync_mutex 를 잡은 채 불리므로 블로킹 작업을 하면 클라이언트 전체가 굳는다.
+void MqttAdapter::connected(const std::string& cause) {
+    try {
+        LOG("MQTT session #%llu established (cause: %s). Re-subscribing",
+            static_cast<unsigned long long>(++_sessionCount),
+            cause.empty() ? "n/a" : cause.c_str());
+        subscribeNoWait(kZigbeeWildcardTopic, kZigbeeWildcardQos);
+    } catch (...) {
+        ERROR("connected() handler failed");
+    }
+}
+
+// 단절이 로그에 남지 않아 이번 장애가 2시간 반 동안 발견되지 않았다.
+// 뒤따르는 session established 가 없는 connection_lost 가 알람 조건이다.
+void MqttAdapter::connection_lost(const std::string& cause) {
+    ERROR("MQTT connection lost (cause: %s). Waiting for automatic reconnect",
+          cause.empty() ? "unknown" : cause.c_str());
 }
 
 void MqttAdapter::disconnect() {
@@ -122,12 +164,14 @@ void MqttAdapter::processPublishQueue() {
     LOG("Publish thread exiting");
 }
 
-void MqttAdapter::subscribe(const std::string& topic, int qos) {
+void MqttAdapter::subscribeNoWait(const std::string& topic, int qos) {
+    // paho 수신 스레드에서도 호출된다. subscribe 는 명령만 큐잉하고 즉시 반환하므로 안전하지만,
+    // token->wait() 은 SUBACK 을 처리할 그 스레드를 막아 영구 hang 이 된다.
     try {
-        _client.subscribe(topic, qos)->wait();
-        LOG("Subscribed to topic %s", topic.c_str());
+        _client.subscribe(topic, qos, nullptr, g_subscribeListener);
+        LOG("SUBSCRIBE queued for topic %s (qos %d)", topic.c_str(), qos);
     } catch (const mqtt::exception& e) {
-        ERROR("Error subscribing to topic: %s", e.what());
+        ERROR("Failed to queue SUBSCRIBE for topic %s: %s", topic.c_str(), e.what());
     }
 }
 
@@ -234,12 +278,7 @@ void MqttAdapter::processTimeoutQueue() {
         for (auto& [key, pending] : _requestTransactionMap) {
             if (pending.expireTime <= now) {
                 try {
-                    Json::Value tempResponse;
-                    tempResponse["status"] = "timeout";
-                    Json::StreamWriterBuilder writer;
-                    writer["indentation"] = "";
-                    writer["emitUTF8"] = true;
-                    pending.promise.set_value(Json::writeString(writer, tempResponse));
+                    pending.promise.set_value(nlohmann::json{{"status", "timeout"}}.dump());
                     expiredKeys.push_back(key);
                 } catch (const std::exception& e) {
                     ERROR("Error setting timeout response: %s", e.what());
@@ -258,14 +297,9 @@ void MqttAdapter::processTimeoutQueue() {
 void MqttAdapter::checkRequestTransaction(const std::string& topic, const std::string& message) {
     std::string transactionKey;
     if(topic.find("zigbee2mqtt/bridge/response/") != std::string::npos) {
-        Json::Value responseJson;
-        Json::CharReaderBuilder builder;
-        std::string errors;
-        std::istringstream stream(message);
-        if (Json::parseFromStream(builder, stream, &responseJson, &errors)) {
-            if(responseJson.isMember("transaction")) {
-                transactionKey = responseJson["transaction"].asString();
-            }
+        nlohmann::json responseJson = nlohmann::json::parse(message, /*cb=*/nullptr, /*allow_exceptions=*/false);
+        if (!responseJson.is_discarded()) {
+            transactionKey = responseJson.value("transaction", std::string{});
         }
     }else if (_deviceStateCallbacks.find(topic) != _deviceStateCallbacks.end()) {
         transactionKey = topic;
@@ -285,42 +319,30 @@ void MqttAdapter::checkRequestTransaction(const std::string& topic, const std::s
     }
 }
 
-std::future<std::string> MqttAdapter::publishWithTransactionResponse(const std::string& topic, const Json::Value& message, int qos, bool retained) {
+std::future<std::string> MqttAdapter::publishWithTransactionResponse(const std::string& topic, const nlohmann::json& message, int qos, bool retained) {
     std::string transactionId = generateTransactionId();
     std::future<std::string> future = addRequestTransaction(transactionId);
-    Json::Value msgWithTransaction = message;
+    nlohmann::json msgWithTransaction = message;
     msgWithTransaction["transaction"] = transactionId;
-    Json::StreamWriterBuilder writer;
-    writer["indentation"] = "";
-    writer["emitUTF8"] = true;
-    publish(topic, Json::writeString(writer, msgWithTransaction), qos, retained);
+    publish(topic, msgWithTransaction.dump(), qos, retained);
 
     return future;
 }
 
-std::future<std::string> MqttAdapter::publishWithSetResponse(const std::string& topic, const Json::Value& message, int qos, bool retained) {
+std::future<std::string> MqttAdapter::publishWithSetResponse(const std::string& topic, const nlohmann::json& message, int qos, bool retained) {
     std::string key = topic.substr(0, topic.length() - 4); // topic의 뒷부분 "/set" 제거 (= _deviceStateCallbacks 에 등록된 topic과 같아짐)
     std::future<std::string> future = addRequestTransaction(key);
-    Json::StreamWriterBuilder writer;
-    writer["indentation"] = "";
-    writer["emitUTF8"] = true;
-    publish(topic, Json::writeString(writer, message), qos, retained);
+    publish(topic, message.dump(), qos, retained);
     return future;
 }
 
 void MqttAdapter::errorCheckAndPrintLog(const std::string& topic, const std::string& message) {
-    try{
-        Json::Value messageJson;
-        Json::CharReaderBuilder builder;
-        std::string errors;
-        std::istringstream stream(message);
-        if (Json::parseFromStream(builder, stream, &messageJson, &errors)) {
-            // isMember()는 객체 타입에서만 호출 가능. 배열이면 체크 건너뜀.
-            if(messageJson.isObject() && messageJson.isMember("error")) {
-                ERROR("%s:%s", topic.c_str(), messageJson["error"].asString().c_str());
-            }
-        }
-    } catch (const std::exception& e) {
-        ERROR("Error parsing message[%s, %s]: %s", topic.c_str(), message.c_str(), e.what());
+    nlohmann::json messageJson = nlohmann::json::parse(message, /*cb=*/nullptr, /*allow_exceptions=*/false);
+    if (messageJson.is_discarded()) return; // 비-JSON payload는 정상 경로이므로 조용히 무시.
+    // contains()는 객체 타입에서만 의미 있음. 배열/스칼라면 false 반환되어 체크 건너뜀.
+    if (messageJson.is_object() && messageJson.contains("error")) {
+        const nlohmann::json& err = messageJson["error"];
+        std::string errStr = err.is_string() ? err.get<std::string>() : err.dump();
+        ERROR("%s:%s", topic.c_str(), errStr.c_str());
     }
 }

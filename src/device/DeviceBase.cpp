@@ -35,11 +35,77 @@ void DeviceBase::EmitNameChanged(const std::string& deviceName)
             {{"deviceId", _deviceId}, {"name", deviceName}});
 }
 
+void DeviceBase::ApplyInsightTranslation(const nlohmann::json& result)
+{
+    if (result.is_null() || result.empty())
+        return;
+
+    const std::string locale = result.value("locale", std::string());
+
+    // 추천 기기명 -> DB + 메모리 + NameChanged 이벤트
+    if (result.contains("name") && result["name"].is_string())
+        SetDeviceName(result["name"].get<std::string>());
+
+    // endpoint 추천 이름 -> DB + 메모리 + EndpointNameChanged 이벤트
+    if (result.contains("endpoints") && result["endpoints"].is_array()) {
+        for (const auto& ep : result["endpoints"]) {
+            if (ep.contains("endpointId") && ep["endpointId"].is_string()
+                && ep.contains("name") && ep["name"].is_string()) {
+                SetEndpointName(ep["endpointId"].get<std::string>(),
+                                ep["name"].get<std::string>());
+            }
+        }
+    }
+
+    // 번역된 device-info 트리 전체(top-level + 중첩 attributes description 포함)를
+    // per-locale blob으로 보존한다. 조회 시 GetJiviModelDevice가 영문 트리에 오버레이한다.
+    if (!locale.empty())
+        DeviceDAO::GetInstance().UpsertDeviceLocaleInfo(_deviceId, locale, result);
+}
+
+void DeviceBase::ApplyExposePriority(const nlohmann::json& result)
+{
+    if (result.is_null() || result.empty())
+        return;
+    if (!result.contains("expose") || !result["expose"].is_array())
+        return;
+
+    for (const auto& ex : result["expose"]) {
+        if (!ex.contains("property") || !ex["property"].is_string())
+            continue;
+        const std::string property   = ex["property"].get<std::string>();
+        const std::string endpointId = ex.value("endpoint", std::string()); // 없으면 device 전역("")
+        const int32_t priority       = ex.value("priority", 0);
+        DeviceDAO::GetInstance().UpsertExposePriorityInfo(_deviceId, endpointId, property, priority);
+    }
+}
+
 void DeviceBase::SetOnline(bool online)
 {
     if (_online == online) return;
     _online = online;
     LOG("Device online state updated: %s -> %s", _deviceId.c_str(), _online ? "online" : "offline");
+}
+
+std::string DeviceBase::GetRegistrationState() const
+{
+    std::lock_guard<std::mutex> lock(_regStateMutex);
+    return _registrationState;
+}
+
+void DeviceBase::SetRegistrationState(const std::string& state)
+{
+    {
+        std::lock_guard<std::mutex> lock(_regStateMutex);
+        if (_registrationState == state) return;
+        _registrationState = state;
+    }
+    // DB에 persist(재시작 시 저장값 그대로 복원). MQTT 콜백/Insight 워커 스레드에서 호출된다.
+    DeviceDAO::GetInstance().SetRegistrationState(_deviceId, state);
+    LOG("Device registration state: %s -> %s", _deviceId.c_str(), state.c_str());
+    if (ControllerBase::GetBroadcaster())
+        ControllerBase::GetBroadcaster()->Publish("DeviceAdded",
+            {{"deviceId", _deviceId}, {"registrationState", state}});
 }
 
 void DeviceBase::ResetLocation()

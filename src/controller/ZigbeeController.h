@@ -6,7 +6,7 @@
 #include <shared_mutex>
 #include <condition_variable>
 #include "jivi_core/common/util/log.h"
-#include <json/json.h>
+#include <nlohmann/json.hpp>
 #include "device/ZigbeeDevice.h"
 #include "mqtt/MqttAdapter.h"
 #include "jivi_core/common/result_code.h"
@@ -22,6 +22,12 @@ public:
 
     std::map<std::string, std::shared_ptr<ZigbeeDevice>> getDevicesMap() const;
     ZigbeeDevice* GetDevice(const std::string& deviceId);
+    // 소유권을 공유하는 안전한 조회. 백그라운드 스레드가 device 수명을 보장받아야 할 때 사용.
+    std::shared_ptr<ZigbeeDevice> GetDeviceShared(const std::string& deviceId);
+
+    // DB 스냅샷으로 device를 복원해 _devicesMap에 삽입(시작 시 RestoreBackup에서 호출).
+    // 이미 존재하면 무시(z2m가 먼저 채운 경우).
+    void RestoreDevice(const devicedb::DeviceSnapshot& snap);
 
     core::ResultCode RemoveDevice(const std::string& deviceId, const bool& forceRemove, const bool& block);
 protected:
@@ -42,8 +48,8 @@ private:
     bool permitjoinTimerThreadStart(int32_t time);
     bool permitjoinTimerThreadStop();
 
-    void addNewDevice(const Json::Value& deviceJson);
-    void updateDevice(const Json::Value& deviceJson);
+    void addNewDevice(const nlohmann::json& deviceJson);
+    void updateDevice(const nlohmann::json& deviceJson);
     void onDeviceRemoved(const std::string& deviceId);
 
     // MQTT 콜백 등록
@@ -55,7 +61,7 @@ private:
     void onMqttDeviceState(const std::string& topic, const std::string& message);
     void onMqttEvent(const std::string& topic, const std::string& message);
     void onMqttState(const std::string& topic, const std::string& message);
-    bool jsonHasValue(const Json::Value& json, const std::string& key);
+    bool jsonHasValue(const nlohmann::json& json, const std::string& key);
 
     core::ResultCode checkResponseState(const std::string& responsePayload);
 };

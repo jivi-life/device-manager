@@ -1,5 +1,8 @@
 #include "controller/ZigbeeController.h"
 
+#include "device/DeviceBase.h"        // device::regstate
+#include "insight/InsightManager.h"
+
 ZigbeeController::ZigbeeController()
     : ControllerBase("Zigbee")
 {
@@ -55,10 +58,43 @@ ZigbeeDevice* ZigbeeController::GetDevice(const std::string& deviceId) {
     return nullptr;
 }
 
+std::shared_ptr<ZigbeeDevice> ZigbeeController::GetDeviceShared(const std::string& deviceId) {
+    std::shared_lock<std::shared_mutex> lock(_devicesMapMutex);
+    auto it = _devicesMap.find(deviceId);
+    if (it != _devicesMap.end()) {
+        return it->second;
+    }
+    return nullptr;
+}
+
+void ZigbeeController::RestoreDevice(const devicedb::DeviceSnapshot& snap) {
+    {
+        std::unique_lock<std::shared_mutex> lock(_devicesMapMutex);
+        if (_devicesMap.find(snap.deviceId) != _devicesMap.end()) return; // z2m가 이미 채움
+        _devicesMap[snap.deviceId] = std::make_shared<ZigbeeDevice>(snap);
+    }
+    LOG("Restored device from DB: %s (state=%s)", snap.deviceId.c_str(), snap.registrationState.c_str());
+    // 복원된 기기도 z2m 연결 시 상태 수신을 위해 콜백 등록(Coordinator/Group 제외).
+    if (snap.type != "Coordinator" && snap.type != "Group") {
+        _mqttAdapter.addDeviceStateCallbackList(snap.deviceId);
+    }
+
+    // 중간상태는 이어서 자동 재개한다(저장값은 그대로 복원하되 분석을 마저 진행).
+    //  - insighting: 1차부터 재요청(→ ready → done 연쇄)
+    //  - ready     : 2차만 재요청(→ done)
+    //  - done      : 완료, 재개 없음
+    //  - interviewing: z2m 재연결 시 maybeAdvanceFromInterview가 구동(여기선 재개 안 함)
+    if (snap.registrationState == device::regstate::INSIGHTING) {
+        InsightManager::GetInstance().RequestInsightServiceTrans(snap.deviceId);
+    } else if (snap.registrationState == device::regstate::READY) {
+        InsightManager::GetInstance().RequestInsightServiceExposePrty(snap.deviceId);
+    }
+}
+
 core::ResultCode ZigbeeController::RemoveDevice(const std::string& deviceId, const bool& forceRemove, const bool& block) {
     // Request  : zigbee2mqtt/bridge/request/device/remove     => payload example) {"id":"거실조명","force":true,"block":false}
     // Response : zigbee2mqtt/bridge/response/device/remove    => payload example) {"data":{"block":false,"force":true,"id":"거실조명"},"status":"ok","transaction":"1234"}
-    Json::Value removePayload;
+    nlohmann::json removePayload;
     removePayload["id"] = deviceId;
     removePayload["force"] = forceRemove;
     removePayload["block"] = block;
@@ -68,7 +104,7 @@ core::ResultCode ZigbeeController::RemoveDevice(const std::string& deviceId, con
 
 core::ResultCode ZigbeeController::OnStartPairing(int32_t time) {
     LOG("Start Permit Join");
-    Json::Value payload;
+    nlohmann::json payload;
     payload["value"] = true;
     if(time > 0) {
         payload["time"] = time;
@@ -86,7 +122,7 @@ core::ResultCode ZigbeeController::OnStartPairing(int32_t time) {
 
 core::ResultCode ZigbeeController::OnStopPairing() {
     LOG("Stop Permit Join");
-    Json::Value payload;
+    nlohmann::json payload;
     payload["value"] = false;
     if(_permitjoinTimerThreadRunning) {
         std::future<std::string> response = _mqttAdapter.publishWithTransactionResponse("zigbee2mqtt/bridge/request/permit_join", payload);
@@ -150,50 +186,43 @@ bool ZigbeeController::permitjoinTimerThreadStop() {
 
 void ZigbeeController::onMqttDevices(const std::string& topic, [[maybe_unused]] const std::string& message) {
     LOG("%s", topic.c_str());
-    try {
-        // JSON 문자열을 JSON 객체로 파싱
-        Json::Value devicesJson;
-        Json::CharReaderBuilder builder;
-        std::string errors;
-        std::istringstream stream(message);
-        if (!Json::parseFromStream(builder, stream, &devicesJson, &errors)) {
-            ERROR("JSON Parse Error: %s", errors.c_str());
-            return;
+    // JSON 문자열을 JSON 객체로 파싱
+    nlohmann::json devicesJson = nlohmann::json::parse(message, /*cb=*/nullptr, /*allow_exceptions=*/false);
+    if (devicesJson.is_discarded() || !devicesJson.is_array()) {
+        ERROR("JSON Parse Error: %s", message.c_str());
+        return;
+    }
+
+    // JSON 배열 반복 처리
+    for (const nlohmann::json& deviceJson : devicesJson) {
+        // 필수 필드 검증
+        if (!deviceJson.contains("friendly_name") ||
+            !deviceJson.contains("ieee_address") ||
+            !deviceJson.contains("type") ||
+            !deviceJson.contains("network_address")) {
+            ERROR("Missing required fields in device data");
+            continue;
         }
 
-        // JSON 배열 반복 처리
-        for (const Json::Value& deviceJson : devicesJson) {
-            // 필수 필드 검증
-            if (!deviceJson.isMember("friendly_name") ||
-                !deviceJson.isMember("ieee_address") ||
-                !deviceJson.isMember("type") ||
-                !deviceJson.isMember("network_address")) {
-                ERROR("Missing required fields in device data");
-                continue;
-            }
+        std::string deviceId = deviceJson.value("ieee_address", std::string{});
 
-            std::string deviceId = deviceJson["ieee_address"].asString();
-
-            // 최적화: 이미 있으면 shared_lock만 쓰는 updateDevice 경로 사용 (동시성 유지)
-            bool deviceExists = false;
-            {
-                std::shared_lock<std::shared_mutex> lock(_devicesMapMutex);
-                deviceExists = (_devicesMap.find(deviceId) != _devicesMap.end());
-            }
-
-            if (!deviceExists) {
-                addNewDevice(deviceJson);  // unique_lock 후 없을 때만 생성, 있으면 update
-            } else {
-                updateDevice(deviceJson);
-            }
+        // 최적화: 이미 있으면 shared_lock만 쓰는 updateDevice 경로 사용 (동시성 유지)
+        bool deviceExists = false;
+        {
+            std::shared_lock<std::shared_mutex> lock(_devicesMapMutex);
+            deviceExists = (_devicesMap.find(deviceId) != _devicesMap.end());
         }
-    } catch (const std::exception& e) {
-        ERROR("Error: %s", e.what());
+
+        if (!deviceExists) {
+            addNewDevice(deviceJson);  // unique_lock 후 없을 때만 생성, 있으면 update
+        } else {
+            updateDevice(deviceJson);
+        }
     }
 }
 
-void ZigbeeController::addNewDevice(const Json::Value& deviceJson) {
-    std::string deviceId = deviceJson["ieee_address"].asString();
+void ZigbeeController::addNewDevice(const nlohmann::json& deviceJson) {
+    std::string deviceId = deviceJson.value("ieee_address", std::string{});
     zigbee::device::Type deviceType = zigbee::device::Type::UNKNOWN;
     std::shared_ptr<ZigbeeDevice> device;
     bool isNewDevice = false;
@@ -227,8 +256,8 @@ void ZigbeeController::addNewDevice(const Json::Value& deviceJson) {
     }
 }
 
-void ZigbeeController::updateDevice(const Json::Value& deviceJson) {
-    std::string deviceId = deviceJson["ieee_address"].asString();
+void ZigbeeController::updateDevice(const nlohmann::json& deviceJson) {
+    std::string deviceId = deviceJson.value("ieee_address", std::string{});
     std::shared_ptr<ZigbeeDevice> device;
     {
         std::shared_lock<std::shared_mutex> lock(_devicesMapMutex);
@@ -247,17 +276,14 @@ void ZigbeeController::updateDevice(const Json::Value& deviceJson) {
 void ZigbeeController::onMqttDeviceRemove([[maybe_unused]] const std::string& topic, const std::string& message) {
     LOG("Device Remove: %s", message.c_str());
     // {"data":{"block":false,"force":true,"id":"0x70b3d52b600bd4fa"},"status":"ok","transaction":"3c3w4-1"}
-    Json::Value mqttPayload;
-    Json::CharReaderBuilder builder;
-    std::string errors;
-    std::istringstream stream(message);
-    if (!Json::parseFromStream(builder, stream, &mqttPayload, &errors)) {
-        ERROR("JSON Parse Error: %s", errors.c_str());
+    nlohmann::json mqttPayload = nlohmann::json::parse(message, /*cb=*/nullptr, /*allow_exceptions=*/false);
+    if (mqttPayload.is_discarded()) {
+        ERROR("JSON Parse Error: %s", message.c_str());
         return;
     }
 
-    if (mqttPayload["status"].asString() == "ok") {
-        std::string deviceId = mqttPayload["data"]["id"].asString();
+    if (mqttPayload.value("status", std::string{}) == "ok" && mqttPayload.contains("data")) {
+        std::string deviceId = mqttPayload["data"].value("id", std::string{});
         onDeviceRemoved(deviceId);
     }
 }
@@ -265,19 +291,17 @@ void ZigbeeController::onMqttDeviceRemove([[maybe_unused]] const std::string& to
 void ZigbeeController::onMqttPermitJoin([[maybe_unused]] const std::string& topic, const std::string& message) {
     LOG("Permit Join: %s", message.c_str());
     // {"data":{"device":"0x70b3d52b600bd4fa","time":254,"value":false},"status":"ok","transaction":"rxxun-4"} OR {"data":{"time":10,"value":true},"status":"ok"}
-    Json::Value mqttPayload;
-    Json::CharReaderBuilder builder;
-    std::string errors;
-    std::istringstream stream(message);
-    if (!Json::parseFromStream(builder, stream, &mqttPayload, &errors)) {
-        ERROR("JSON Parse Error: %s", errors.c_str());
+    nlohmann::json mqttPayload = nlohmann::json::parse(message, /*cb=*/nullptr, /*allow_exceptions=*/false);
+    if (mqttPayload.is_discarded()) {
+        ERROR("JSON Parse Error: %s", message.c_str());
         return;
     }
 
-    if (mqttPayload["status"].asString() == "ok") {
-        bool value = mqttPayload["data"]["value"].asBool();
-        if (value && jsonHasValue(mqttPayload["data"], "time")) {
-            int time = mqttPayload["data"]["time"].asInt();
+    if (mqttPayload.value("status", std::string{}) == "ok" && mqttPayload.contains("data")) {
+        const nlohmann::json& data = mqttPayload["data"];
+        bool value = data.contains("value") && data["value"].is_boolean() ? data["value"].get<bool>() : false;
+        if (value && jsonHasValue(data, "time")) {
+            int time = data["time"].get<int>();
             permitjoinTimerThreadStart(time);
         } else {
             permitjoinTimerThreadStop();
@@ -295,26 +319,23 @@ void ZigbeeController::onMqttDeviceState(const std::string& topic, const std::st
     }
 }
 
-bool ZigbeeController::jsonHasValue(const Json::Value& json, const std::string& key) {
-    return json.isMember(key) && !json[key].isNull();
+bool ZigbeeController::jsonHasValue(const nlohmann::json& json, const std::string& key) {
+    return json.contains(key) && !json[key].is_null();
 }
 
 void ZigbeeController::onMqttEvent([[maybe_unused]] const std::string& topic, const std::string& message) {
-    Json::Value mqttPayload;
-    Json::CharReaderBuilder builder;
-    std::string errors;
-    std::istringstream stream(message);
-    if (!Json::parseFromStream(builder, stream, &mqttPayload, &errors)) {
-        ERROR("JSON Parse Error: %s", errors.c_str());
+    nlohmann::json mqttPayload = nlohmann::json::parse(message, /*cb=*/nullptr, /*allow_exceptions=*/false);
+    if (mqttPayload.is_discarded()) {
+        ERROR("JSON Parse Error: %s", message.c_str());
         return;
     }
 
-    std::string eventType = mqttPayload["type"].asString();
+    std::string eventType = mqttPayload.value("type", std::string{});
     LOG("Event type: %s", eventType.c_str());
 
     if (eventType == "device_leave") {
         // {"data":{"friendly_name":"0x70b3d52b600bd4fa","ieee_address":"0x70b3d52b600bd4fa"},"type":"device_leave"}
-        std::string deviceId = mqttPayload["data"]["ieee_address"].asString();
+        std::string deviceId = mqttPayload.contains("data") ? mqttPayload["data"].value("ieee_address", std::string{}) : std::string{};
         onDeviceRemoved(deviceId);
     } else if (eventType == "device_joined") {
         // {"data":{"friendly_name":"0xa4c138adf3375fc3","ieee_address":"0xa4c138adf3375fc3"},"type":"device_joined"}
@@ -332,16 +353,13 @@ void ZigbeeController::onMqttEvent([[maybe_unused]] const std::string& topic, co
 void ZigbeeController::onMqttState([[maybe_unused]] const std::string& topic, const std::string& message) {
     LOG("State: %s", message.c_str());
     // {"state":"offline"} , {"state":"online"}
-    Json::Value mqttPayload;
-    Json::CharReaderBuilder builder;
-    std::string errors;
-    std::istringstream stream(message);
-    if (!Json::parseFromStream(builder, stream, &mqttPayload, &errors)) {
-        ERROR("JSON Parse Error: %s", errors.c_str());
+    nlohmann::json mqttPayload = nlohmann::json::parse(message, /*cb=*/nullptr, /*allow_exceptions=*/false);
+    if (mqttPayload.is_discarded()) {
+        ERROR("JSON Parse Error: %s", message.c_str());
         return;
     }
 
-    std::string state = mqttPayload["state"].asString();
+    std::string state = mqttPayload.value("state", std::string{});
     if (state == "online") {
         EmitControllerStateChanged(true);
     } else if (state == "offline") {
@@ -371,16 +389,13 @@ void ZigbeeController::onDeviceRemoved(const std::string& deviceId) {
 }
 
 core::ResultCode ZigbeeController::checkResponseState(const std::string& responsePayload) {
-    Json::Value responseJson;
-    Json::CharReaderBuilder builder;
-    std::string errors;
-    std::istringstream stream(responsePayload);
-    if (!Json::parseFromStream(builder, stream, &responseJson, &errors)) {
-        ERROR("JSON Parse Error: %s", errors.c_str());
+    nlohmann::json responseJson = nlohmann::json::parse(responsePayload, /*cb=*/nullptr, /*allow_exceptions=*/false);
+    if (responseJson.is_discarded()) {
+        ERROR("JSON Parse Error: %s", responsePayload.c_str());
         return core::ResultCode::UNKNOWN_ERROR;
     }
 
-    std::string responseStatus = responseJson["status"].asString();
+    std::string responseStatus = responseJson.value("status", std::string{});
 
     if(responseStatus == "ok") {
         return core::ResultCode::SUCCESS;

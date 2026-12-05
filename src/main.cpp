@@ -1,6 +1,8 @@
 #include <atomic>
 #include <csignal>
 #include <cstdlib>
+#include <memory>
+#include <exception>
 #include "jivi_core/common/util/log.h"
 #include "jivi_core/http/HttpServer.h"
 #include "jivi_core/service/devicemanager/DeviceManagerService.h"
@@ -25,9 +27,18 @@ int main() {
     int port = portEnv ? std::atoi(portEnv) : 8095;
 
     jivi::http::HttpServer server("127.0.0.1", port);
-    DeviceManager deviceManager;
 
-    jivi::service::dm::DeviceManagerService svc(server, deviceManager);
+    // MQTT 연결 실패나 ObjectBox 초기화 실패로 생성이 던질 수 있다. 둘 다 계속 실행하면 안 되는
+    // 상태이므로 종료한다. sd_notify(READY=1) 이전이라 systemd 가 시작 실패로 보고 재시작한다.
+    std::unique_ptr<DeviceManager> deviceManager;
+    try {
+        deviceManager = std::make_unique<DeviceManager>();
+    } catch (const std::exception& e) {
+        ERROR("Fatal: DeviceManager initialization failed: %s", e.what());
+        return EXIT_FAILURE;
+    }
+
+    jivi::service::dm::DeviceManagerService svc(server, *deviceManager);
 
     // DeviceBase / ControllerBase 에서 SSE 이벤트를 브로드캐스트할 수 있도록 주입
     ControllerBase::SetBroadcaster(&svc.Events());

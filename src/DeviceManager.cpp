@@ -1,203 +1,12 @@
 #include "DeviceManager.h"
-#include <functional>
 
-namespace {
+#include "insight/InsightManager.h"
 
-using nlohmann::json;
-
-// OpenAI 호환 function tool 스펙 한 개를 만든다.
-json FunctionSpec(std::string name, std::string description, json parameters)
-{
-    return {
-        {"type", "function"},
-        {"function", {
-            {"name", std::move(name)},
-            {"description", std::move(description)},
-            {"parameters", std::move(parameters)}
-        }}
-    };
-}
-
-// 성공한 ResultCode를 결과 JSON으로, 실패면 throw.
-json EnsureOk(core::ResultCode rc)
-{
-    if (rc != core::SUCCESS && rc != core::RECEIVED)
-        throw rc;
-    return {{"success", true}};
-}
-
-// tool 스펙과 실행 핸들러를 한 곳에 묶어 목록/디스패치 drift를 차단한다.
-struct ToolEntry {
-    json spec;
-    std::function<json(DeviceManager&, const json&)> handler;
-};
-
-const std::map<std::string, ToolEntry>& DeviceTools()
-{
-    static const std::map<std::string, ToolEntry> tools = {
-        {"list_devices", {
-            FunctionSpec("list_devices",
-                "List all registered devices with endpoints, exposes, and current state.",
-                {{"type", "object"}, {"properties", json::object()}, {"required", json::array()}}),
-            [](DeviceManager& m, const json&) {
-                return json(m.GetAllDevices());
-            }
-        }},
-        {"get_device", {
-            FunctionSpec("get_device",
-                "Get a single device by device ID or friendly name.",
-                {{"type", "object"},
-                 {"properties", {{"deviceId", {{"type", "string"}, {"description", "Device ID or friendly name"}}}}},
-                 {"required", {"deviceId"}}}),
-            [](DeviceManager& m, const json& args) {
-                return json(m.GetDevice(args.at("deviceId").get<std::string>()));
-            }
-        }},
-        {"set_endpoint_state", {
-            FunctionSpec("set_endpoint_state",
-                "Set endpoint state (e.g. turn light on/off).",
-                {{"type", "object"},
-                 {"properties", {
-                     {"deviceId", {{"type", "string"}, {"description", "Device ID or friendly name"}}},
-                     {"endpointId", {{"type", "string"}, {"default", "_global"}}},
-                     {"state", {{"type", "object"}, {"description", "property -> value map, e.g. {\"state\": \"ON\"}"}}}
-                 }},
-                 {"required", {"deviceId", "state"}}}),
-            [](DeviceManager& m, const json& args) {
-                jivi::model::Device dev = m.GetDevice(args.at("deviceId").get<std::string>());
-                std::string endpointId = args.value("endpointId", "_global");
-                return EnsureOk(m.SetEndpointState(dev.deviceId, endpointId, args.at("state")));
-            }
-        }},
-        {"set_device_name", {
-            FunctionSpec("set_device_name",
-                "Rename a device by device ID or friendly name.",
-                {{"type", "object"},
-                 {"properties", {
-                     {"deviceId", {{"type", "string"}, {"description", "Device ID or friendly name"}}},
-                     {"name", {{"type", "string"}, {"description", "New display name"}}}
-                 }},
-                 {"required", {"deviceId", "name"}}}),
-            [](DeviceManager& m, const json& args) {
-                jivi::model::Device dev = m.GetDevice(args.at("deviceId").get<std::string>());
-                return EnsureOk(m.SetDeviceName(dev.deviceId, args.at("name").get<std::string>()));
-            }
-        }},
-        {"set_device_location", {
-            FunctionSpec("set_device_location",
-                "Assign a location to a device. Use locationId 0 to clear.",
-                {{"type", "object"},
-                 {"properties", {
-                     {"deviceId", {{"type", "string"}, {"description", "Device ID or friendly name"}}},
-                     {"locationId", {{"type", "integer"}, {"description", "Location ID from list_locations; 0 = unset"}}}
-                 }},
-                 {"required", {"deviceId", "locationId"}}}),
-            [](DeviceManager& m, const json& args) {
-                jivi::model::Device dev = m.GetDevice(args.at("deviceId").get<std::string>());
-                return EnsureOk(m.SetDeviceLocation(dev.deviceId, args.at("locationId").get<uint64_t>()));
-            }
-        }},
-        {"remove_device", {
-            FunctionSpec("remove_device",
-                "Permanently remove a device from the network.",
-                {{"type", "object"},
-                 {"properties", {
-                     {"deviceId", {{"type", "string"}, {"description", "Device ID or friendly name"}}},
-                     {"force", {{"type", "boolean"}, {"default", false}, {"description", "Force remove (Zigbee)"}}},
-                     {"block", {{"type", "boolean"}, {"default", false}, {"description", "Block re-joining"}}}
-                 }},
-                 {"required", {"deviceId"}}}),
-            [](DeviceManager& m, const json& args) {
-                jivi::model::Device dev = m.GetDevice(args.at("deviceId").get<std::string>());
-                bool force = args.value("force", false);
-                bool block = args.value("block", false);
-                return EnsureOk(m.RemoveDevice(dev.deviceId, force, block));
-            }
-        }},
-        {"list_locations", {
-            FunctionSpec("list_locations",
-                "List all location labels assigned to devices.",
-                {{"type", "object"}, {"properties", json::object()}, {"required", json::array()}}),
-            [](DeviceManager& m, const json&) {
-                return json(m.GetLocationList());
-            }
-        }},
-        {"create_location", {
-            FunctionSpec("create_location",
-                "Create a new location label (e.g. living room).",
-                {{"type", "object"},
-                 {"properties", {
-                     {"value", {{"type", "string"}, {"description", "Location label"}}}
-                 }},
-                 {"required", {"value"}}}),
-            [](DeviceManager& m, const json& args) {
-                auto [id, rc] = m.CreateLocation(args.at("value").get<std::string>());
-                if (rc != core::SUCCESS)
-                    throw rc;
-                return json{{"id", id}};
-            }
-        }},
-        {"update_location", {
-            FunctionSpec("update_location",
-                "Update an existing location label.",
-                {{"type", "object"},
-                 {"properties", {
-                     {"locationId", {{"type", "integer"}, {"description", "Location ID"}}},
-                     {"value", {{"type", "string"}, {"description", "New location label"}}}
-                 }},
-                 {"required", {"locationId", "value"}}}),
-            [](DeviceManager& m, const json& args) {
-                return EnsureOk(m.UpdateLocation(
-                    args.at("locationId").get<uint64_t>(),
-                    args.at("value").get<std::string>()));
-            }
-        }},
-        {"delete_location", {
-            FunctionSpec("delete_location",
-                "Delete a location. Devices using it will have location cleared.",
-                {{"type", "object"},
-                 {"properties", {
-                     {"locationId", {{"type", "integer"}, {"description", "Location ID"}}}
-                 }},
-                 {"required", {"locationId"}}}),
-            [](DeviceManager& m, const json& args) {
-                return EnsureOk(m.DeleteLocation(args.at("locationId").get<uint64_t>()));
-            }
-        }},
-        {"start_pairing", {
-            FunctionSpec("start_pairing",
-                "Start device pairing for zigbee or matter protocol.",
-                {{"type", "object"},
-                 {"properties", {
-                     {"protocol", {{"type", "string"}, {"enum", {"zigbee", "matter"}}}},
-                     {"duration", {{"type", "integer"}, {"default", 120}, {"description", "Pairing duration in seconds"}}}
-                 }},
-                 {"required", {"protocol"}}}),
-            [](DeviceManager& m, const json& args) {
-                int duration = args.value("duration", 120);
-                return EnsureOk(m.StartPairing(args.at("protocol").get<std::string>(), duration));
-            }
-        }},
-        {"stop_pairing", {
-            FunctionSpec("stop_pairing",
-                "Stop device pairing for zigbee or matter protocol.",
-                {{"type", "object"},
-                 {"properties", {{"protocol", {{"type", "string"}, {"enum", {"zigbee", "matter"}}}}}},
-                 {"required", {"protocol"}}}),
-            [](DeviceManager& m, const json& args) {
-                return EnsureOk(m.StopPairing(args.at("protocol").get<std::string>()));
-            }
-        }}
-    };
-    return tools;
-}
-
-} // namespace
+// MCP tool 정의/등록(DeviceManager::RegisterTools)은 DeviceManagerTools.cpp로 분리되어 있다.
 
 DeviceManager::DeviceManager()
 {
     LOG("DeviceManager initialized.");
-    RestoreBackup();
     ControllerBase::SetDeviceIdNameMap(&_deviceIdNameMap);
     ControllerBase::SetCallback(
         [this](const std::string& id) { OnDeviceAdded(id); },
@@ -205,10 +14,28 @@ DeviceManager::DeviceManager()
 
     _zigbeeController = std::make_unique<ZigbeeController>();
     _matterController = std::make_unique<MatterController>();
+
+    // Insight 워커가 분석 완료 후 deviceId로 살아있는 device를 안전하게 조회하도록 연결.
+    InsightManager::GetInstance().SetDeviceResolver(
+        [this](const std::string& id) -> std::shared_ptr<DeviceBase> {
+            return _zigbeeController->GetDeviceShared(id);
+        });
+
+    // 컨트롤러 준비 후 DB 스냅샷으로 기기 목록 복원(z2m 미연결 시에도 목록 제공).
+    RestoreBackup();
+
+    RegisterTools();
 }
 
 void DeviceManager::RestoreBackup()
 {
+    // 전체 스냅샷으로 in-memory device 객체 복원. z2m 연결 시 update 경로로 런타임 값이 채워진다.
+    auto snapshots = DeviceDAO::GetInstance().ReadAllDeviceSnapshots();
+    for (const auto& snap : snapshots) {
+        if (snap.protocolType.empty() || snap.protocolType == "Zigbee") {
+            if (_zigbeeController) _zigbeeController->RestoreDevice(snap);
+        }
+    }
     _deviceIdNameMap = DeviceDAO::GetInstance().ReadAllDevicesIdName();
 }
 
@@ -216,8 +43,10 @@ void DeviceManager::OnDeviceAdded(const std::string& deviceId)
 {
     _deviceIdNameMap[deviceId] = deviceId;
     DeviceDAO::GetInstance().InsertOrUpdateDeviceIdName(deviceId, deviceId);
+    // 최초 등록 시점은 인터뷰 진행 중. 이후 상태 전이는 DeviceBase::SetRegistrationState가 송신한다.
     if (ControllerBase::GetBroadcaster())
-        ControllerBase::GetBroadcaster()->Publish("DeviceAdded", {{"deviceId", deviceId}});
+        ControllerBase::GetBroadcaster()->Publish("DeviceAdded",
+            {{"deviceId", deviceId}, {"registrationState", device::regstate::INTERVIEWING}});
 }
 
 void DeviceManager::OnDeviceRemoved(const std::string& deviceId)
@@ -241,20 +70,31 @@ DeviceBase* DeviceManager::GetDeviceByIdOrName(const std::string& deviceIdOrName
     return device;
 }
 
-std::vector<jivi::model::Device> DeviceManager::GetAllDevices()
+std::vector<jivi::model::Device> DeviceManager::GetAllDevices(const std::string& locale)
 {
     std::vector<jivi::model::Device> result;
     for (const auto& [id, device] : _zigbeeController->getDevicesMap()) {
-        if (device) result.push_back(device->GetJiviModelDevice());
+        if (!device) continue;
+        auto d = device->GetJiviModelDevice(locale);
+        if (d.type == "Coordinator") continue;   // Coordinator(허브)는 목록에서 제외
+        result.push_back(std::move(d));
     }
     return result;
 }
 
-jivi::model::Device DeviceManager::GetDevice(const std::string& deviceId)
+core::Result<jivi::model::Device> DeviceManager::GetDevice(const std::string& deviceId, const std::string& locale)
 {
     DeviceBase* device = GetDeviceByIdOrName(deviceId);
-    if (!device) throw core::NOT_FOUND;
-    return device->GetJiviModelDevice();
+    if (!device)
+        return core::Err(core::NOT_FOUND,
+            "No device matches id-or-name '" + deviceId +
+            "'. Use a valid deviceId / friendly name from the provided device list.");
+    auto d = device->GetJiviModelDevice(locale);
+    if (d.type == "Coordinator")   // Coordinator(허브)는 노출하지 않는다
+        return core::Err(core::NOT_FOUND,
+            "No device matches id-or-name '" + deviceId +
+            "'. Use a valid deviceId / friendly name from the provided device list.");
+    return d;
 }
 
 core::ResultCode DeviceManager::SetDeviceName(const std::string& deviceId, const std::string& name)
@@ -273,6 +113,22 @@ core::ResultCode DeviceManager::SetDeviceLocation(const std::string& deviceId, u
     return device->SetLocation(locationId);
 }
 
+core::ResultCode DeviceManager::SetEndpointName(
+    const std::string& deviceId, const std::string& endpointId, const std::string& name)
+{
+    DeviceBase* device = GetDeviceByIdOrName(deviceId);
+    if (!device) return core::DEVICE_NOT_FOUND;
+    return device->SetEndpointName(endpointId, name);
+}
+
+core::ResultCode DeviceManager::SetEndpointLocation(
+    const std::string& deviceId, const std::string& endpointId, uint64_t locationId)
+{
+    DeviceBase* device = GetDeviceByIdOrName(deviceId);
+    if (!device) return core::DEVICE_NOT_FOUND;
+    return device->SetEndpointLocation(endpointId, locationId);
+}
+
 core::ResultCode DeviceManager::RemoveDevice(const std::string& deviceId, bool force, bool block)
 {
     DeviceBase* device = GetDeviceByIdOrName(deviceId);
@@ -284,18 +140,13 @@ core::ResultCode DeviceManager::RemoveDevice(const std::string& deviceId, bool f
     return core::DEVICE_NOT_FOUND;
 }
 
-core::ResultCode DeviceManager::SetEndpointState(
+core::ResultCode DeviceManager::SetDeviceState(
     const std::string& deviceId,
-    const std::string& endpointId,
     const nlohmann::json& state)
 {
     ZigbeeDevice* device = _zigbeeController->GetDevice(deviceId);
     if (!device) return core::DEVICE_NOT_FOUND;
-
-    auto& endpoints = device->GetEndpointObjectsMap();
-    auto it = endpoints.find(endpointId);
-    if (it == endpoints.end() || !it->second) return core::NOT_FOUND;
-    return it->second->SetState(state);
+    return device->SetState(state);
 }
 
 std::vector<jivi::model::LocationInfo> DeviceManager::GetLocationList()
@@ -303,14 +154,18 @@ std::vector<jivi::model::LocationInfo> DeviceManager::GetLocationList()
     return DeviceDAO::GetInstance().GetLocationList();
 }
 
-std::pair<uint64_t, core::ResultCode> DeviceManager::CreateLocation(const std::string& value)
+core::Result<uint64_t> DeviceManager::CreateLocation(const std::string& value)
 {
+    // DeviceDAO는 ObjectBox 예외를 던지는 어댑터다. 여기(경계)에서 잡아 Error로 변환해
+    // 상위(라우트/LLM)로는 예외가 새지 않게 한다.
     try {
         auto [locationId, created] = DeviceDAO::GetInstance().CreateLocation(value);
-        return {locationId, created ? core::SUCCESS : core::ALREADY_EXISTS};
+        if (!created)
+            return core::Err(core::ALREADY_EXISTS, "Location '" + value + "' already exists");
+        return locationId;
     } catch (const std::exception& e) {
         ERROR("CreateLocation failed: %s", e.what());
-        return {0, core::FAILED};
+        return core::Err(core::FAILED, std::string("CreateLocation failed: ") + e.what());
     }
 }
 
@@ -346,18 +201,39 @@ core::ResultCode DeviceManager::StopPairing(const std::string& protocol)
     return core::INVALID_ARGUMENT;
 }
 
+// ===== TEST-ONLY(registration-state): 제거 예정 =====
+// registrationState를 강제로 설정하고, 중간상태면 분석을 재개한다(RestoreDevice와 동일 규칙).
+// 테스트 전용. 운영 코드 아님.
+core::ResultCode DeviceManager::SetRegistrationStateForTest(
+    const std::string& deviceId, const std::string& registrationState)
+{
+    using namespace device::regstate;
+    if (registrationState != INTERVIEWING && registrationState != INSIGHTING &&
+        registrationState != READY && registrationState != DONE)
+        return core::INVALID_ARGUMENT;
+
+    DeviceBase* device = GetDeviceByIdOrName(deviceId);
+    if (!device) return core::DEVICE_NOT_FOUND;
+
+    const std::string id = device->GetDeviceId();
+    device->ForceSetRegistrationStateForTest(registrationState);
+
+    // insighting → 1차부터, ready → 2차만 재개. done/interviewing → 재개 없음.
+    if (registrationState == INSIGHTING)
+        InsightManager::GetInstance().RequestInsightServiceTrans(id);
+    else if (registrationState == READY)
+        InsightManager::GetInstance().RequestInsightServiceExposePrty(id);
+
+    return core::SUCCESS;
+}
+// ===== /TEST-ONLY =====
+
 nlohmann::json DeviceManager::GetToolList()
 {
-    nlohmann::json arr = nlohmann::json::array();
-    for (const auto& [name, entry] : DeviceTools())
-        arr.push_back(entry.spec);
-    return arr;
+    return _tools.ListTools();
 }
 
-nlohmann::json DeviceManager::CallTool(const std::string& toolName, const nlohmann::json& args)
+core::Result<nlohmann::json> DeviceManager::CallTool(const std::string& toolName, const nlohmann::json& args)
 {
-    auto it = DeviceTools().find(toolName);
-    if (it == DeviceTools().end())
-        throw core::INVALID_ARGUMENT;
-    return it->second.handler(*this, args);
+    return _tools.Call(toolName, args);
 }
